@@ -366,6 +366,8 @@ function rescueMillie(){
     if(r()>p)continue;
     const q=r();TREES.push({px,py,i,j,kind:q<.74?'pine':q<.9?'bush':'rock',v:(r()*3)|0});
   }
+  /* Snowcap: three pines boxed in the ice crystals so they could not be tapped; remove them without moving any other tree */
+  if(Z.id==='snow')for(let k=TREES.length-1;k>=0;k--)if(inRects(TREES[k].px,TREES[k].py,[[9.6,6.8,14.6,9.4]]))TREES.splice(k,1);
 }
 
 const SHARDS=6;

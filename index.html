@@ -451,7 +451,7 @@ button.hero-dragon{display:block;background:none;border:0}
 <script>
 (function(){
 'use strict';
-const BUILD={v:'2.4.1',d:'28 Nov 2026, 09:10 UTC'};
+const BUILD={v:'2.4.2',d:'28 Nov 2026, 10:04 UTC'};
 /* ================= art: colours, icons, dragon, egg, island ================= */
 function hex2rgb(h){h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.substr(i,2),16));}
 function rgb2hex(r,g,b){return '#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');}
@@ -4494,6 +4494,8 @@ function rescueMillie(){
     if(r()>p)continue;
     const q=r();TREES.push({px,py,i,j,kind:q<.74?'pine':q<.9?'bush':'rock',v:(r()*3)|0});
   }
+  /* Snowcap: three pines boxed in the ice crystals so they could not be tapped; remove them without moving any other tree */
+  if(Z.id==='snow')for(let k=TREES.length-1;k>=0;k--)if(inRects(TREES[k].px,TREES[k].py,[[9.6,6.8,14.6,9.4]]))TREES.splice(k,1);
 }
 
 const SHARDS=6;
