@@ -11,10 +11,10 @@ Eight weekly updates from 23 October 2026. Each has one new mini-game for after 
 | 4 | 28 Nov (built 27 Nov, version 2.4.0) | Garden and farm: daily honey from the flower garden, daily milk from the cows (array and equal-groups puzzles) | Story Chapter 2 (Grimble, hoofprints, feather heap, photo board, pillow-in-a-hat cliffhanger). Chapters 1 and 2 lengthened to about 900 to 1,000 words each (scene pages around each puzzle, one extra puzzle spot per chapter; a finished chapter replays in full from the book); every later chapter should be written to the same length. Hen spot moved so all four hens can be reached; coop retested on the Village Green. Re-scoped 27 Nov: story cast appearing in scenes on every island (requested 27 Nov, scheduled with the island residents), the Drop 2 island and the number-door puzzle move to Update 6; Story Chapter 3 waits for the number-door. Floppsie roaming not chosen. |
 | 4b | 28 Nov (standalone, version 2.4.1) | (none) | Snowcap Isle residents: Daddy (tea and hidden biscuits), Uncle Andy (Crumpet photos) and Crumpet (innocent, with a red bow), each with an intro, 6 rotating chat lines, a tip and a three-problem quest. New file source/src/cast.js, built to add more islands: set `isle` on a cast entry. |
 | 4c | 28 Nov (mini update, version 2.4.2) | (none) | Fixed: the Snowcap ice crystals were boxed in by three pines and could not be tapped; the pines are removed (no other tree moves). |
-| 5a | by 4 Dec (mini update, before Update 5) | (none) | Stretch strand begins (see "Stretch strand" below): the start routine, the number line tool, Park it, and negatives rungs N1 to N3. Update 5 stays on 5 Dec. |
-| 5 | 5 Dec | Builder's Yard (requested 24 Nov by Ruan): earn materials, design your own buildings, boats and forts, share them with your brother or sister | Story Chapter 3 if it fits (see the story section) |
-| 6 | 12 Dec | Dragon races | Drop 2 finished; eggs and new dragon species; orders board and two-good storehouse (resource management step 1, now sharing the materials stock from the Builder's Yard); first island residents |
-| 7 | 19 Dec | Island shopkeeper | Drop 3 begins; time strand starts (rungs 1 and 2) |
+| 5a | Wed 2 Dec (mini update, before Update 5) | (none) | Stretch strand begins (see "Stretch strand" below): the start routine, the number line tool, Park it, negatives rungs N1 to N3, and the optional end-of-session Dragon's puzzle. Update 5 stays on Fri 4 Dec. |
+| 5 | Fri 4 Dec | Builder's Yard (requested 24 Nov by Ruan): earn materials, design your own buildings, boats and forts, share them with your brother or sister | Story Chapter 3 if it fits (see the story section) |
+| 6 | Fri 11 Dec | Dragon races | Drop 2 finished; eggs and new dragon species; orders board and two-good storehouse (resource management step 1, now sharing the materials stock from the Builder's Yard); first island residents |
+| 7 | Fri 18 Dec | Island shopkeeper | Drop 3 begins; time strand starts (rungs 1 and 2) |
 | 8 | 26 Dec | Build-a-den challenge (now built on the Builder's Yard) | Drop 3 maths (more word problems) |
 | 9 | 2 Jan | Sibling riddles | Drop 3 finished; New Year content |
 
@@ -215,12 +215,28 @@ Three prompts, always the same words: "Read it. Name the type. Do one small step
 | M2 | Grid method, 3-digit by 2-digit | 541 x 23 = 12,443 |
 Themes: negatives as Snowcap temperatures below zero; fractions as a plank bridge and sharing food; BIDMAS as the dragon's checklist. B1 needs times tables 2 to 5 and 10 secure (week 7).
 
-### Plan (dates move with progress)
-- 5a (by 4 Dec): start routine, number line tool, Park it, N1 to N3.
-- 6a (about 9 Dec, between Updates 5 and 6): N4, N5, B1 to B3 and the "This week at school" setting.
-- 7a (about 16 Dec): fractions F2 to F5.
-- Then M1 and M2, B4, and the printable starter cards.
+### Plan (dates move with progress; every release still waits for Richard's "Go")
+| Date | Ships | What Ruan sees |
+| --- | --- | --- |
+| Wed 2 Dec | Mini update 5a | Start routine, number line tool, Park it, negatives N1 to N3, the optional Dragon's puzzle |
+| Fri 4 Dec | Update 5 | Builder's Yard |
+| Wed 9 Dec | Mini update 6a | N4, N5, BIDMAS B1 to B3, "This week at school" setting |
+| Fri 11 Dec | Update 6 | Dragon races and the rest of Update 6 |
+| Wed 16 Dec | Mini update 7a | Fractions F2 to F5 |
+| Fri 18 Dec | Update 7 | Shopkeeper, time strand begins |
+| Late Dec to early Jan | Remaining pieces | M1, M2, B4 and starter cards for the other topics |
+- Dates say when a rung exists. Ruan meets each rung only when the one before it is steady.
+- The number line tool is the biggest piece, so 5a is the likeliest to slip, by a day or two.
+- The negatives starter card (PDF) can be made before 5a ships, if wanted.
 - The number line is built once and reused by the time strand (rung 6, the "hop" tool) and the fractions work.
+
+### Dragon's puzzle (optional end-of-session question, from 5a, Ruan only)
+- After the daily practice is counted, the dragon offers: "A puzzle from the dragon. Want to try one?"
+- One question, always skippable with no comment. It never affects streaks, play time or the daily practice count.
+- Trying earns a small ember bonus whether or not he is right, and using "Show me the first step" earns it too.
+- It draws from the "This week at school" topic first, then mixes older topics back in.
+- If he skips several days in a row it appears less often. It never nags.
+- Merryn does not get it.
 - Questions for the teacher: the order she is teaching over the next term; her number line method and notation; whether he may circle unsure questions and return to them; whether writing a first step earns partial credit; whether she wants 3-digit multiplication too.
 
 ## Open items
