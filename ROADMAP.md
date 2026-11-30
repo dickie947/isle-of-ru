@@ -11,6 +11,7 @@ Eight weekly updates from 23 October 2026. Each has one new mini-game for after 
 | 4 | 28 Nov (built 27 Nov, version 2.4.0) | Garden and farm: daily honey from the flower garden, daily milk from the cows (array and equal-groups puzzles) | Story Chapter 2 (Grimble, hoofprints, feather heap, photo board, pillow-in-a-hat cliffhanger). Chapters 1 and 2 lengthened to about 900 to 1,000 words each (scene pages around each puzzle, one extra puzzle spot per chapter; a finished chapter replays in full from the book); every later chapter should be written to the same length. Hen spot moved so all four hens can be reached; coop retested on the Village Green. Re-scoped 27 Nov: story cast appearing in scenes on every island (requested 27 Nov, scheduled with the island residents), the Drop 2 island and the number-door puzzle move to Update 6; Story Chapter 3 waits for the number-door. Floppsie roaming not chosen. |
 | 4b | 28 Nov (standalone, version 2.4.1) | (none) | Snowcap Isle residents: Daddy (tea and hidden biscuits), Uncle Andy (Crumpet photos) and Crumpet (innocent, with a red bow), each with an intro, 6 rotating chat lines, a tip and a three-problem quest. New file source/src/cast.js, built to add more islands: set `isle` on a cast entry. |
 | 4c | 28 Nov (mini update, version 2.4.2) | (none) | Fixed: the Snowcap ice crystals were boxed in by three pines and could not be tapped; the pines are removed (no other tree moves). |
+| 5a | by 4 Dec (mini update, before Update 5) | (none) | Stretch strand begins (see "Stretch strand" below): the start routine, the number line tool, Park it, and negatives rungs N1 to N3. Update 5 stays on 5 Dec. |
 | 5 | 5 Dec | Builder's Yard (requested 24 Nov by Ruan): earn materials, design your own buildings, boats and forts, share them with your brother or sister | Story Chapter 3 if it fits (see the story section) |
 | 6 | 12 Dec | Dragon races | Drop 2 finished; eggs and new dragon species; orders board and two-good storehouse (resource management step 1, now sharing the materials stock from the Builder's Yard); first island residents |
 | 7 | 19 Dec | Island shopkeeper | Drop 3 begins; time strand starts (rungs 1 and 2) |
@@ -165,6 +166,62 @@ Note: there is no lighthouse in the game yet. The only lighthouse on the plan is
 
 ## Viking helmets for Millie and the hens (requested 7 Nov, Update 3)
 Two new shop items beside the existing Millie and hen outfits: a mini Viking helmet for Millie and mini Viking helmets for the hens (horned, decided 7 Nov). Same wearing system as the collar, hat and bows, same price band (about 35 to 45 embers). Small reaction when worn, for example Millie looking very serious.
+
+## Stretch strand: the maths teacher's request (30 Nov, Ruan only)
+Ruan's maths teacher says he is making progress in basic arithmetic and wants him to focus on three more advanced areas. These are exactly her words, so nothing is dropped:
+1. Adding, subtracting and multiplying with negative numbers, using a number line for addition and subtraction with negative numbers.
+2. BIDMAS (order of operations).
+3. Fractions on a number line, and adding and subtracting fractions.
+Extra from her sample sheet (not in her list; ask her): 3-digit by 2-digit multiplication (541 x 23 = 12,443).
+
+### What we learned (30 Nov)
+- The Xs on the sheet were for questions he LEFT BLANK. When the class went through the answers he gave the correct ones (for example 5 x -8 = -40, (-5)^2 = 25, -6 x -14 = 84, (-14)^2 = 196).
+- He told his dad that when a question does not make sense straight away he is completely stumped and does not know where to start, but afterwards he sees that he knows how to do it. So the gap is STARTING (freezing, recognition versus recall), not the maths.
+- So the design teaches a start routine he can carry to a school paper, and the helper fades away so it never becomes a crutch.
+
+### Rules
+- Optional and separate from the daily practice. Never timed, never gated by scores, unlimited tries, no penalty for a wrong answer or for asking for help.
+- Ruan only for now. Merryn's save is untouched.
+- Content follows the school's order, not ours. A Grown-ups setting "This week at school" (negatives, BIDMAS, fractions) leans the stretch questions toward the current topic.
+- Use the teacher's own notation and number line method. Ask her for them before building the rungs.
+
+### The start routine (every stretch question)
+Three prompts, always the same words: "Read it. Name the type. Do one small step."
+- Name the type: he taps what type of question it is (negatives, order of operations, fractions). That is recognition, which he is good at, and naming the type usually shows the first step.
+- Show me the first step: free, counts as an attempt, then "same again with new numbers" so he does one himself straight away.
+- Park it: moves a stuck question to the end of the set so it never blocks the rest. Skipping and returning is a real exam skill.
+- Fade the support: full prompts at first, then a small tab, then only on request. Grown-ups sees how often it was used; Ruan never does.
+- Spot the dragon's mistake: the dragon gets some answers wrong and Ruan corrects them, so the error is not his.
+- Printable one-page starter card per topic (the three prompts, a number line to sketch, the order-of-operations steps) for his maths book. Same wording as the game.
+
+### Rungs (each opens only when the previous one is steady; nothing is gated on scores)
+| Rung | Skill | Example (some from the teacher's sheet) |
+| --- | --- | --- |
+| N1 | Number line -20 to 20: read, place, order | Which is colder, -3 or -8? |
+| N2 | Add and subtract positives across zero on the number line | 5 - 8 = -3 |
+| N3 | Subtract a negative, add a negative, on the number line | 5 - (-8) = 13 |
+| N4 | Multiply with negatives (patterns first), squares of negatives | 5 x -8 = -40; (-5)^2 = 25; -6 x -14 = 84; (-14)^2 = 196 |
+| N5 | Mixed negatives, longer sums | (-8) - 9 + 20 = 3 |
+| B1 | Two-step sums, times before adding | 3 + 4 x 2 = 11 |
+| B2 | Brackets first | (3 + 4) x 2 = 14 |
+| B3 | BIDMAS with negatives | (-8) + 10 x 7 - 9 = 53 |
+| B4 | Powers and division in the order | 2 + 3^2 = 11 |
+| F1 | Halves, quarters, thirds (already planned, week 9) | Half of 14 |
+| F2 | Fractions on a number line from 0 to 1 and beyond (plank bridge) | Where is 3/4? |
+| F3 | Equivalent fractions with fraction strips | 1/2 = 2/4 |
+| F4 | Add and subtract fractions with the same bottom number, on the line | 2/5 + 1/5 = 3/5 |
+| F5 | Add and subtract fractions with different bottom numbers (halves and quarters) | 1/2 + 1/4 = 3/4 |
+| M1 | Grid method, 2-digit by 1-digit | 34 x 6 |
+| M2 | Grid method, 3-digit by 2-digit | 541 x 23 = 12,443 |
+Themes: negatives as Snowcap temperatures below zero; fractions as a plank bridge and sharing food; BIDMAS as the dragon's checklist. B1 needs times tables 2 to 5 and 10 secure (week 7).
+
+### Plan (dates move with progress)
+- 5a (by 4 Dec): start routine, number line tool, Park it, N1 to N3.
+- 6a (about 9 Dec, between Updates 5 and 6): N4, N5, B1 to B3 and the "This week at school" setting.
+- 7a (about 16 Dec): fractions F2 to F5.
+- Then M1 and M2, B4, and the printable starter cards.
+- The number line is built once and reused by the time strand (rung 6, the "hop" tool) and the fractions work.
+- Questions for the teacher: the order she is teaching over the next term; her number line method and notation; whether he may circle unsure questions and return to them; whether writing a first step earns partial credit; whether she wants 3-digit multiplication too.
 
 ## Open items
 - Real hen names: given, to be added in Update 1.
