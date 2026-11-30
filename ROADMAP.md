@@ -215,6 +215,8 @@ Three prompts, always the same words: "Read it. Name the type. Do one small step
 | M2 | Grid method, 3-digit by 2-digit | 541 x 23 = 12,443 |
 Themes: negatives as Snowcap temperatures below zero; fractions as a plank bridge and sharing food; BIDMAS as the dragon's checklist. B1 needs times tables 2 to 5 and 10 secure (week 7).
 
+STATUS 30 Nov: 5a built (version 2.5.0, not yet released). New file source/src/stretch.js: number line from -24 to 24 with tap-to-hop and arcs; start routine (Read it. Name the type. Do one small step.) with full, small-tab and on-request support levels (0 to 5 questions, 6 to 15, 16 and over); Show me the first step; Same again, new numbers; Park it; N1 (read the line, which is colder), N2 (take away past zero, add from below zero) and N3 (take away or add a negative); a rung joins after 6 tries on the one before, never on score; up to 3 embers a day for trying; Dragon's puzzle card on the end-of-practice screen (skips make it appear less often); Stretch questions button at the school house after practice; Grown-ups: Stretch maths box on Progress with an on/off switch (on by default for a player named Ruan). Test files t106 to t108.
+
 ### Plan (dates move with progress; every release still waits for Richard's "Go")
 | Date | Ships | What Ruan sees |
 | --- | --- | --- |

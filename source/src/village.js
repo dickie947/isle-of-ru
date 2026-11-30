@@ -194,7 +194,7 @@ function runAct(a){
 function askDoor(){
   if(!S.dragon)return;
   const D=S.dragon.name;
-  if(S.day.trained){const left=extraLeft();vsay(left>0?`Today's practice is done. Want some extra practice? You can earn up to ${left} more embers today.`:"You have earned all the extra embers for today. You can still practise for fun, or come back tomorrow.",[{label:'Go in',fn:()=>startTraining(true)},{label:'Not now'}])}
+  if(S.day.trained){const left=extraLeft();vsay(left>0?`Today's practice is done. Want some extra practice? You can earn up to ${left} more embers today.`:"You have earned all the extra embers for today. You can still practise for fun, or come back tomorrow.",[{label:'Go in',fn:()=>startTraining(true)}].concat(Stretch.enabled()?[{label:'Stretch questions',fn:()=>Stretch.openSet()}]:[],[{label:'Not now'}]))}
   else vsay(hatched()?"This is the school house. Ready for today's practice?":"This is the school house. Your egg is waiting, and training will help it hatch. Ready?",[{label:"Let's go",fn:()=>startTraining(false)},{label:'Not yet'}]);
 }
 function finishStep(){

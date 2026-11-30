@@ -196,6 +196,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .nl-arc{fill:none;stroke:var(--gold);stroke-width:5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw .5s ease forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
 .nl-hoplab{fill:var(--ink);font-family:var(--font-display);font-size:22px;text-anchor:middle;font-weight:600}
+.sx-q{font-family:var(--font-display);font-size:clamp(30px,6vw,46px);text-align:center;margin:8px 0;color:var(--ink)}
+.sx-banner{background:color-mix(in srgb,var(--gold) 22%,var(--paper,#fff));border-radius:12px;padding:8px 12px;margin:6px 0;text-align:center}
+.sx-step{margin:6px 0 2px;text-align:center}
+.sx-chips,.sx-ans{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:8px 0}
+.sx-ans .btn{min-width:96px;font-size:28px}
+.sx-gone{opacity:.35}
+.sx-msg{background:color-mix(in srgb,var(--tide) 12%,var(--paper,#fff));border-radius:12px;padding:10px 14px;margin:8px 0;text-align:center}
+.sx-prog{display:block;text-align:center;color:var(--ink2);font-size:14px}
 .faces{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:14px 0}
 .face{width:116px;padding:14px 8px;border-radius:20px;border:3px solid var(--line);background:var(--surface);display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:600}
 .face:hover{border-color:var(--tide)}
@@ -451,7 +459,7 @@ button.hero-dragon{display:block;background:none;border:0}
 <script>
 (function(){
 'use strict';
-const BUILD={v:'2.4.2',d:'28 Nov 2026, 10:04 UTC'};
+const BUILD={v:'2.5.0',d:'30 Nov 2026, 19:56 UTC'};
 /* ================= art: colours, icons, dragon, egg, island ================= */
 function hex2rgb(h){h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.substr(i,2),16));}
 function rgb2hex(r,g,b){return '#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');}
@@ -1519,6 +1527,184 @@ class SkipTool{
   }
 }
 
+/* ===== Stretch maths (5a, v2.5.0): negatives on a number line, with a start routine =====
+   Why: Ruan's teacher asked for negatives, BIDMAS and fractions. He can do the maths but freezes at the start, so every
+   question teaches the same three prompts: "Read it. Name the type. Do one small step."
+   Rules: optional, never timed, never gated by scores, wrong answers cost nothing, a blank is never an option
+   (Show me the first step and Park it are always there). The support fades as he gets used to it.
+   Ruan only by default (Grown-ups can switch it on for anyone). */
+const sgn=n=>n<0?'−'+(-n):String(n);
+const ST_TYPES={
+  read:{name:'Reading the number line',first:'Find 0 on the line. Count the steps to the marker. Right of 0 is positive, left of 0 is negative.'},
+  cold:{name:'Which is bigger or colder',first:'Find both numbers on the line. The one further right is bigger. The one further left is colder.'},
+  across:{name:'Taking away past zero',first:'Start on the first number. Hop left to take away. Keep hopping past 0.'},
+  up:{name:'Adding from below zero',first:'Start on the negative number. Hop right to add. You will cross 0.'},
+  subneg:{name:'Taking away a negative',first:'Taking away a negative turns around. It is the same as adding. Start on the first number and hop right.'},
+  addneg:{name:'Adding a negative',first:'Adding a negative is the same as taking away. Start on the first number and hop left.'}};
+const ST_RUNGS=[['read','cold'],['across','up'],['subneg','addneg']];   /* N1, N2, N3 */
+const ST_UNLOCK_AFTER=6;     /* a rung joins the mix after 6 tries on the one before, whatever the score */
+const ST_EMBER_CAP=3;        /* embers a day for trying stretch questions */
+
+const Stretch=(function(){
+  const rr=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+  const st=()=>{const s=S.stretch=S.stretch||{};s.n=s.n||{done:0,ok1:0,first:0,park:0,tyOk:0,tyMiss:0,same:0};s.att=s.att||[0,0,0];s.log=s.log||[];s.skips=s.skips||0;return s};
+  function enabled(){ if(!S||!S.dragon)return false; if(S.settings&&typeof S.settings.stretch==='boolean')return S.settings.stretch;
+    return /^ruan$/i.test(((S.hero&&S.hero.name)||'').trim()); }
+  function rungsOpen(){const a=st().att;let n=1;for(let r=0;r<2;r++)if(a[r]>=ST_UNLOCK_AFTER)n=r+2;return n}
+  function typesOpen(){const n=rungsOpen();let t=[];for(let r=0;r<n;r++)t=t.concat(ST_RUNGS[r]);return t}
+  function support(){const d=st().n.done;return d<6?0:d<16?1:2}      /* 0 full, 1 small tab, 2 on request */
+
+  /* ---------- questions ---------- */
+  function uniq3(ans,wrongs){const out=[ans];for(const w of wrongs){if(out.length>=3)break;if(!out.includes(w)&&Math.abs(w)<=30)out.push(w)}let k=1;while(out.length<3){const w=ans+(k%2?k:-k);if(!out.includes(w))out.push(w);k++}return shuffle(out)}
+  function make(type){
+    let q;
+    if(type==='read'){let p;do{p=rr(-9,9)}while(p===0);
+      q={text:'Which number is the dragon standing on?',ans:p,ch:uniq3(p,[-p,p+1,p-1]),line:{lo:-10,hi:10,pos:p,hops:[],marks:[],lock:true},demo:[],expl:`The dragon is on ${sgn(p)}. ${p<0?'Left of 0 is negative.':'Right of 0 is positive.'}`};}
+    else if(type==='cold'){let a,b;do{a=rr(-9,6);b=rr(-9,6)}while(a===b||(a>=0&&b>=0));const colder=Math.random()<.6;const ans=colder?Math.min(a,b):Math.max(a,b);
+      q={text:`Which is ${colder?'colder':'warmer'}: ${sgn(a)}° or ${sgn(b)}°?`,ans,ch:shuffle([a,b]),deg:true,line:{lo:-10,hi:10,pos:null,hops:[],marks:[],lock:false},demo:[],showMarks:[a,b],expl:`${sgn(ans)} is further ${colder?'left':'right'}, so it is ${colder?'colder':'warmer'}.`};}
+    else if(type==='across'){const a=rr(1,8),b=rr(a+1,Math.min(a+9,14)),ans=a-b;
+      q={text:`${a} − ${b} = ?`,ans,ch:uniq3(ans,[b-a,ans+1,ans-1]),line:{lo:Math.min(ans,0)-1,hi:Math.max(a,0)+1,pos:a,hops:[],marks:[]},demo:[[a,0],[0,ans]],expl:`Hop left ${b} from ${a}. You pass 0 and land on ${sgn(ans)}.`};}
+    else if(type==='up'){const a=-rr(1,8),ans=rr(1,9),b=ans-a;
+      q={text:`${sgn(a)} + ${b} = ?`,ans,ch:uniq3(ans,[-ans,ans+1,ans-1]),line:{lo:a-1,hi:ans+1,pos:a,hops:[],marks:[]},demo:[[a,0],[0,ans]],expl:`Hop right ${b} from ${sgn(a)}. You pass 0 and land on ${ans}.`};}
+    else if(type==='subneg'){let a=Math.random()<.35?-rr(1,8):rr(1,9);const k=rr(1,9),ans=a+k;
+      q={text:`${sgn(a)} − (${sgn(-k)}) = ?`,ans,ch:uniq3(ans,[a-k,-ans,ans+1]),line:{lo:Math.min(a,ans,0)-1,hi:Math.max(a,ans,0)+1,pos:a,hops:[],marks:[]},demo:[[a,ans]],expl:`Taking away ${sgn(-k)} turns around into adding ${k}. ${sgn(a)} + ${k} = ${sgn(ans)}.`};}
+    else{const a=rr(1,9),k=rr(1,9),ans=a-k;
+      q={text:`${a} + (${sgn(-k)}) = ?`,ans,ch:uniq3(ans,[a+k,-ans,ans+1]),line:{lo:Math.min(a,ans,0)-1,hi:Math.max(a,ans,0)+1,pos:a,hops:[],marks:[]},demo:[[a,ans]],expl:`Adding ${sgn(-k)} is the same as taking away ${k}. ${a} − ${k} = ${sgn(ans)}.`};}
+    q.t=type;q.rung=ST_RUNGS.findIndex(r=>r.includes(type));q.line.start=q.line.pos;
+    if(q.line.hi-q.line.lo>24)q.line.lo=q.line.hi-24;
+    return q;}
+  let lastType=null;
+  function nextType(){const open=rungsOpen(),r=(open>1&&Math.random()<.55)?open-1:rr(0,open-1);let t,g=0;do{t=pick(ST_RUNGS[r]);g++}while(t===lastType&&g<6);lastType=t;return t}
+
+  /* ---------- the sheet ---------- */
+  let X=null;
+  function newSt(){return {typed:false,tyRight:null,usedFirst:false,wrong:0,done:false,stuck:false,msg:'',gone:[],anim:false}}
+  function open(count,mode){
+    if(!enabled())return false;
+    X={mode,count,i:0,done:0,queue:[],parks:0,ember:0};
+    for(let k=0;k<count;k++)X.queue.push(make(nextType()));
+    X.cur=0;X.s=newSt();render();return true}
+  const D=()=>esc((S.dragon&&S.dragon.name)||'Your dragon');
+  function lineSVG(q,s){
+    const L=q.line,span=L.hi-L.lo,step=780/span,Xn=n=>30+(n-L.lo)*step,Y=150;
+    let o=`<div class="line-wrap"><svg viewBox="0 0 840 230" role="img" aria-label="Number line from ${sgn(L.lo)} to ${sgn(L.hi)}">`;
+    o+=`<line x1="${Xn(L.lo)}" y1="${Y}" x2="${Xn(L.hi)}" y2="${Y}" stroke="var(--ink2)" stroke-width="4" stroke-linecap="round"/>`;
+    for(let n=L.lo;n<=L.hi;n++){const z=n===0;o+=`<line class="${z?'nl-ten':'nl-tick'}" x1="${Xn(n)}" x2="${Xn(n)}" y1="${Y-(z?24:12)}" y2="${Y+(z?24:12)}"/><text class="nl-lab${z?' ten':''}" x="${Xn(n)}" y="${Y+(z?56:42)}">${sgn(n)}</text>`}
+    if(!L.lock)for(let n=L.lo;n<=L.hi;n++)o+=`<rect class="nl-hit" data-sx="tick" data-n="${n}" x="${Xn(n)-step/2}" y="40" width="${step}" height="170"/>`;
+    L.hops.forEach((h,k)=>{const x1=Xn(h.f),x2=Xn(h.t),d=Math.abs(x2-x1),ctl=Y-8-30-d*.45,apex=(Y-8+ctl)/2;
+      o+=`<path class="nl-arc" pathLength="1" d="M${x1} ${Y-8} Q${(x1+x2)/2} ${ctl} ${x2} ${Y-8}" style="${s.anim&&k===L.hops.length-1?'':'animation:none;stroke-dashoffset:0'}"/><text class="nl-hoplab" x="${(x1+x2)/2}" y="${apex-8}">${h.t>h.f?'+':'−'}${Math.abs(h.t-h.f)}</text>`});
+    (L.marks||[]).forEach(n=>{o+=`<circle cx="${Xn(n)}" cy="${Y-30}" r="12" fill="var(--gold)" stroke="var(--ink2)" stroke-width="2"/>`});
+    if(L.pos!=null){const b=(S.dragon&&S.dragon.body)||'#2a9d8f';
+      o+=`<g style="transform:translate(${Xn(L.pos)}px,0);transition:transform ${reduceMotion()?0:.45}s ease"><path d="M-8 ${Y-26} h16 l-8 11z" fill="${b}"/><circle cx="0" cy="${Y-42}" r="18" fill="${b}"/><circle cx="-6" cy="${Y-45}" r="3" fill="#fff"/><circle cx="6" cy="${Y-45}" r="3" fill="#fff"/><circle cx="-6" cy="${Y-45}" r="1.4" fill="#222"/><circle cx="6" cy="${Y-45}" r="1.4" fill="#222"/></g>`}
+    return o+`</svg></div>`}
+  function render(){
+    if(!X)return;const q=X.queue[X.cur],s=X.s,sup=support(),full=sup===0,tab=sup===1;
+    const open=typesOpen(),chips=shuffle([q.t].concat(shuffle(open.filter(t=>t!==q.t)).slice(0,2)));
+    const askType=!s.done&&((full)||(tab&&s.stuck)||(sup===2&&s.stuck));
+    const showAns=!full||s.typed||s.usedFirst;
+    const banner=`Read it. Name the type. Do one small step.`;
+    const supHtml=full?`<div class="sx-banner"><b>${D()}:</b> ${banner}</div>`
+      :tab?`<button class="btn btn-ghost btn-sm" data-sx="stuck">${s.stuck?'Hide the start routine':'Start routine'}</button>${s.stuck?`<div class="sx-banner"><b>${D()}:</b> ${banner}</div>`:''}`
+      :`<button class="btn btn-ghost btn-sm" data-sx="stuck">${s.stuck?'Hide help':'Stuck? Tap here'}</button>${s.stuck?`<div class="sx-banner"><b>${D()}:</b> ${banner}</div>`:''}`;
+    const chipHtml=askType&&!s.typed?`<p class="sx-step"><b>Name the type.</b> What kind of question is this?</p><div class="sx-chips">${chips.map(t=>`<button class="btn" data-sx="type" data-t="${t}">${ST_TYPES[t].name}</button>`).join('')}</div>`:'';
+    const note=s.msg?`<div class="sx-msg">${s.msg}</div>`:(s.typed||s.usedFirst?`<div class="sx-msg"><b>One small step:</b> ${ST_TYPES[q.t].first}</div>`:'');
+    const ansHtml=showAns&&!s.done?`<div class="sx-ans">${q.ch.map(c=>`<button class="btn btn-big${s.gone.includes(c)?' sx-gone':''}" data-sx="pick" data-v="${c}" ${s.gone.includes(c)?'disabled':''}>${q.deg?sgn(c)+'°':sgn(c)}</button>`).join('')}</div>`:'';
+    const foot=s.done?`<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">${s.usedFirst&&X.mode==='set'?`<button class="btn" data-sx="same">Same again, new numbers</button>`:''}<button class="btn btn-ember btn-big" data-sx="next">${X.cur>=X.queue.length-1?'Finish':'Next'}</button></div>`
+      :`<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn" data-sx="first">Show me the first step</button><button class="btn btn-ghost" data-sx="park">${X.mode==='puzzle'?'Not today':'Park it'}</button></div>`;
+    const prog=X.mode==='set'?`<span class="sx-prog">Question ${Math.min(X.done+1,X.count)} of ${X.count}${X.parks?` · ${X.parks} parked`:''}</span>`:'';
+    const line=q.t==='cold'?lineSVG(Object.assign({},q,{line:Object.assign({},q.line,{marks:(s.typed||s.usedFirst||s.done)?q.showMarks:[]})}),s):lineSVG(q,s);
+    openSheet(`<div class="row spread"><h2>${X.mode==='puzzle'?"The dragon's puzzle":'Stretch questions'}</h2><button class="btn btn-ghost btn-sm" data-sx="close">${ic('close',18)} Not now</button></div>
+      ${prog}${supHtml}<div class="sx-q" role="heading" aria-level="3">${q.text}</div>${chipHtml}${line}${note}${ansHtml}${foot}`,{wide:true});
+    s.anim=false}
+  function record(q,s,firstTry){
+    const n=st().n;n.done++;if(firstTry)n.ok1++;if(s.usedFirst)n.first++;if(s.tyRight===true)n.tyOk++;if(s.tyRight===false)n.tyMiss++;
+    st().att[q.rung]++;st().log.push({d:today(),t:q.t,ok:firstTry?1:0,fs:s.usedFirst?1:0,ty:s.tyRight==null?null:(s.tyRight?1:0)});if(st().log.length>60)st().log=st().log.slice(-60);}
+  function giveEmber(){S.day=S.day||{};const got=S.day.stEmb||0;if(got>=ST_EMBER_CAP)return 0;S.day.stEmb=got+1;S.embers+=1;X.ember++;return 1}
+  function hopTo(n,anim){const L=X.queue[X.cur].line;if(n===L.pos)return;L.hops.push({f:L.pos==null?n:L.pos,t:n});L.pos=n;X.s.anim=!!anim}
+  async function demo(q){const s=X.s;const L=q.line;L.hops=[];L.pos=L.start;
+    if(q.t==='read'){L.marks=[0];s.msg=`<b>One small step:</b> ${ST_TYPES.read.first}`;render();return}
+    if(q.t==='cold'){s.msg=`<b>One small step:</b> ${ST_TYPES.cold.first}`;render();return}
+    s.msg=`<b>One small step:</b> ${ST_TYPES[q.t].first}`;
+    for(const [f,t] of q.demo.slice(0,q.t==='across'||q.t==='up'?1:q.demo.length)){L.hops.push({f,t});L.pos=t;s.anim=true;render();Audio_.fx('pop');await sleep(900)}
+    s.msg+=(q.t==='across'||q.t==='up')?` The first hop takes you to 0. Now you do the rest.`:` Now you pick the answer.`;render()}
+  function next(){
+    const s=X.s;
+    if(!s.done){return}
+    X.cur++;
+    if(X.cur>=X.queue.length){finish();return}
+    X.s=newSt();render()}
+  function finish(skipped){
+    if(X.mode==='puzzle'){S.day.puz='done';if(skipped)st().skips++;else st().skips=0}
+    saveState();
+    const n=X.done,em=X.ember;
+    openSheet(`<div class="center" style="padding:10px"><div class="hero-dragon">${S.dragon.hatched?dragonSVG(S.dragon,{mood:'happy',stage:dragonStage(),wear:S.dragon.gear,uid:'sx'}):eggSVG(S.dragon)}</div>
+      <h2>${n?'Nice one':'No problem'}</h2><p class="sub">${n?`You tried ${n} stretch question${n===1?'':'s'}${em?` (+${em} ember${em===1?'':'s'})`:''}.`:'Nothing to do today. The puzzles will be here whenever you like.'}${X.parks?` ${X.parks} ${X.parks===1?'is':'are'} parked for another day.`:''}</p>
+      <button class="btn btn-ember btn-big" data-sx="close">Done</button></div>`);
+    const was=X;X=null;if(was&&typeof was.after==='function')was.after()}
+  function pick_(v){
+    const q=X.queue[X.cur],s=X.s;if(s.done)return;
+    if(v===q.ans){s.done=true;const first=s.wrong===0;record(q,s,first);X.done++;const e=giveEmber();Audio_.fx('good');
+      s.msg=`<b>Yes!</b> ${q.expl}${e?' <b>+1 ember</b>':''}`;if(!first)s.msg=`<b>You got it!</b> ${q.expl}${e?' <b>+1 ember</b>':''}`;
+      const L=q.line;if(q.t!=='read'&&q.t!=='cold'){L.hops=(q.demo||[]).map(([f,t])=>({f,t}));L.pos=q.ans}
+      render();saveState();return}
+    s.wrong++;s.gone.push(v);Audio_.fx('tap');
+    s.msg=s.wrong>=2?`Not that one. Tap <b>Show me the first step</b> and we will do it together.`:`Not quite. Have another look at the line, then try another answer.`;
+    render()}
+  function park(){
+    const q=X.queue[X.cur],s=X.s;
+    st().n.park++;
+    if(X.mode==='puzzle'){finish(true);return}
+    X.parks++;q.parked=(q.parked||0)+1;
+    if(X.queue.length-X.cur>1&&q.parked<=2){X.queue.push(q);X.queue.splice(X.cur,1)}else{X.queue.splice(X.cur,1)}
+    if(X.cur>=X.queue.length){finish();return}
+    saveState();X.s=newSt();render()}
+  function same(){
+    const q=X.queue[X.cur];X.queue.splice(X.cur+1,0,make(q.t));X.count++;st().n.same++;next()}
+
+  document.addEventListener('click',e=>{
+    const el=e.target.closest('[data-sx]');if(!el)return;const a=el.dataset.sx;
+    if(a==='toggle'){const cur=enabled();S.settings.stretch=!cur;saveState();openGrownups('settings');return}
+    if(a==='puz-try'){const c=$('#puzzleCard');if(c)c.remove();X=null;open(1,'puzzle');return}
+    if(a==='puz-no'){S.day.puz='done';st().skips++;saveState();const c=$('#puzzleCard');if(c)c.innerHTML=`<p class="sub" style="margin:0">No problem. It will be here another day.</p>`;return}
+    if(a==='close'){const was=X;X=null;closeSheet();if(was&&was.mode==='puzzle'&&S.day.puz!=='done'){S.day.puz='done';if(was.s.done)st().skips=0;else st().skips++;saveState()}return}
+    if(!X)return;
+    if(a==='stuck'){X.s.stuck=!X.s.stuck;render();return}
+    if(a==='type'){const q=X.queue[X.cur],s=X.s;s.typed=true;s.tyRight=el.dataset.t===q.t;s.stuck=s.stuck;
+      s.msg=s.tyRight?`<b>Yes.</b> ${ST_TYPES[q.t].first}`:`That one is <b>${ST_TYPES[q.t].name}</b>. ${ST_TYPES[q.t].first}`;Audio_.fx('pop');render();return}
+    if(a==='tick'){const q=X.queue[X.cur];if(X.s.done||q.line.lock)return;if(q.line.pos==null){q.line.pos=+el.dataset.n;render();return}hopTo(+el.dataset.n,true);Audio_.fx('pop');render();return}
+    if(a==='first'){const q=X.queue[X.cur];X.s.usedFirst=true;X.s.typed=true;demo(q);return}
+    if(a==='pick'){pick_(+el.dataset.v);return}
+    if(a==='park'){park();return}
+    if(a==='next'){next();return}
+    if(a==='same'){same();return}
+  });
+
+  /* ---------- the Dragon's puzzle (offered once after the day's practice is counted) ---------- */
+  function puzzleEligible(){
+    if(!enabled()||!S.day)return false;
+    if(S.day.puz==='done')return false;
+    const s=st(),gap=s.skips>=6?3:s.skips>=3?2:1,last=s.lastOffer;
+    if(S.day.puz==='offered')return true;
+    return last==null||(S.days.length-last)>=gap}
+  function puzzleCard(){
+    if(!puzzleEligible())return '';
+    if(S.day.puz!=='offered'){S.day.puz='offered';st().lastOffer=S.days.length;saveState()}
+    return `<div id="puzzleCard" class="box" style="max-width:520px;margin:8px auto;text-align:center"><p style="margin:0 0 8px"><b>A puzzle from the dragon.</b> Want to try one? It is optional.</p>
+      <div class="row" style="justify-content:center;gap:8px"><button class="btn btn-ember" data-sx="puz-try">Try one</button><button class="btn btn-ghost" data-sx="puz-no">Not today</button></div></div>`}
+
+  /* ---------- Grown-ups ---------- */
+  function box(){
+    const on=enabled(),n=st().n,log=st().log.slice(-20),pc=(a,b)=>b?Math.round(a/b*100)+'%':'–';
+    const sup=['full prompts','small tab','on request only'][support()];
+    return `<div class="box"><h3>Stretch maths</h3><p class="note">Negatives on a number line, with a start routine: read it, name the type, do one small step. Optional, never timed, and nothing is lost for asking for help. The prompts fade as it gets familiar.</p>
+      <div class="setrow"><span>Dragon's puzzle after practice, and Stretch questions at the school house</span><button class="btn btn-sm" data-sx="toggle" aria-pressed="${on}">${on?'On':'Off'}</button></div>
+      ${on?`<table><tr><th>Questions done</th><td class="num">${n.done}</td></tr><tr><th>Right at the first try</th><td class="num">${pc(n.ok1,n.done)}</td></tr>
+      <tr><th>Used "Show me the first step"</th><td class="num">${n.first}</td></tr><tr><th>Parked</th><td class="num">${n.park}</td></tr>
+      <tr><th>Named the type right</th><td class="num">${pc(n.tyOk,n.tyOk+n.tyMiss)}</td></tr><tr><th>Start routine now shows</th><td>${sup}</td></tr>
+      <tr><th>Rungs open</th><td class="num">${rungsOpen()} of 3 (negatives)</td></tr></table>`:'<p class="note">Off for this player. It is on by default for Ruan.</p>'}</div>`}
+  return {enabled,open,box,puzzleCard,make,state:st,rungsOpen,support,openSet:()=>open(5,'set'),_x:()=>X};
+})();
+
 /* ================= training session + Dragon Dash ================= */
 const THINGS=[{many:'fish'},{many:'berries'},{many:'gems'},{many:'eggs'},{many:'shells'}];
 let SESS=null, Q=null, DASH=null;
@@ -1885,6 +2071,7 @@ function renderEnd(stage){
     </div>
     ${SESS.chest?`<p style="max-width:520px"><b>Family chest:</b> a key turned (+${SESS.chest.gain-(SESS.chest.opened?CHEST_BONUS:0)} embers).${SESS.chest.opened?` <b>The chest is open! +${CHEST_BONUS} bonus embers.</b>`:(SESS.chest.total>=2?` ${SESS.chest.keys} of ${SESS.chest.total} keys so far today.`:'')}</p>`:''}
     ${SESS.build?`<p style="max-width:520px"><b>Island project:</b> ${SESS.build.done?`the ${esc(SESS.build.name.toLowerCase())} is finished! <b>+${SESS.build.reward} embers.</b>`:`${SESS.build.stageUp?`the ${esc(SESS.build.name.toLowerCase())} grew another stage! `:`${esc(SESS.build.name)}: `}${SESS.build.n} of ${SESS.build.need} bricks.`}</p>`:''}
+    ${(!SESS.bonus&&typeof Stretch!=='undefined')?Stretch.puzzleCard():''}
     <div style="margin-top:6px"><p style="color:var(--ink2)">How was that?</p>
     <div class="faces" style="margin:6px 0" id="endfaces">
       <button class="face" data-act="endface" data-v="3" style="width:96px;padding:8px">${faceSVG('good')}Good</button>
@@ -4322,7 +4509,7 @@ function runAct(a){
 function askDoor(){
   if(!S.dragon)return;
   const D=S.dragon.name;
-  if(S.day.trained){const left=extraLeft();vsay(left>0?`Today's practice is done. Want some extra practice? You can earn up to ${left} more embers today.`:"You have earned all the extra embers for today. You can still practise for fun, or come back tomorrow.",[{label:'Go in',fn:()=>startTraining(true)},{label:'Not now'}])}
+  if(S.day.trained){const left=extraLeft();vsay(left>0?`Today's practice is done. Want some extra practice? You can earn up to ${left} more embers today.`:"You have earned all the extra embers for today. You can still practise for fun, or come back tomorrow.",[{label:'Go in',fn:()=>startTraining(true)}].concat(Stretch.enabled()?[{label:'Stretch questions',fn:()=>Stretch.openSet()}]:[],[{label:'Not now'}]))}
   else vsay(hatched()?"This is the school house. Ready for today's practice?":"This is the school house. Your egg is waiting, and training will help it hatch. Ready?",[{label:"Let's go",fn:()=>startTraining(false)},{label:'Not yet'}]);
 }
 function finishStep(){
@@ -5362,7 +5549,7 @@ function openGrownups(tab){
     <textarea readonly id="bk" aria-label="Backup code">${backup}</textarea><div class="row"><button class="btn btn-sm" data-act="copy-bk">Copy save code</button></div>
     <textarea id="rs" aria-label="Paste a backup code to restore" placeholder="Paste a backup code here"></textarea><div class="row"><button class="btn btn-sm" data-act="restore">Restore from code</button><button class="btn btn-sm btn-ghost" data-act="reset-all" id="rsall">Erase this player</button></div></div>`;
   const tabs=[['progress','Progress'],['week','This week'],['facts','Facts'],['settings','Settings']];
-  const body=tab==='progress'?`<div class="grid2">${calm}${hard}${ret}${tools}</div>${tips}${soon}`:tab==='week'?weekSummary():tab==='facts'?`${legend}<div class="grid2">${facts}</div>`:`<div class="grid2">${settings}${bk}</div>`;
+  const body=tab==='progress'?`<div class="grid2">${calm}${hard}${ret}${tools}${Stretch.box()}</div>${tips}${soon}`:tab==='week'?weekSummary():tab==='facts'?`${legend}<div class="grid2">${facts}</div>`:`<div class="grid2">${settings}${bk}</div>`;
   openSheet(`<div class="row spread"><h2>Grown-ups</h2><button class="btn btn-ghost btn-sm" data-act="close">${ic('close',18)} Close</button></div>
     <p class="sub">${esc((S.hero&&S.hero.name)||S.dragon.name)} has trained ${S.days.length} day${S.days.length===1?'':'s'} and played ${S.dash.plays.length} Dash${S.dash.plays.length===1?'':'es'}. ${storageOK?'':'<span class="warn">Saving is blocked in this browser, so use the backup code.</span>'}</p>
     <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button class="tab" role="tab" data-act="gtab" data-k="${k}" aria-selected="${tab===k}">${l}</button>`).join('')}</div><div class="gu">${body}</div>`,{wide:true});
@@ -5498,7 +5685,7 @@ document.addEventListener('keyup',e=>{ if(screen==='village') Village.onKeyUp(e)
 
 /* ---- boot ---- */
 S=loadState(); rollDay();
-window.EmberIsle={Village,Allow,Fam,act:(a,d={})=>{const el=document.createElement('button');el.dataset.act=a;Object.assign(el.dataset,d);document.body.appendChild(el);el.click();el.remove();},state:()=>S,setToday:d=>{TODAY_OVERRIDE=d;rollDay();},save:saveState,ITEM,SKILLS,buildPlan,dueItems,applyResult,makeQ,Q:()=>Q,SESS:()=>SESS,DASH:()=>DASH,goHome,openGrownups,fresh:()=>{S=freshState();draft=null;}};
+window.EmberIsle={Stretch,Village,Allow,Fam,act:(a,d={})=>{const el=document.createElement('button');el.dataset.act=a;Object.assign(el.dataset,d);document.body.appendChild(el);el.click();el.remove();},state:()=>S,setToday:d=>{TODAY_OVERRIDE=d;rollDay();},save:saveState,ITEM,SKILLS,buildPlan,dueItems,applyResult,makeQ,Q:()=>Q,SESS:()=>SESS,DASH:()=>DASH,goHome,openGrownups,fresh:()=>{S=freshState();draft=null;}};
 Village.preload(); Allow.start();
 { const profs=listProfiles();
   if(!profs.length){ SAVE_KEY=SLOTS[0]; showSplash(null,()=>startNewPlayer(SLOTS[0])); }
