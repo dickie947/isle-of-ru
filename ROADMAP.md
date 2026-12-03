@@ -330,3 +330,16 @@ STATUS (3 Dec): BUILT as v2.6.0, waiting for Richard's Go. Decision: the yard is
 - Storage: designs capped at a size limit per child; snapshot sizes kept tiny.
 - Build effort: roughly one full update; keep the starter kit small and do not add more pieces until it has been played.
 - Chapter 3 of the story (shared finale, needs the Case Board) also lands in this window; to decide next Friday whether it goes in Update 5 or a small mid-week update.
+
+## New characters: Murphy and Nanna (requested 3 Dec)
+Murphy: a brown greyhound, Ruan and Merryn's best friend, lives with Nanna. Steals dog treats, blames a cat that "breaks in" to frame him, and Ruan and Merryn back him up. Loves sausages the children sneak to him. Sometimes does horrendous farts, shown as green gas clouds around him, with some kind of interaction.
+Nanna: their grandmother, lives with Murphy. Very kind, gives treats, thinks the children are wonderful so believes their cover stories for Murphy. Knits and makes marmalade. Makes huge amounts of marmalade and sells it to everyone like illicit goods ("psst, jar of the good stuff?").
+
+Plan (same pattern as the Snowcap cast in cast.js: each character has an island, a spot, a "!" marker, a short chat and one maths puzzle, and finishes cleanly):
+- Nanna: puzzles built on jars, boxes and knitting rows (equal groups, arrays, adding and subtracting). Marmalade pitch in a whispering, shifty voice. Gives a small treat (embers) for finishing her puzzle. Later: marmalade as a good for the orders board (Update 6).
+- Murphy: a treat-count puzzle ("there were 12 treats, 5 are missing, how many did the cat take?") with the cat alibi as the story. Sausage sneaking is a gentle puzzle, not a timed or scored one.
+- Fart clouds: sprite of a green cloud that drifts around Murphy now and then, with a small sound. Interaction options are in the open questions below.
+- Where they live: Nanna's cottage with Murphy on an island of their own or on the Village Green (to decide when built; the cast code needs a free spot with clear paths, checked by the reachability script).
+- Rules: calm, no timers, no penalty. The story chapters never depend on them.
+
+Open questions for Richard: when to build (mini update or inside Update 6 with the island residents); what the fart interaction should be.
