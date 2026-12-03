@@ -6,6 +6,7 @@ async function open(opts={}){
   const page=await ctx.newPage();
   const errs=[];page.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED|Failed to load/.test(m.text()))errs.push('console: '+m.text())});page.on('pageerror',e=>errs.push('pageerror: '+e.message));
   await page.route('**/*',r=>{const u=r.request().url();if(u.startsWith('file:'))r.continue();else r.abort()});
+  if(!opts.realDate)await page.addInitScript(()=>{const R=Date,off=new R('2026-11-15T12:00:00').getTime()-R.now();class D extends R{constructor(...a){a.length?super(...a):super(R.now()+off)}static now(){return R.now()+off}}window.Date=D});
   if(opts.init)await page.addInitScript(opts.init);
   if(opts.autoConfirm)await page.addInitScript(()=>{new MutationObserver(()=>{const y=document.querySelector('[data-cfm="yes"]');if(y)setTimeout(()=>y.click(),30)}).observe(document,{childList:true,subtree:true})});
   await page.goto('file:///home/claude/emberisle/test.html',{waitUntil:'domcontentloaded'});
@@ -15,7 +16,7 @@ async function open(opts={}){
 const ready=page=>page.waitForFunction(()=>window.EmberIsle&&EmberIsle.Village.state.VS.ready&&document.getElementById('vcv')&&!document.getElementById('vload').style.display.includes('block')&&document.getElementById('vload').style.display==='none',null,{timeout:90000});
 async function create(page,name='Ember',hero='Ruan'){
   if(await page.$('#hname')){await page.fill('#hname',hero);await page.click('[data-act=hero-go]');}
-  await page.waitForSelector('#dname',{timeout:20000});await page.fill('#dname',name);await page.click('[data-act=create-go]');await ready(page)}
+  await page.waitForSelector('#dname',{timeout:20000});await page.fill('#dname',name);await page.click('[data-act=create-go]');await ready(page);await page.evaluate(()=>{const S=EmberIsle.state();S.evSeen=S.evSeen||{};S.evSeen['xmas'+(S.day.date||'').slice(0,4)]=1;S.yard=S.yard||{};S.yard.intro=true})}
 async function trainAll(page,maxQ=60){
   const Qinfo=()=>page.evaluate(()=>{const Q=EmberIsle.Q();return Q?{ans:Q.q.ans}:null});
   const typeAns=async n=>{for(const ch of String(n))await page.click(`[data-act="num"][data-d="${ch}"]`);await page.click('[data-act="check"]')};

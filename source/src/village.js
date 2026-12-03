@@ -170,6 +170,7 @@ function runAct(a){
   if(a==='use:lighthouse')return useLighthouse();
   if(a==='use:longship')return useLongship();
   if(a.startsWith('story:')){const [,n,i]=a.split(':');return storyAct(+n,+i)}
+  if(a.startsWith('yard:'))return yardAct(a.slice(5));
   if(a==='farm')return farmAct();
   if(a==='use:garden')return gardenAct();
   if(a.startsWith('use:'))return useItem(a.slice(4));
@@ -260,6 +261,7 @@ async function travelTo(id){
     Audio_.fx('fanfare');
   }catch(e){console.error(e)}
   VS.ready=true;VS.traveling=false;if(ld)ld.style.display='none';hud();
+  if(z.home)ydIntro();
   if(!z.home){const zs=zoneState(z.id);if(!zs.visited){zs.visited=true;saveState();setTimeout(()=>vsay(z.welcome||`Welcome to ${z.name}! ${z.blurb} Look for the Number Stones, ember shards and a hidden chest.`),500)}}
 }
 function openMap(){
