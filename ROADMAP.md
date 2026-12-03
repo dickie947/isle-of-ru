@@ -335,6 +335,8 @@ STATUS (3 Dec): BUILT as v2.6.0, waiting for Richard's Go. Decision: the yard is
 Murphy: a brown greyhound, Ruan and Merryn's best friend, lives with Nanna. Steals dog treats, blames a cat that "breaks in" to frame him, and Ruan and Merryn back him up. Loves sausages the children sneak to him. Sometimes does horrendous farts, shown as green gas clouds around him, with some kind of interaction.
 Nanna: their grandmother, lives with Murphy. Very kind, gives treats, thinks the children are wonderful so believes their cover stories for Murphy. Knits and makes marmalade. Makes huge amounts of marmalade and sells it to everyone like illicit goods ("psst, jar of the good stuff?").
 
+STATUS (3 Dec): BUILT as v2.6.1, waiting for Richard's Go. Chosen: mini update the same day; fart clouds are fanned away by tapping Murphy ('Fan the cloud away'), and the dragon reacts, then Nanna blames the cat. Both live on the Village Green beside a marmalade suitcase (Nanna's cottage is not built; the suitcase stands in for it). Quests: three problems each, 10 embers (Nanna also gives 2 honey buns, Murphy 2 fish).
+
 Plan (same pattern as the Snowcap cast in cast.js: each character has an island, a spot, a "!" marker, a short chat and one maths puzzle, and finishes cleanly):
 - Nanna: puzzles built on jars, boxes and knitting rows (equal groups, arrays, adding and subtracting). Marmalade pitch in a whispering, shifty voice. Gives a small treat (embers) for finishing her puzzle. Later: marmalade as a good for the orders board (Update 6).
 - Murphy: a treat-count puzzle ("there were 12 treats, 5 are missing, how many did the cat take?") with the cat alibi as the story. Sausage sneaking is a gentle puzzle, not a timed or scored one.
@@ -342,4 +344,4 @@ Plan (same pattern as the Snowcap cast in cast.js: each character has an island,
 - Where they live: Nanna's cottage with Murphy on an island of their own or on the Village Green (to decide when built; the cast code needs a free spot with clear paths, checked by the reachability script).
 - Rules: calm, no timers, no penalty. The story chapters never depend on them.
 
-Open questions for Richard: when to build (mini update or inside Update 6 with the island residents); what the fart interaction should be.
+Possible later: a cottage for Nanna, marmalade as a good on the orders board (Update 6), Murphy joining the hide and seek.

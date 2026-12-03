@@ -25,6 +25,8 @@ const Audio_={
     try{
       switch(name){
         case 'pop': this.tone(520,t,.12,{type:'sine',vol:.22,to:760}); break;
+        case 'toot': this.tone(150,t,.16,{type:'sawtooth',vol:.1,to:95}); this.tone(110,t+.14,.26,{type:'sawtooth',vol:.1,to:70}); this.tone(90,t+.34,.14,{type:'square',vol:.06,to:60}); break;
+        case 'whoosh': this.tone(900,t,.28,{type:'sine',vol:.1,to:260}); break;
         case 'tap': this.tone(380,t,.07,{type:'triangle',vol:.14}); break;
         case 'good': [523.25,659.25,783.99].forEach((f,i)=>this.tone(f,t+i*.09,.35,{type:'triangle',vol:.2})); break;
         case 'soft': this.tone(330,t,.22,{type:'sine',vol:.16}); this.tone(294,t+.12,.28,{type:'sine',vol:.14}); break;

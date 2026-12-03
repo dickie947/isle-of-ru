@@ -300,6 +300,7 @@ function talkVillager(v){
   const btns=[];
   if(hasQ)btns.push({label:v.quest.btn,fn:()=>vsay(v.quest.story,[{label:"Let's do it",fn:()=>runQuest(v)},{label:'Later'}])});
   else btns.push({label:'Any tips?',fn:()=>vsay(v.tip,[{label:'Thanks'}])});
+  if(v.id==='murphy'&&castCloudsNear())btns.unshift({label:'Fan the cloud away',fn:castFan});
   btns.push({label:'Bye'});
   vsay(v.isle?castSay(v,text):`${v.name} the ${v.role}: ${text}`,btns)}
 function runQuest(v){
@@ -707,7 +708,7 @@ function frame(now){
   const dpr=Math.min(2,devicePixelRatio||1),cw=cv.clientWidth,ch=cv.clientHeight;
   if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr)}
   const dt=Math.min(.05,(now-(VS.last||now))/1000);VS.last=now;
-  update(dt);
+  update(dt);if(typeof castTick==='function')castTick(dt);
   const c=g,d=S.dragon,night=daylight();
   c.setTransform(1,0,0,1,0,0);c.fillStyle=Z.home?'#195e7d':'rgb('+Z.pal.seaB.join(',')+')';c.fillRect(0,0,cv.width,cv.height);
   c.setTransform(cam.z*dpr,0,0,cam.z*dpr,-cam.x*cam.z*dpr,-cam.y*cam.z*dpr);
@@ -776,6 +777,7 @@ function frame(now){
     else if(p.t==='wind'){c.strokeStyle=`rgba(255,255,255,${.5*a})`;c.lineWidth=1.4;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-p.vx*.12,p.y-p.vy*.12);c.stroke()}
     else if(p.t==='zzz'){c.fillStyle=`rgba(255,255,255,${.85*a})`;c.font=`bold ${12+p.age*7}px sans-serif`;c.fillText('z',p.x,p.y)}
     else if(p.t==='spark'){c.fillStyle=`rgba(255,230,150,${a})`;c.beginPath();c.arc(p.x,p.y,2.2*a+.6,0,6.3);c.fill()}}
+  if(typeof castDrawClouds==='function')castDrawClouds(c);
   // evening tint, then the lights
   {const dk=typeof Allow!=='undefined'?Allow.dusk():0;if(dk>0){const w=Math.sin(Math.min(1,dk*1.15)*Math.PI);c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='multiply';c.fillStyle=`rgb(255,${255-Math.round(70*w)},${255-Math.round(120*w)})`;c.fillRect(0,0,cv.width,cv.height);c.restore()}}
   if(night>0){c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='multiply';
