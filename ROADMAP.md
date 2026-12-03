@@ -354,4 +354,5 @@ Plan:
 - Joining in must be an action, never just watching (options to settle with Richard: take a part, carry or fetch, tap-to-cue, a replay of the puzzle).
 - Calm rules: no timers, no failure, the child can walk away at any moment and the scene pauses.
 - Cost: a short script per chapter (who walks where, who says what), plus a small walker engine shared by all chapters.
-- Decision needed: which "join in" actions, and when to build (mini update or Update 6/7).
+- DECIDED 3 Dec: join-in actions alternate chapter by chapter between "fetch and carry" (a character asks for a story prop, the child finds it on the island and brings it over) and "replay the puzzle" (the character re-asks the original problem for fresh embers). Chapter 1 = fetch and carry, chapter 2 = replay the puzzle, chapter 3 = fetch and carry, and so on. Take-a-part and watch-only are not wanted.
+- DECIDED 3 Dec: build as a mini update next week, working name 5c, about Mon 7 Dec, so it lands before mini update 6a (Wed 9 Dec) and Update 6 (Fri 11 Dec). Chapters 1 and 2 only.
