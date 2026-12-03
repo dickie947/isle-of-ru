@@ -205,6 +205,7 @@ function storySpots(){
     });
     const p=ch.spots[st];addObj(SPR.stMark,p.cx,p.cy-1.1,12,26,{bob:true,glow:[12,12],glowR:26,glowCol:'255,214,90'});
   });
+  sceneMarkers();sceneRebuild();
 }
 function storyAct(n,i){
   const ch=stChap(n), c=stCh(n); if(!ch||!c||c.done) return;

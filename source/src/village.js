@@ -169,6 +169,7 @@ function runAct(a){
   if(a==='use:jetty')return fishJetty();
   if(a==='use:lighthouse')return useLighthouse();
   if(a==='use:longship')return useLongship();
+  if(a.startsWith('scene:'))return sceneAct(a.slice(6));
   if(a.startsWith('story:')){const [,n,i]=a.split(':');return storyAct(+n,+i)}
   if(a.startsWith('yard:'))return yardAct(a.slice(5));
   if(a==='farm')return farmAct();
@@ -708,7 +709,7 @@ function frame(now){
   const dpr=Math.min(2,devicePixelRatio||1),cw=cv.clientWidth,ch=cv.clientHeight;
   if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr)}
   const dt=Math.min(.05,(now-(VS.last||now))/1000);VS.last=now;
-  update(dt);if(typeof castTick==='function')castTick(dt);
+  update(dt);if(typeof castTick==='function')castTick(dt);if(typeof sceneTick==='function')sceneTick(dt);
   const c=g,d=S.dragon,night=daylight();
   c.setTransform(1,0,0,1,0,0);c.fillStyle=Z.home?'#195e7d':'rgb('+Z.pal.seaB.join(',')+')';c.fillRect(0,0,cv.width,cv.height);
   c.setTransform(cam.z*dpr,0,0,cam.z*dpr,-cam.x*cam.z*dpr,-cam.y*cam.z*dpr);
@@ -756,6 +757,7 @@ function frame(now){
       list.push({y:dyp,fn:()=>{c.save();c.translate(dxp,dyp);c.fillStyle='rgba(15,35,30,.3)';c.beginPath();c.ellipse(0,1,17*dsc,5.4,0,0,6.3);c.fill();
         drawDragon(c,{look:n.dragon,stage:dragonStage(n.dragon),dir:n.ddir,ph:n.dph,moving:n.dmov,t:G.t,flying:false,flap:0});c.restore()}})}
   }
+  if(typeof sceneAdd==='function')sceneAdd(list,c);
   list.sort((a,b)=>a.y-b.y);
   for(const it of list){
     c.save();
@@ -797,7 +799,7 @@ function frame(now){
 const idle=()=>!!(VS.ready&&!G.modal&&!overlayOpen()&&G.mode==='ground'&&!P.moving&&!P.queue.length&&!typing&&!($('#vq')&&!$('#vq').hidden));
 const busy=()=>!!(overlayOpen()||($('#vq')&&!$('#vq').hidden));
 function yawn(){if(screen!=='village')return;vtoast(`${S.dragon.name} yawns and stretches. Getting sleepy...`,4200);Audio_.fx('soft');VS.zT=0}
-return {openStory,warp:(x,y)=>{const [wx,wy]=nearestWalkable(x,y);P.x=wx;P.y=wy;Dg.x=wx-1;Dg.y=wy;Dg.trail=[];cam.init=false;VS.pos={x:P.x,y:P.y,dir:P.dir}},scan:()=>{const r=[];for(let j=4;j<28;j++){let s="";for(let i=0;i<42;i++){s+=blocked[j][i]?"#":(landV(i+.5,j+.5)>.05?".":" ")}r.push(String(j).padStart(2)+" "+s)}return r.join("\n")},sprDebug:(pose,prop)=>({m:millieSprite(pose||"sit",prop===undefined?0:prop),h:henSprite(0),h2:henSprite(1)}),show,preload,refresh,reset,idle,busy,yawn,feedTime,craftPuzzle,drill,travelTo,openMap,activate,ISLES,isleStatus,zone:()=>Z,heroPic,hud,onKey,onKeyUp,toggleFly,goToSchool,
+return {scn:()=>SCN,openStory,warp:(x,y)=>{const [wx,wy]=nearestWalkable(x,y);P.x=wx;P.y=wy;Dg.x=wx-1;Dg.y=wy;Dg.trail=[];cam.init=false;VS.pos={x:P.x,y:P.y,dir:P.dir}},scan:()=>{const r=[];for(let j=4;j<28;j++){let s="";for(let i=0;i<42;i++){s+=blocked[j][i]?"#":(landV(i+.5,j+.5)>.05?".":" ")}r.push(String(j).padStart(2)+" "+s)}return r.join("\n")},sprDebug:(pose,prop)=>({m:millieSprite(pose||"sit",prop===undefined?0:prop),h:henSprite(0),h2:henSprite(1)}),show,preload,refresh,reset,idle,busy,yawn,feedTime,craftPuzzle,drill,travelTo,openMap,activate,ISLES,isleStatus,zone:()=>Z,heroPic,hud,onKey,onKeyUp,toggleFly,goToSchool,
   state:{G,P,Dg,VS,OBJ,TREES,notes,acts,blocked,walk,cam,held},
   setHour:h=>{VS.hour=h},setPos:(x,y)=>{P.x=x+.5;P.y=y+.5;Dg.x=P.x-1;Dg.y=P.y;Dg.trail=[]},
   okGround,bfs,ptile,tapTile:doTapTile,say:vsay,shards:()=>VS.shards,collectAt,runAct,
