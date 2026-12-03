@@ -345,3 +345,13 @@ Plan (same pattern as the Snowcap cast in cast.js: each character has an island,
 - Rules: calm, no timers, no penalty. The story chapters never depend on them.
 
 Possible later: a cottage for Nanna, marmalade as a good on the orders board (Update 6), Murphy joining the hide and seek.
+
+## Story scenes played out on the islands (requested 3 Dec)
+Richard's idea: once a chapter has been read, its characters act the scene out on the island itself, at the spots where the puzzles happened. They walk to their places and the child watches or joins in. Aim: give the children something to DO with the story. Not wanted: an "Act it out" button or a separate stage screen.
+Plan:
+- Chapters 1 and 2 first (written and tested). Chapter 3 is written with its scene from the start, after the number-door.
+- A finished chapter's spots become "scene spots": the characters (Daddy, Uncle Andy, Crumpet, Millie, Grimble and so on, sprites we already have) walk between the puzzle spots in order, and stop to speak a line at each.
+- Joining in must be an action, never just watching (options to settle with Richard: take a part, carry or fetch, tap-to-cue, a replay of the puzzle).
+- Calm rules: no timers, no failure, the child can walk away at any moment and the scene pauses.
+- Cost: a short script per chapter (who walks where, who says what), plus a small walker engine shared by all chapters.
+- Decision needed: which "join in" actions, and when to build (mini update or Update 6/7).
