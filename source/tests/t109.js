@@ -8,11 +8,17 @@ const {open,create,sleep}=require('./th.js');
  await page.screenshot({path:'pshots/yd_island.png'});
  const say=()=>page.evaluate(()=>{const d=document.getElementById('vdlg');return d&&!d.hidden?document.getElementById('vdtxt').innerText.replace(/\n/g,' '):'(no dialog)'});
  const closeD=async()=>{await sleep(500);await page.evaluate(()=>document.querySelectorAll('#vdbtn button').forEach(b=>b.click()));await sleep(300)};
- // crate
- const s0=await page.evaluate(()=>JSON.stringify(EmberIsle.state().yard&&EmberIsle.state().yard.stock));
- await page.evaluate(()=>EmberIsle.Village.runAct('yard:crate'));await sleep(1500);console.log('crate:',(await say()).slice(0,140));await closeD();
- console.log('stock',s0,'->',await page.evaluate(()=>JSON.stringify(EmberIsle.state().yard.stock)));
- await page.evaluate(()=>EmberIsle.Village.runAct('yard:crate'));await sleep(1200);console.log('crate again:',(await say()).slice(0,100));await closeD();
+ // crate shop: buying with embers
+ await page.evaluate(()=>{EmberIsle.state().embers=3});
+ const s0=await page.evaluate(()=>JSON.stringify(EmberIsle.state().yard.stock));
+ await page.evaluate(()=>EmberIsle.Village.runAct('yard:crate'));await sleep(500);
+ console.log('shop:',(await page.evaluate(()=>document.querySelector('.sheet').innerText.replace(/\n+/g,' | '))).slice(0,200));
+ await page.click('[data-yd="buy"][data-m="plank"]');await sleep(300);
+ console.log('after buy planks: embers',await page.evaluate(()=>EmberIsle.state().embers),'stock',await page.evaluate(()=>JSON.stringify(EmberIsle.state().yard.stock)),'was',s0);
+ await page.click('[data-yd="buy"][data-m="stone"]');await sleep(300);
+ console.log('poor msg:',(await page.evaluate(()=>document.querySelector('.yd-msg').innerText)).slice(0,100),'embers',await page.evaluate(()=>EmberIsle.state().embers));
+ await page.click('[data-yd="gclose"]');await sleep(300);
+ await page.evaluate(()=>{EmberIsle.state().yard.stock.plank=30;EmberIsle.state().yard.stock.stone=14;EmberIsle.state().yard.stock.straw=11});
  // editor
  await page.evaluate(()=>EmberIsle.Village.runAct('yard:build'));await sleep(800);
  const box=await page.evaluate(()=>{const r=document.getElementById('ydcv').getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}});

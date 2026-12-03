@@ -219,6 +219,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .yd-chip.sel,.yd-st .sel{outline:3px solid var(--ember,#d9642b)}
 .yd-card{display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
 .yd-th{width:100%;height:auto;border-radius:10px;background:#8fbf5a}
+.yd-buy{padding:8px 2px;border-bottom:1px solid #d8c9a3;font-size:18px}.yd-buy small{display:block;color:var(--ink2);font-size:13px}
 .yd-need{text-align:left;display:inline-block;font-size:18px;line-height:1.6}
 .faces{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:14px 0}
 .face{width:116px;padding:14px 8px;border-radius:20px;border:3px solid var(--line);background:var(--surface);display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:600}
@@ -475,7 +476,7 @@ button.hero-dragon{display:block;background:none;border:0}
 <script>
 (function(){
 'use strict';
-const BUILD={v:'2.6.0',d:'3 Dec 2026, 11:12 UTC'};
+const BUILD={v:'2.6.0',d:'3 Dec 2026, 18:41 UTC'};
 /* ================= art: colours, icons, dragon, egg, island ================= */
 function hex2rgb(h){h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.substr(i,2),16));}
 function rgb2hex(r,g,b){return '#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');}
@@ -4331,13 +4332,13 @@ function castBuild(isle){
 
 /* ===== Builder's Yard (Update 5, v2.6.0): design your own houses, boats and forts =====
    A flat island of its own on the Map, so nothing built here can ever block a path on the home island.
-   Materials come from a daily crate (never bought with embers). Pieces cost small numbers; taking a piece down gives
+   Materials are bought from the crate with embers, so practice pays for building. Pieces cost small numbers; taking a piece down gives
    everything back. Each child has their own yard. A "shown" copy goes into the family record so the other child can look
    at it in the Gallery, leave a kind sticker, or "Build this too". Nobody can change anyone else's build. */
 const YD={cols:16,rows:8,ox:10,oy:5};
 const YD_MATS=[['plank','planks','🪵'],['stone','stone','🪨'],['straw','straw','🌾'],['rope','rope','🪢'],['cloth','cloth','🧵']];
 const YD_START={plank:24,stone:10,straw:8,rope:4,cloth:4};
-const YD_DAILY={plank:8,stone:4,straw:3,rope:2,cloth:2};
+const YD_BUY={plank:[4,2],stone:[2,2],straw:[3,2],rope:[2,2],cloth:[2,2]};   /* material: [units per bundle, embers per bundle] */
 const YD_CAP=60;
 const YP=[   /* the starter kit */
  {id:'floor', name:'Floor',       cost:{plank:1},          solid:0,h:40},
@@ -4407,7 +4408,7 @@ const ydCounters=(n,e)=>n<=0?'0':(n<=10?e.repeat(n):n+' '+e);
 
 /* ---------- the island ---------- */
 const BUILDER=Object.assign({id:'yard',name:"Builder's Yard",days:0,secure:0,blurb:'A flat island with a big building plot, a crate of materials and a gallery of what the family has built.',
- welcome:"Welcome to the Builder's Yard! Tap the crate for today's materials, then tap the Build sign to design a house, a boat or a fort. The gallery board shows what your brother or sister has built. Nothing you build here can get in the way of anything.",
+ welcome:"Welcome to the Builder's Yard! Tap the crate to trade embers for materials, then tap the Build sign to design a house, a boat or a fort. The gallery board shows what your brother or sister has built. Nothing you build here can get in the way of anything.",
  },mkIsle({id:'yard',W:36,H:24,cx:18,cy:12.2,rx:15.4,ry:9.8,seed:31,wob:.16,pal:PAL_HOME,
   rocks:[[3.5,4.5,2.2],[33,19,2.2]],ponds:[[29.5,16.5,2.6,1.6]],
   segs:[[18,20,18,14.6,1],[18,14.6,10,15.2,.8],[18,14.6,27,15.2,.8]],plaza:[18,15.2,2.8,1.8]}),
@@ -4423,7 +4424,6 @@ function yardBuild(){
   prop(SPR.ydCrate,YD_SPOTS.crate[0],YD_SPOTS.crate[1],25,50,'yard:crate');
   prop(SPR.ydSign,YD_SPOTS.sign[0],YD_SPOTS.sign[1],25,72,'yard:build');
   prop(SPR.ydBoard,YD_SPOTS.board[0],YD_SPOTS.board[1],30,80,'yard:gallery');
-  if(!y.crate||y.crate!==today())addObj(SPR.excl,YD_SPOTS.crate[0],YD_SPOTS.crate[1]-1.15,10,20,{bob:1});
   Object.keys(y.p).forEach(k=>{const [px,py]=k.split(',').map(Number),id=y.p[k],def=YP_BY[id];if(!def)return;const wx=YD.ox+px,wy=YD.oy+py;
     if(id==='floor')addObj(SPR.yp.floor,wx,wy,0,0,{});
     else addObj(SPR.yp[id],wx+.5,wy+1,20,def.h-1,{});
@@ -4435,17 +4435,22 @@ function yardAct(a){
   if(a==='build')return ydOpen();
   if(a==='gallery')return ydGallery();
 }
-function ydCrateTap(){
-  const y=yd();
-  if(y.crate===today()){vsay("The crate is empty for today. A fresh delivery comes tomorrow. There is plenty to build with in your stock.");return}
-  y.crate=today();const got=[];
-  YD_MATS.forEach(([m,nm,em])=>{const add=Math.min(YD_DAILY[m],Math.max(0,YD_CAP-(y.stock[m]||0)));if(add>0){y.stock[m]=(y.stock[m]||0)+add;got.push(`${add} ${nm} ${em}`)}});
-  saveState();Village.refresh&&Village.refresh();
-  vsay(got.length?`Today's delivery: ${got.join(', ')}. Now tap the Build sign.`:"Your stock is full. Build something and come back for more.");
-}
+function ydCrateTap(){ydShop('')}
+function ydShop(msg){
+  const rows=YD_MATS.map(([m,nm,em])=>{const [n,c]=YD_BUY[m],have=yd().stock[m]||0,full=have+n>YD_CAP,poor=S.embers<c;
+    return `<div class="row spread yd-buy"><span>${em} <b>${n} ${nm}</b><small> you have ${have}</small></span><button class="btn btn-sm${poor||full?'':' btn-ember'}" data-yd="buy" data-m="${m}"${full?' disabled':''}>${full?'Stock full':c+' embers'}</button></div>`}).join('');
+  openSheet(`<div class="row spread"><h2>Materials</h2><button class="btn btn-ghost btn-sm" data-yd="gclose">${ic('close',18)} Close</button></div>
+    <p class="sub">Trade your embers for building materials. Practice earns embers, so every practice day gives you more to build with. You have <b>${S.embers}</b> embers.</p>
+    <div class="yd-msg">${msg||'Pick what you need. Anything you take down comes back to your stock for free.'}</div>${rows}`)}
+function ydBuy(m){
+  const y=yd(),[n,c]=YD_BUY[m],row=YD_MATS.find(x=>x[0]===m);
+  if((y.stock[m]||0)+n>YD_CAP){ydShop('Your stock of '+row[1]+' is full. Build something first.');return}
+  if(S.embers<c){ydShop(`You need ${c} embers for ${n} ${row[1]}. You have ${S.embers}. Another practice day will earn more.`);return}
+  S.embers-=c;y.stock[m]=(y.stock[m]||0)+n;saveState();try{Audio_.fx('buy')}catch(_){}try{hud()}catch(_){}
+  ydShop(`Bought ${n} ${row[1]} ${row[2]} for ${c} embers.`)}
 function ydIntro(){
   const y=yd();if(y.intro||ydIntro.t)return;ydIntro.t=1;
-  setTimeout(()=>{ydIntro.t=0;const d=document.getElementById('vdlg');if(d&&!d.hidden)return;y.intro=true;saveState();vsay("New on the Map: the Builder's Yard! Fly there to collect materials and design your own houses, boats and forts. You and your brother or sister can show each other what you build.")},6500)}
+  setTimeout(()=>{ydIntro.t=0;const d=document.getElementById('vdlg');if(d&&!d.hidden)return;y.intro=true;saveState();vsay("New on the Map: the Builder's Yard! Fly there to buy materials with your embers and design your own houses, boats and forts. You and your brother or sister can show each other what you build.")},6500)}
 
 /* ---------- the editor ---------- */
 let YE=null;   /* {sel, undo:[], stroke:null, name, msg, down} */
@@ -4491,7 +4496,7 @@ function ydApply(c){
   if(!ydCan(y.stock,addC,remC)){
     const def=YP_BY[nw],lack=YD_MATS.filter(([m])=>(y.stock[m]||0)-(def.cost[m]||0)+((remC&&remC[m])||0)<0)[0];
     const need=def.cost[lack[0]],have=y.stock[lack[0]]||0;
-    ydMsg(`A ${def.name.toLowerCase()} needs ${need} ${lack[1]} ${lack[2]}. You have ${have}. You need ${need-have} more.<br>${ydCounters(need,lack[2])} needed, ${ydCounters(have,lack[2])} in stock`);return}
+    ydMsg(`A ${def.name.toLowerCase()} needs ${need} ${lack[1]} ${lack[2]}. You have ${have}. You need ${need-have} more.<br>${ydCounters(need,lack[2])} needed, ${ydCounters(have,lack[2])} in stock<br>Buy more at the crate with embers.`);return}
   YD_MATS.forEach(([m])=>{y.stock[m]=(y.stock[m]||0)-((addC&&addC[m])||0)+((remC&&remC[m])||0)});
   if(nw)y.p[k]=nw;else delete y.p[k];
   YE.stroke.push({k,old,nw});
@@ -4553,12 +4558,13 @@ function ydCopyGo(k){
   Object.keys(e.p).sort((a,b)=>{const A=a.split(',').map(Number),B=b.split(',').map(Number);return(e.p[a]==='floor'?-1:0)-(e.p[b]==='floor'?-1:0)||A[1]-B[1]||A[0]-B[0]}).forEach(q=>{
     const id=e.p[q];if(!YP_BY[id])return;const c=ydCost(id);if(ydCan(y.stock,c,null)){YD_MATS.forEach(([m])=>{y.stock[m]-=(c[m]||0)});y.p[q]=id;placed++}else skipped++});
   y.name=e.n||y.name;saveState();Village.refresh&&Village.refresh();
-  vsay(skipped?`Built ${placed} pieces. ${skipped} more need materials you do not have yet. Collect more from the crate and add them in the Build screen.`:`Built! All ${placed} pieces are in your yard. Tap the Build sign to change anything.`)}
+  vsay(skipped?`Built ${placed} pieces. ${skipped} more need materials you do not have yet. Buy more at the crate and add them in the Build screen.`:`Built! All ${placed} pieces are in your yard. Tap the Build sign to change anything.`)}
 
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-yd]');if(!el)return;const a=el.dataset.yd;
   if(a==='close'){ydClose();return}
   if(a==='gclose'||a==='copy-no'){closeSheet();return}
+  if(a==='buy'){ydBuy(el.dataset.m);return}
   if(a==='sel'&&YE){YE.sel=el.dataset.id;ydRefreshBits();const d=YE.sel==='erase'?'Tap a piece on the plot to take it down. Its materials come back to you.':`${YP_BY[YE.sel].name}: tap or drag on the plot to place it.`;ydMsg(d);return}
   if(a==='undo'){ydUndo();return}
   if(a==='clear'){ydClear();return}
