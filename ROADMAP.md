@@ -428,3 +428,12 @@ Whether the adaptive sections allow going back (ask info@questassessments.com). 
 - Access arrangements and going-back rules: in discussion with Abingdon.
 - Device: the school only says "most exams will be computer based".
 - Plan: Drop 1 engine and layouts do not depend on the baseline, so they are built first; Maths topic weighting and the coverage map wait for the baseline and the screenshot. Stretch questions to fold into the Trial Hall Maths day (to confirm with Richard when the baseline is in).
+
+### Making building motivate the daily practice and Trial Hall (agreed 6 Dec, Richard)
+Aim: building is what Ruan loves most, so make the path to it clear and make building itself worth coming back for, without it ever becoming a punishment or a toll.
+1. Two-step door and daily commission (Drop 1 or Drop 2). On the home island, two lights (practice, Trial Hall); the Yard sign glows when both are on, so Ruan sees what opens building. Fixed contract: do both, then build until the sunset. After the Trial Hall the dragon shows a short daily commission brief (for example Murphy's cat-proof kennel, Nanna's marmalade stall, a Viking longhouse) and a teaser for tomorrow's brief. Norse pieces are earned by finishing each subject's day (rune stones, dragon-head prow, shield wall, mead hall roof); these are pieces, not materials, so the ember shop is unchanged.
+2. Characters react to builds, plus a sticker from Richard (Wed 16 Dec or Sat 19 Dec). Murphy sleeps in the kennel, Nanna sells marmalade from the stall, Crumpet sits on the roof (reuses the Yard reaction hooks). Grown-ups side lets Richard leave a sticker or short note on Ruan's build. A watch-it-grow replay (one picture a day) is an optional extra.
+3. Yule pieces and the Midwinter Feast (before 28 Dec; feast on Fri 8 Jan). Yule pieces (yule log, lanterns, fir trees, snow roof) from 12 Dec to 8 Jan, one earned per week of sessions completed. On Fri 8 Jan the whole island feasts in Ruan's build (Nanna, Murphy, Daddy, Andy, Crumpet), the evening before the assessment.
+Safeguards: a Trial Hall session counts only when each question is answered; many answers under 2 seconds trigger a gentle slow replay of those questions and show in the Grown-ups report (Ruan sees no penalty); access is never removed as a punishment (it is "not yet", and it opens every day); embers stay the way to buy materials.
+Left until after 9 Jan: walk-in mode (dragon and player go inside the build).
+To ask Ruan: what he would most like to build, and what is missing from the Yard.
