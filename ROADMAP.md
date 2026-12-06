@@ -383,8 +383,8 @@ Wk 1 (7-13 Dec) none, hints on. Wk 2 (14-20) optional quiet count-up clock. Wk 3
 
 ### Drops (twice a week; each waits for Richard's Go)
 - Drop 1, Wed 9 Dec: Trial Hall engine and room, Maths, building gate, allowance 35, Ideas 1 to 3.
-- Drop 2, Sat 12 Dec: Verbal Reasoning.
-- Drop 3, Wed 16 Dec: English (vocabulary, punctuation, grammar multi-select, "choose two" evidence), first passages.
+- Drop 2, Sat 12 Dec: Verbal Reasoning, Builder's Yard polish (joined-up pieces, 24x12 plot), mini update 6a (negatives N4/N5, BIDMAS).
+- Drop 3, Wed 16 Dec: English (vocabulary, punctuation, grammar multi-select, "choose two" evidence), first passages, mini update 7a (fractions F2 to F5).
 - Drop 4, Sat 19 Dec: Non-Verbal Reasoning, fog map.
 - Drop 5, Wed 23 Dec: Puzzles and Problem Solving.
 - Drop 6, Mon 28 Dec: Creative Comprehension (tabbed sources, island sources), mock-sitting mode.
@@ -401,4 +401,4 @@ Whether the adaptive sections allow going back (ask info@questassessments.com). 
 
 ### Builder's Yard polish (requested by Ruan 6 Dec)
 - Pieces look joined up when seen from outside: today every piece is its own tile with a 2 px margin, trapezoid roofs, one bowl per hull piece and a post on every fence tile, so a house looks like separate squares. Plan: draw by neighbours (walls run edge to edge and lose their side bevels, roofs form one ridge, hulls form one long boat, fences share rails, stone courses line up, floors seamless). Saved builds keep working (coordinates unchanged).
-- Bigger build area for Ruan: plot is 16x8 at the moment; origin stays top-left so saved builds and gallery copies stay valid. Size and timing to be agreed.
+- Bigger build area for Ruan: plot is 16x8 at the moment; origin stays top-left so saved builds and gallery copies stay valid. DECIDED 6 Dec: plot becomes 24x12 (from 16x8; origin top-left so saved builds stay valid; island grows to fit; editor scrolls on the iPad). Ships Sat 12 Dec with Drop 2 (Verbal Reasoning).
