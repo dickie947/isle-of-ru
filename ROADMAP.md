@@ -420,3 +420,11 @@ Whether the adaptive sections allow going back (ask info@questassessments.com). 
 - Verbal Reasoning (adaptive layout, 6 options A to F, choose two): join one word from each bracket to make a new word; two words closest in meaning, one from each group; "which statement must also be true" from three given statements (logical deduction).
 - Puzzles and Problem Solving (fixed layout, question left and an interactive area right, "Question n/3" selector with Back and Next at the bottom): drag digits into a column subtraction; drag path tiles to link shapes to their vertex counts without crossing; drag four pictures into frames to try every arrangement under rules, then count the ways.
 - CHANGE: 3D blocks and hidden-shape questions are in Non-Verbal Reasoning, so they are back in scope (earlier "skip" reversed). Puzzles needs drag and drop plus a try-it workspace. Drop 4 (NVR) and Drop 5 (Puzzles) grow accordingly.
+
+### Review answers (6 Dec, Richard)
+- Baseline: Ruan has Atom Learning through his school; Richard will have him do a Quest-style baseline there and upload the result. A screenshot of the Grown-ups "This week" tab from the iPad is also coming.
+- Teacher has sent nothing new (order of teaching, notation, 3-digit multiplication still unanswered).
+- Time: 35 minutes a day is a reliable minimum (matches the new allowance).
+- Access arrangements and going-back rules: in discussion with Abingdon.
+- Device: the school only says "most exams will be computer based".
+- Plan: Drop 1 engine and layouts do not depend on the baseline, so they are built first; Maths topic weighting and the coverage map wait for the baseline and the screenshot. Stretch questions to fold into the Trial Hall Maths day (to confirm with Richard when the baseline is in).
