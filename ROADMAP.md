@@ -412,3 +412,11 @@ Whether the adaptive sections allow going back (ask info@questassessments.com). 
 - Pace if the samples are typical: English 40 questions in 30 min (about 45 s each), Maths 15 in 20 min (about 80 s each).
 - English passage sample is a classic text (R M Ballantyne, Under the Waves): include older-style prose in the English passages.
 - Vocabulary list (500 words for the 11+, A to Y) will seed English and Verbal Reasoning questions (words only; definitions and sentences written by us). Reading lists are generic Year 3 to 6 lists; Magnus Chase, Mythologica, The Hobbit, How to Be a Viking and Paper Dragons suit Ruan's interests.
+
+### What the live Abingdon 11+ taster showed (6 Dec, walked through in the built-in browser; question types only, no Quest text or images stored)
+- 11+ familiarisation test = four parts of 3 questions each: Maths, Non-Verbal Reasoning, Verbal Reasoning, Puzzles and Problem Solving. No timer shown in the taster. A note says the real paper cannot be retaken.
+- Maths (adaptive layout, progress bar, Next only): improper fractions with typeset fractions; reading an angle off a protractor picture; a word problem with a trap (individual items vs pairs).
+- Non-Verbal Reasoning (adaptive layout, picture option cards, needs scrolling): paper folded and cut then unfolded; which set of 3D blocks builds a shape; which option contains a given shape.
+- Verbal Reasoning (adaptive layout, 6 options A to F, choose two): join one word from each bracket to make a new word; two words closest in meaning, one from each group; "which statement must also be true" from three given statements (logical deduction).
+- Puzzles and Problem Solving (fixed layout, question left and an interactive area right, "Question n/3" selector with Back and Next at the bottom): drag digits into a column subtraction; drag path tiles to link shapes to their vertex counts without crossing; drag four pictures into frames to try every arrangement under rules, then count the ways.
+- CHANGE: 3D blocks and hidden-shape questions are in Non-Verbal Reasoning, so they are back in scope (earlier "skip" reversed). Puzzles needs drag and drop plus a try-it workspace. Drop 4 (NVR) and Drop 5 (Puzzles) grow accordingly.
