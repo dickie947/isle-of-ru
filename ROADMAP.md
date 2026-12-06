@@ -394,7 +394,11 @@ Wk 1 (7-13 Dec) none, hints on. Wk 2 (14-20) optional quiet count-up clock. Wk 3
 - Builder's Yard already needs the Map, which needs the practice. New: the Yard also needs today's Trial Hall when one is scheduled (Sunday and any day before Drop 1 is live do not need it). Merryn: practice only. A dragon line explains it kindly; the Grown-ups code can still override (exploreAny).
 
 ### Moved to after 9 Jan
-Dragon races, orders board and storehouse, island residents on every island, Drop 2 island, number-door, Story Chapter 3, shopkeeper and time strand, build-a-den challenge, sibling riddles: dates reset after 9 Jan. Mini updates 6a (negatives, BIDMAS, "This week at school") and 7a (fractions) pause too unless Richard says otherwise.
+Dragon races, orders board and storehouse, island residents on every island, Drop 2 island, number-door, Story Chapter 3, shopkeeper and time strand, build-a-den challenge, sibling riddles: dates reset after 9 Jan. Mini updates 6a (negatives N4/N5, BIDMAS B1 to B3, "This week at school" setting) and 7a (fractions F2 to F5) are KEPT (Richard 6 Dec: his teacher asked for them); they ship alongside the Trial Hall drops, and the Trial Hall Maths day reuses the same question families.
 
 ### Open
 Whether the adaptive sections allow going back (ask info@questassessments.com). Test device (iPad or laptop) to ask the school. Richard to try the free taster at app.questassessments.com/public/taster/abingdon-school and send screenshots of VR, NVR, Puzzles and Creative Comprehension items.
+
+### Builder's Yard polish (requested by Ruan 6 Dec)
+- Pieces look joined up when seen from outside: today every piece is its own tile with a 2 px margin, trapezoid roofs, one bowl per hull piece and a post on every fence tile, so a house looks like separate squares. Plan: draw by neighbours (walls run edge to edge and lose their side bevels, roofs form one ridge, hulls form one long boat, fences share rails, stone courses line up, floors seamless). Saved builds keep working (coordinates unchanged).
+- Bigger build area for Ruan: plot is 16x8 at the moment; origin stays top-left so saved builds and gallery copies stay valid. Size and timing to be agreed.
