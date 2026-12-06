@@ -13,7 +13,7 @@ Eight weekly updates from 23 October 2026. Each has one new mini-game for after 
 | 4c | 28 Nov (mini update, version 2.4.2) | (none) | Fixed: the Snowcap ice crystals were boxed in by three pines and could not be tapped; the pines are removed (no other tree moves). |
 | 5a | Wed 2 Dec (mini update, before Update 5) | (none) | Stretch strand begins (see "Stretch strand" below): the start routine, the number line tool, Park it, negatives rungs N1 to N3, and the optional end-of-session Dragon's puzzle. Update 5 stays on Fri 4 Dec. |
 | 5 | Fri 4 Dec | Builder's Yard (requested 24 Nov by Ruan): earn materials, design your own buildings, boats and forts, share them with your brother or sister | Story Chapter 3 if it fits (see the story section) |
-| 6 | Fri 11 Dec | Dragon races | Drop 2 finished; eggs and new dragon species; orders board and two-good storehouse (resource management step 1, now sharing the materials stock from the Builder's Yard); first island residents |
+| 6 | REPLACED 6 Dec by the Assessment Path (see "Trial Hall" below). Original contents moved to after 9 Jan | Dragon races | Drop 2 finished; eggs and new dragon species; orders board and two-good storehouse (resource management step 1, now sharing the materials stock from the Builder's Yard); first island residents |
 | 7 | Fri 18 Dec | Island shopkeeper | Drop 3 begins; time strand starts (rungs 1 and 2) |
 | 8 | 26 Dec | Build-a-den challenge (now built on the Builder's Yard) | Drop 3 maths (more word problems) |
 | 9 | 2 Jan | Sibling riddles | Drop 3 finished; New Year content |
@@ -357,3 +357,44 @@ Plan:
 - DECIDED 3 Dec: join-in actions alternate chapter by chapter between "fetch and carry" (a character asks for a story prop, the child finds it on the island and brings it over) and "replay the puzzle" (the character re-asks the original problem for fresh embers). Chapter 1 = fetch and carry, chapter 2 = replay the puzzle, chapter 3 = fetch and carry, and so on. Take-a-part and watch-only are not wanted.
 - DECIDED 3 Dec: build as a mini update next week, working name 5c, about Mon 7 Dec, so it lands before mini update 6a (Wed 9 Dec) and Update 6 (Fri 11 Dec). Chapters 1 and 2 only.
 - STATUS (3 Dec): BUILT early as v2.6.2, waiting for Richard's Go. A gold star appears where each finished chapter began. Tap it to start the scene. Characters walk between the puzzle spots; the child follows and taps the one with the bouncing ! to continue. Chapter 1 (fetch and carry): Daddy asks for his tin lid, Uncle Andy for his sock; Crumpet runs the trail to the stone. 6 embers. Chapter 2 (replay the puzzle): Grimble, Daddy at the cows, Uncle Andy at the feathers and photo board each re-ask the clue's problem with fresh numbers; Crumpet slips away. 8 embers. Embers pay once a day per scene. Leaving the island ends a scene. Scripts live in scene.js (SCENES): chapter 3 needs its own script.
+
+## Trial Hall: preparing Ruan for the Abingdon / Quest assessment on 9 Jan 2027 (requested and agreed 6 Dec, Ruan only)
+Why: Ruan sits the Quest computer-based assessment on Sat 9 Jan 2027. Quest is 105 min with six sections: English 30 (fixed), Verbal Reasoning 10 (adaptive), Maths 20 (adaptive), Non-Verbal Reasoning 10 (adaptive), Puzzles and Problem Solving 15 (fixed), Creative Comprehension 20 (fixed); largely multiple choice, no typing. Aim: familiarity with every question style and calm confidence, not drilling or scores. The likely risk is freezing in an unfamiliar format, not missing content.
+
+DECISIONS 6 Dec (Richard): ship twice a week; allowance raised to 35 minutes for Ruan; ideas 1 to 5 in; Nordic "Trial Hall"; Update 6 contents move to after 9 Jan; building (Builder's Yard) opens only after the daily practice AND the daily Trial Hall.
+
+### How it works
+- A second session after the arithmetic practice is counted. About 12 minutes, 8 questions, one section a day. Ruan only (Merryn keeps practice only).
+- A–E buttons plus Next, Back and a flag, laid out like the real screen. Multi-select ("choose two", "choose all"). All questions original; the sample booklets only inform the styles.
+- Rhythm: Mon Maths, Tue English, Wed Verbal and Non-Verbal (five each), Thu Puzzles, Fri Creative Comprehension, Sat mixed mini-sitting, Sun off. Sunday counts as done for the building gate.
+- Embers for finishing, not for correct answers. Never shows scores to Ruan. Grown-ups tab gets a weekly readiness report (accuracy, parked questions, long first pauses).
+- Reuses the Stretch routine ("Read it. Name the type. Do one small step.") and Park it.
+
+### Ideas built
+1. "Hard means you're winning": the dragon says so from day one; the early sessions include a few deliberately hard questions.
+2. Name the type first: tap "What kind is this?" before answering.
+3. Distractor detective: after a wrong answer, show why that option tempts.
+4. Creative Comprehension sources set on the island (map with grid references, Nanna's marmalade price list, Grimble's diary).
+5. Fog-clearing map: each question type is a patch of fog that clears with practice.
+Not now: Ruan sets a trap question (idea 6), laptop rehearsal (idea 7, Richard to do by hand with the free taster).
+
+### Pressure ladder
+Wk 1 (7-13 Dec) none, hints on. Wk 2 (14-20) optional quiet count-up clock. Wk 3 (21-27, Christmas) none, about 3 sessions. Wk 4 (28 Dec-3 Jan) section-length sittings with a gentle clock, the free Abingdon taster with Richard. Wk 5 (4-9 Jan) two half-mocks, then very light 7 and 8 Jan.
+
+### Drops (twice a week; each waits for Richard's Go)
+- Drop 1, Wed 9 Dec: Trial Hall engine and room, Maths, building gate, allowance 35, Ideas 1 to 3.
+- Drop 2, Sat 12 Dec: Verbal Reasoning.
+- Drop 3, Wed 16 Dec: English (vocabulary, punctuation, grammar multi-select, "choose two" evidence), first passages.
+- Drop 4, Sat 19 Dec: Non-Verbal Reasoning, fog map.
+- Drop 5, Wed 23 Dec: Puzzles and Problem Solving.
+- Drop 6, Mon 28 Dec: Creative Comprehension (tabbed sources, island sources), mock-sitting mode.
+- 29 Dec to 9 Jan: fixes only.
+
+### Building gate
+- Builder's Yard already needs the Map, which needs the practice. New: the Yard also needs today's Trial Hall when one is scheduled (Sunday and any day before Drop 1 is live do not need it). Merryn: practice only. A dragon line explains it kindly; the Grown-ups code can still override (exploreAny).
+
+### Moved to after 9 Jan
+Dragon races, orders board and storehouse, island residents on every island, Drop 2 island, number-door, Story Chapter 3, shopkeeper and time strand, build-a-den challenge, sibling riddles: dates reset after 9 Jan. Mini updates 6a (negatives, BIDMAS, "This week at school") and 7a (fractions) pause too unless Richard says otherwise.
+
+### Open
+Whether the adaptive sections allow going back (ask info@questassessments.com). Test device (iPad or laptop) to ask the school. Richard to try the free taster at app.questassessments.com/public/taster/abingdon-school and send screenshots of VR, NVR, Puzzles and Creative Comprehension items.
