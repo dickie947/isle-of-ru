@@ -420,7 +420,7 @@ function openGrownups(tab){
     <div class="setrow"><span>Music (off by default, school notes noise can distract)</span><button class="btn btn-sm" data-act="gset" data-k="music" aria-pressed="${S.settings.music}">${S.settings.music?'On':'Off'}</button></div>
     <div class="setrow"><span>Island (bridge, flying, shards) opens without practice first. To switch or add a player, tap the name at the top left of the island</span><button class="btn btn-sm" data-act="gset" data-k="exploreAny" aria-pressed="${S.settings.exploreAny}">${S.settings.exploreAny?'On':'Off'}</button></div>
     <div class="setrow"><span>Volume</span><input type="range" min="0" max="100" value="${Math.round(S.settings.vol*100)}" data-set="vol" aria-label="Volume"></div>
-    <div class="setrow"><span>Daily play time. The island turns to sunset for the last 5 minutes, then the dragon goes to bed. Practice is never cut off</span>${sel('allowMin',[[0,'No limit'],[15,'15 minutes'],[20,'20 minutes'],[25,'25 minutes'],[30,'30 minutes'],[45,'45 minutes'],[60,'60 minutes']],S.settings.allowMin==null?25:S.settings.allowMin)}</div>
+    <div class="setrow"><span>Daily play time. The island turns to sunset for the last 5 minutes, then the dragon goes to bed. Practice is never cut off</span>${sel('allowMin',[[0,'No limit'],[15,'15 minutes'],[20,'20 minutes'],[25,'25 minutes'],[30,'30 minutes'],[35,'35 minutes'],[40,'40 minutes'],[45,'45 minutes'],[60,'60 minutes']],S.settings.allowMin==null?25:S.settings.allowMin)}</div>
     <div class="setrow"><span>Questions in a training session</span>${sel('sessionMax',[[8,'8 (short)'],[10,'10'],[12,'12']],S.settings.sessionMax)}</div>
     <div class="setrow"><span>New facts per day</span>${sel('newPerDay',[[2,'2'],[3,'3'],[4,'4']],S.settings.newPerDay)}</div>
     <div class="setrow"><span>Dragon Dash clock</span>${sel('dashMode',[['calm','Never offer a clock'],['choice','Let the child choose a gentle clock']],S.settings.dashMode)}</div>
@@ -431,7 +431,7 @@ function openGrownups(tab){
     <textarea readonly id="bk" aria-label="Backup code">${backup}</textarea><div class="row"><button class="btn btn-sm" data-act="copy-bk">Copy save code</button></div>
     <textarea id="rs" aria-label="Paste a backup code to restore" placeholder="Paste a backup code here"></textarea><div class="row"><button class="btn btn-sm" data-act="restore">Restore from code</button><button class="btn btn-sm btn-ghost" data-act="reset-all" id="rsall">Erase this player</button></div></div>`;
   const tabs=[['progress','Progress'],['week','This week'],['facts','Facts'],['settings','Settings']];
-  const body=tab==='progress'?`<div class="grid2">${calm}${hard}${ret}${tools}${Stretch.box()}</div>${tips}${soon}`:tab==='week'?weekSummary():tab==='facts'?`${legend}<div class="grid2">${facts}</div>`:`<div class="grid2">${settings}${bk}</div>`;
+  const body=tab==='progress'?`<div class="grid2">${calm}${hard}${ret}${tools}${Stretch.box()}${Trial.box()}</div>${tips}${soon}`:tab==='week'?weekSummary():tab==='facts'?`${legend}<div class="grid2">${facts}</div>`:`<div class="grid2">${settings}${bk}</div>`;
   openSheet(`<div class="row spread"><h2>Grown-ups</h2><button class="btn btn-ghost btn-sm" data-act="close">${ic('close',18)} Close</button></div>
     <p class="sub">${esc((S.hero&&S.hero.name)||S.dragon.name)} has trained ${S.days.length} day${S.days.length===1?'':'s'} and played ${S.dash.plays.length} Dash${S.dash.plays.length===1?'':'es'}. ${storageOK?'':'<span class="warn">Saving is blocked in this browser, so use the backup code.</span>'}</p>
     <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button class="tab" role="tab" data-act="gtab" data-k="${k}" aria-selected="${tab===k}">${l}</button>`).join('')}</div><div class="gu">${body}</div>`,{wide:true});
@@ -567,7 +567,7 @@ document.addEventListener('keyup',e=>{ if(screen==='village') Village.onKeyUp(e)
 
 /* ---- boot ---- */
 S=loadState(); rollDay();
-window.EmberIsle={Stretch,Village,Allow,Fam,act:(a,d={})=>{const el=document.createElement('button');el.dataset.act=a;Object.assign(el.dataset,d);document.body.appendChild(el);el.click();el.remove();},state:()=>S,setToday:d=>{TODAY_OVERRIDE=d;rollDay();},save:saveState,ITEM,SKILLS,buildPlan,dueItems,applyResult,makeQ,Q:()=>Q,SESS:()=>SESS,DASH:()=>DASH,goHome,openGrownups,fresh:()=>{S=freshState();draft=null;}};
+window.EmberIsle={Stretch,Trial,Village,Allow,Fam,act:(a,d={})=>{const el=document.createElement('button');el.dataset.act=a;Object.assign(el.dataset,d);document.body.appendChild(el);el.click();el.remove();},state:()=>S,setToday:d=>{TODAY_OVERRIDE=d;rollDay();},save:saveState,ITEM,SKILLS,buildPlan,dueItems,applyResult,makeQ,Q:()=>Q,SESS:()=>SESS,DASH:()=>DASH,goHome,openGrownups,fresh:()=>{S=freshState();draft=null;}};
 Village.preload(); Allow.start();
 { const profs=listProfiles();
   if(!profs.length){ SAVE_KEY=SLOTS[0]; showSplash(null,()=>startNewPlayer(SLOTS[0])); }

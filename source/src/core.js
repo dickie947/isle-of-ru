@@ -91,7 +91,8 @@ function saveState(){
   if(S.sessions.length>400) S.sessions=S.sessions.slice(-300);
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));storageOK=true;}catch(e){storageOK=false;}
 }
-function rollDay(){ if(S.day.date!==today()){ S.day={date:today(),trained:false,dashDone:false,fed:false,extra:0}; S.care.pets=0; S.care.petDate=today(); } }
+function rollDay(){ try{ if(typeof Trial!=='undefined') Trial.migrate(); }catch(e){}
+  if(S.day.date!==today()){ S.day={date:today(),trained:false,dashDone:false,fed:false,extra:0}; S.care.pets=0; S.care.petDate=today(); } }
 
 /* ---- skills and fact items ---- */
 const SKILLS=[];

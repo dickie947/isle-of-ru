@@ -40,6 +40,7 @@ const isleById=id=>id==='home'?HOME:ISLES.find(z=>z.id===id);
 function isleStatus(z){
   const days=(S.days||[]).length,sec=ALL_ITEMS.filter(it=>isSecure(it.id)).length;
   const needs=[];if(days<z.days)needs.push(`${z.days-days} more practice day${z.days-days===1?'':'s'}`);if(sec<z.secure)needs.push(`${z.secure-sec} more secure fact${z.secure-sec===1?'':'s'}`);
+  if(z.id==='yard'&&typeof Trial!=='undefined'&&!Trial.gateOK())needs.push("today's Trial Hall");
   return {ok:!needs.length||S.settings.exploreAny,need:needs.join(' and ')};
 }
 function zoneState(id){S.zones=S.zones||{};return S.zones[id]||(S.zones[id]={visited:false,chest:false})}

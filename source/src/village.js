@@ -196,7 +196,9 @@ function runAct(a){
 function askDoor(){
   if(!S.dragon)return;
   const D=S.dragon.name;
-  if(S.day.trained){const left=extraLeft();vsay(left>0?`Today's practice is done. Want some extra practice? You can earn up to ${left} more embers today.`:"You have earned all the extra embers for today. You can still practise for fun, or come back tomorrow.",[{label:'Go in',fn:()=>startTraining(true)}].concat(Stretch.enabled()?[{label:'Stretch questions',fn:()=>Stretch.openSet()}]:[],[{label:'Not now'}]))}
+  if(S.day.trained){const left=extraLeft(),tp=Trial.pending();
+    const base=left>0?`Today's practice is done. Want some extra practice? You can earn up to ${left} more embers today.`:"You have earned all the extra embers for today. You can still practise for fun, or come back tomorrow.";
+    vsay(tp?`Today's practice is done. Next is the Trial Hall (${Trial.todays().name}). Then the Builder's Yard opens.`:base,(tp?[{label:'Trial Hall',fn:()=>Trial.start()}]:[]).concat([{label:tp?'Extra practice':'Go in',fn:()=>startTraining(true)}],Stretch.enabled()?[{label:'Stretch questions',fn:()=>Stretch.openSet()}]:[],[{label:'Not now'}]))}
   else vsay(hatched()?"This is the school house. Ready for today's practice?":"This is the school house. Your egg is waiting, and training will help it hatch. Ready?",[{label:"Let's go",fn:()=>startTraining(false)},{label:'Not yet'}]);
 }
 function finishStep(){
@@ -244,7 +246,7 @@ function nearestWalkable(x,y){if(okGround(Math.floor(x),Math.floor(y)))return [M
   return [x,y]}
 async function travelTo(id){
   const z=isleById(id);if(!z||z===Z||VS.traveling)return;
-  const st=z===HOME?{ok:true}:isleStatus(z);if(!st.ok){vsay(`${z.name} is not open yet. You need ${st.need}.`);return}
+  const st=z===HOME?{ok:true}:isleStatus(z);if(!st.ok){vsay(`${z.name} is not open yet. You need ${st.need}.`,z.id==='yard'&&Trial.pending()?[{label:'Trial Hall',fn:()=>Trial.start()},{label:'Not now'}]:undefined);return}
   closeSheetSafe();VS.traveling=true;VS.ready=false;
   const ld=$('#vload');if(ld){ld.style.display='grid';ld.querySelector('b').textContent=z===HOME?'Flying home…':`Flying to ${z.name}…`;const bi=$('#vbari');if(bi)bi.style.width='0'}
   if(Z.home)VS.homePos={x:P.x,y:P.y,dir:P.dir};
@@ -480,7 +482,7 @@ function hud(){
   $('#vsfx').innerHTML=ic(S.settings.sfx?'sound':'mute',20);$('#vmus').innerHTML=ic('music',20);$('#vmus').style.opacity=S.settings.music?1:.6;
   const q=$('#vquest');q.classList.toggle('done',dn);
   const ex=shardState();
-  q.querySelector('span').textContent=!dn?(d.hatched?"Today: practice at the school house":"Today: practice to hatch your egg"):(`Practice done. Shards found: ${ex.found.length} of ${SHARDS}`);
+  q.querySelector('span').textContent=!dn?(d.hatched?"Today: practice at the school house":"Today: practice to hatch your egg"):(`Practice done. ${Trial.pill()}Shards found: ${ex.found.length} of ${SHARDS}`);
   $('#vschool').hidden=dn;
   const sb=$('#vstory');if(sb)sb.classList.toggle('new',storyNew());
   const mp=$('#vmap');if(mp)mp.hidden=!(dn&&d.hatched);

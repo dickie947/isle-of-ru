@@ -99,6 +99,7 @@ function yardBuild(){
 
 /* ---------- acts: crate, build sign, gallery board ---------- */
 function yardAct(a){
+  if(typeof Trial!=='undefined'&&!Trial.gateOK()){vsay("The Builder's Yard opens after today's Trial Hall. One short session at the school house, then you can build.",[{label:'Trial Hall',fn:()=>Trial.start()},{label:'Not now'}]);return}
   if(a==='crate')return ydCrateTap();
   if(a==='build')return ydOpen();
   if(a==='gallery')return ydGallery();

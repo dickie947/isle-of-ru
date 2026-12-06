@@ -364,6 +364,7 @@ function renderEnd(stage){
     </div>
     ${SESS.chest?`<p style="max-width:520px"><b>Family chest:</b> a key turned (+${SESS.chest.gain-(SESS.chest.opened?CHEST_BONUS:0)} embers).${SESS.chest.opened?` <b>The chest is open! +${CHEST_BONUS} bonus embers.</b>`:(SESS.chest.total>=2?` ${SESS.chest.keys} of ${SESS.chest.total} keys so far today.`:'')}</p>`:''}
     ${SESS.build?`<p style="max-width:520px"><b>Island project:</b> ${SESS.build.done?`the ${esc(SESS.build.name.toLowerCase())} is finished! <b>+${SESS.build.reward} embers.</b>`:`${SESS.build.stageUp?`the ${esc(SESS.build.name.toLowerCase())} grew another stage! `:`${esc(SESS.build.name)}: `}${SESS.build.n} of ${SESS.build.need} bricks.`}</p>`:''}
+    ${(!SESS.bonus&&typeof Trial!=='undefined')?Trial.card():''}
     ${(!SESS.bonus&&typeof Stretch!=='undefined')?Stretch.puzzleCard():''}
     <div style="margin-top:6px"><p style="color:var(--ink2)">How was that?</p>
     <div class="faces" style="margin:6px 0" id="endfaces">
