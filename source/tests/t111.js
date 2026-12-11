@@ -1,7 +1,7 @@
 const {open,create,sleep}=require('./th.js');
 (async()=>{const {b,page,errs}=await open({});await page.waitForFunction(()=>window.EmberIsle);await create(page);
  // full yard: fill every plot cell with solid walls except nothing -> verify crate/sign/board still reachable from spawn
- await page.evaluate(()=>{const S=EmberIsle.state();S.day.trained=true;S.days=['a'];const p={};for(let j=0;j<8;j++)for(let i=0;i<16;i++)p[i+','+j]=(j%3===0)?'floor':'wallS';S.yard={stock:{plank:0,stone:0,straw:0,rope:0,cloth:0},p,crate:'',name:'',intro:true};EmberIsle.Village.travelTo('yard')});await sleep(6500);
+ await page.evaluate(()=>{const S=EmberIsle.state();S.day.trained=true;S.days=['a'];const p={};for(let j=0;j<12;j++)for(let i=0;i<24;i++)p[i+','+j]=(j%3===0)?'floor':'wallS';S.yard={stock:{plank:0,stone:0,straw:0,rope:0,cloth:0},p,crate:'',name:'',intro:true};EmberIsle.Village.travelTo('yard')});await sleep(6500);
  await page.evaluate(()=>document.querySelectorAll('#vdbtn button').forEach(b=>b.click()));
  const r=await page.evaluate(()=>{const V=EmberIsle.Village.state;const P=V.P,W=V.walk,B=V.blocked;const H=W.length,Wd=W[0].length;
   const si=Math.floor(P.x),sj=Math.floor(P.y);

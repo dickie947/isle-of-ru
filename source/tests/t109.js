@@ -22,7 +22,7 @@ const {open,create,sleep}=require('./th.js');
  // editor
  await page.evaluate(()=>EmberIsle.Village.runAct('yard:build'));await sleep(800);
  const box=await page.evaluate(()=>{const r=document.getElementById('ydcv').getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}});
- let cellXY=(i,j)=>[box.x+(i+.5)*box.w/16,box.y+(j+.5)*box.h/8];const remeasure=async()=>{const r=await page.evaluate(()=>{const e=document.getElementById('ydcv');e.scrollIntoView({block:'center'});const q=e.getBoundingClientRect();return {x:q.left,y:q.top,w:q.width,h:q.height}});Object.assign(box,r)};
+ let cellXY=(i,j)=>[box.x+(i+.5)*box.w/24,box.y+(j+.5)*box.h/12];const remeasure=async()=>{const r=await page.evaluate(()=>{const e=document.getElementById('ydcv');e.scrollIntoView({block:'center'});const q=e.getBoundingClientRect();return {x:q.left,y:q.top,w:q.width,h:q.height}});Object.assign(box,r)};
  const pick=async id=>{await page.click(`[data-yd="sel"][data-id="${id}"]`);await remeasure()};
  // drag a wall row, put a door in it, roof above, floor inside
  await pick('wallW');let [x,y]=cellXY(2,3);await page.mouse.move(x,y);await page.mouse.down();for(let i=2;i<=8;i++){[x,y]=cellXY(i,3);await page.mouse.move(x,y,{steps:3})}await page.mouse.up();

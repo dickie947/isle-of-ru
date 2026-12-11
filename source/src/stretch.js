@@ -11,23 +11,56 @@ const ST_TYPES={
   across:{name:'Taking away past zero',first:'Start on the first number. Hop left to take away. Keep hopping past 0.'},
   up:{name:'Adding from below zero',first:'Start on the negative number. Hop right to add. You will cross 0.'},
   subneg:{name:'Taking away a negative',first:'Taking away a negative turns around. It is the same as adding. Start on the first number and hop right.'},
-  addneg:{name:'Adding a negative',first:'Adding a negative is the same as taking away. Start on the first number and hop left.'}};
-const ST_RUNGS=[['read','cold'],['across','up'],['subneg','addneg']];   /* N1, N2, N3 */
+  addneg:{name:'Adding a negative',first:'Adding a negative is the same as taking away. Start on the first number and hop left.'},
+  mulneg:{name:'Multiplying with negatives',first:'Look at the signs first. Different signs make a negative answer. The same signs make a positive answer. Then multiply the numbers.'},
+  sqneg:{name:'Squaring a negative',first:'Squared means times itself. Write it out, for example (−5) × (−5). Two negatives multiply to a positive.'},
+  mixneg:{name:'Longer negative sums',first:'Go one step at a time, left to right. Picture the number line and say the answer after each step.'},
+  bidm1:{name:'Times before adding',first:'Find the times. Do it first and write the answer. Then add or take away.'},
+  bidm2:{name:'Brackets first',first:'Find the brackets. Work out what is inside them first. Then do the rest.'},
+  bidm3:{name:'BIDMAS with negatives',first:'Use the checklist: brackets, then times, then add and take away from left to right. Keep the minus signs with their numbers.'}};
+const ST_RUNGS=[['read','cold'],['across','up'],['subneg','addneg'],['mulneg','sqneg'],['mixneg'],['bidm1'],['bidm2'],['bidm3']];   /* N1 to N5, B1 to B3 (6a, v2.8.0) */
+const ST_TOPIC={negatives:[0,1,2,3,4],bidmas:[5,6,7]};   /* "This week at school": that topic's rungs open at once and lead the mix */
+const ST_TOPIC_NAMES={negatives:'Negative numbers',bidmas:'BIDMAS'};
 const ST_UNLOCK_AFTER=6;     /* a rung joins the mix after 6 tries on the one before, whatever the score */
 const ST_EMBER_CAP=3;        /* embers a day for trying stretch questions */
 
 const Stretch=(function(){
   const rr=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-  const st=()=>{const s=S.stretch=S.stretch||{};s.n=s.n||{done:0,ok1:0,first:0,park:0,tyOk:0,tyMiss:0,same:0};s.att=s.att||[0,0,0];s.log=s.log||[];s.skips=s.skips||0;return s};
+  const st=()=>{const s=S.stretch=S.stretch||{};s.n=s.n||{done:0,ok1:0,first:0,park:0,tyOk:0,tyMiss:0,same:0};s.att=s.att||[0,0,0];while(s.att.length<ST_RUNGS.length)s.att.push(0);s.log=s.log||[];s.skips=s.skips||0;return s};
   function enabled(){ if(!S||!S.dragon)return false; if(S.settings&&typeof S.settings.stretch==='boolean')return S.settings.stretch;
     return /^ruan$/i.test(((S.hero&&S.hero.name)||'').trim()); }
-  function rungsOpen(){const a=st().att;let n=1;for(let r=0;r<2;r++)if(a[r]>=ST_UNLOCK_AFTER)n=r+2;return n}
-  function typesOpen(){const n=rungsOpen();let t=[];for(let r=0;r<n;r++)t=t.concat(ST_RUNGS[r]);return t}
+  function rungsOpen(){const a=st().att;let n=1;while(n<ST_RUNGS.length&&a[n-1]>=ST_UNLOCK_AFTER)n++;return n}
+  const topicRungs=()=>ST_TOPIC[(S.settings&&S.settings.weekTopic)||'']||[];
+  function openRungList(){const n=rungsOpen(),set=new Set();for(let r=0;r<n;r++)set.add(r);topicRungs().forEach(r=>set.add(r));return [...set].sort((x,y)=>x-y)}
+  function typesOpen(){let t=[];openRungList().forEach(r=>{t=t.concat(ST_RUNGS[r])});return t}
   function support(){const d=st().n.done;return d<6?0:d<16?1:2}      /* 0 full, 1 small tab, 2 on request */
 
   /* ---------- questions ---------- */
   function uniq3(ans,wrongs){const out=[ans];for(const w of wrongs){if(out.length>=3)break;if(!out.includes(w)&&Math.abs(w)<=30)out.push(w)}let k=1;while(out.length<3){const w=ans+(k%2?k:-k);if(!out.includes(w))out.push(w);k++}return shuffle(out)}
+  function uniqN(ans,wrongs,span){const out=[ans];for(const w of wrongs){if(out.length>=3)break;if(Number.isFinite(w)&&!out.includes(w))out.push(w)}let k=1;while(out.length<3){const w=ans+(k%2?k:-k)*(span||1);if(!out.includes(w))out.push(w);k++}return shuffle(out)}
+  function makeNoLine(type){
+    let text,ans,wr,expl;
+    if(type==='mulneg'){
+      if(Math.random()<.5){const a=rr(2,9),b=rr(3,9),flip=Math.random()<.5;ans=-a*b;text=flip?`${a} × (${sgn(-b)}) = ?`:`(${sgn(-a)}) × ${b} = ?`;wr=[a*b,-(a+b),ans-a];expl=`One positive and one negative number: the answer is negative. ${a} × ${b} = ${a*b}, so the answer is ${sgn(ans)}.`}
+      else{const a=rr(3,14),b=rr(3,9);ans=a*b;text=`(${sgn(-a)}) × (${sgn(-b)}) = ?`;wr=[-a*b,a+b,-(a+b)];expl=`Two negatives multiply to a positive. ${a} × ${b} = ${a*b}, so the answer is ${ans}.`}}
+    else if(type==='sqneg'){const n=rr(2,14);ans=n*n;text=`(${sgn(-n)})² = ?`;wr=[-n*n,-2*n,2*n];expl=`(${sgn(-n)})² means ${sgn(-n)} × ${sgn(-n)}. Two negatives make a positive, so it is ${ans}, not ${sgn(-n*n)}.`}
+    else if(type==='mixneg'){const f=rr(0,2),a=rr(2,9),b=rr(2,9),c=rr(2,9);
+      if(f===0){const cc=rr(a+b+1,a+b+12);ans=-a-b+cc;text=`(${sgn(-a)}) − ${b} + ${cc} = ?`;wr=[-a+b+cc,a+b-cc,-a-b-cc];expl=`Left to right: ${sgn(-a)} − ${b} = ${sgn(-a-b)}. Then ${sgn(-a-b)} + ${cc} = ${sgn(ans)}.`}
+      else if(f===1){const aa=rr(3,9);ans=aa-b-c;if(ans>=0){return makeNoLine('mixneg')}text=`${aa} − ${b} − ${c} = ?`;wr=[aa-b+c,b+c-aa,aa+b-c];expl=`Left to right: ${aa} − ${b} = ${sgn(aa-b)}. Then ${sgn(aa-b)} − ${c} = ${sgn(ans)}.`}
+      else{ans=-a+b+c;text=`(${sgn(-a)}) − (${sgn(-b)}) + ${c} = ?`;wr=[-a-b+c,a+b+c,-a+b-c];expl=`Taking away ${sgn(-b)} is the same as adding ${b}. ${sgn(-a)} + ${b} = ${sgn(-a+b)}. Then add ${c}: ${sgn(ans)}.`}}
+    else if(type==='bidm1'){const T=[2,3,4,5,10],b=pick(T),c=pick(T),bc=b*c,f=rr(0,2),a=rr(2,12);
+      if(f===0){ans=a+bc;text=`${a} + ${b} × ${c} = ?`;wr=[(a+b)*c,ans+b,ans-c];expl=`Times comes before adding. ${b} × ${c} = ${bc}. Then ${a} + ${bc} = ${ans}.`}
+      else if(f===1){const aa=bc+rr(1,9);ans=aa-bc;text=`${aa} − ${b} × ${c} = ?`;wr=[(aa-b)*c,ans+b,ans-c];expl=`Times comes before taking away. ${b} × ${c} = ${bc}. Then ${aa} − ${bc} = ${ans}.`}
+      else{ans=bc+a;text=`${b} × ${c} + ${a} = ?`;wr=[b*(c+a),ans+b,ans-c];expl=`Do the times first: ${b} × ${c} = ${bc}. Then add ${a}: ${ans}.`}}
+    else if(type==='bidm2'){const T=[2,3,4,5,10],c=pick(T),a=rr(2,9),b=rr(2,9);
+      if(Math.random()<.5){ans=(a+b)*c;text=`(${a} + ${b}) × ${c} = ?`;wr=[a+b*c,ans+c,ans-c];expl=`Brackets first: ${a} + ${b} = ${a+b}. Then ${a+b} × ${c} = ${ans}.`}
+      else{const aa=a+b;ans=c*(aa-b);text=`${c} × (${aa} − ${b}) = ?`;wr=[c*aa-b,ans+c,ans-c];expl=`Brackets first: ${aa} − ${b} = ${aa-b}. Then ${c} × ${aa-b} = ${ans}.`}}
+    else{const a=rr(2,9),b=rr(2,9),c=rr(2,5),d=rr(1,9);
+      if(Math.random()<.6){ans=-a+b*c-d;text=`(${sgn(-a)}) + ${b} × ${c} − ${d} = ?`;wr=[(-a+b)*c-d,-a+b*c+d,a+b*c-d];expl=`Times first: ${b} × ${c} = ${b*c}. Then left to right: ${sgn(-a)} + ${b*c} = ${sgn(-a+b*c)}, and ${sgn(-a+b*c)} − ${d} = ${sgn(ans)}.`}
+      else{const bb=a+rr(1,6);ans=(bb-a)*c;text=`(${sgn(-a)} + ${bb}) × ${c} = ?`;wr=[-a+bb*c,-(bb-a)*c,(bb+a)*c];expl=`Brackets first: ${sgn(-a)} + ${bb} = ${bb-a}. Then ${bb-a} × ${c} = ${ans}.`}}
+    const q={text,ans,ch:uniqN(ans,wr,rr(1,2)),line:null,demo:[],expl};q.t=type;q.rung=ST_RUNGS.findIndex(r=>r.includes(type));return q}
   function make(type){
+    if(ST_TYPES[type]&&!['read','cold','across','up','subneg','addneg'].includes(type))return makeNoLine(type);
     let q;
     if(type==='read'){let p;do{p=rr(-9,9)}while(p===0);
       q={text:'Which number is the dragon standing on?',ans:p,ch:uniq3(p,[-p,p+1,p-1]),line:{lo:-10,hi:10,pos:p,hops:[],marks:[],lock:true},demo:[],expl:`The dragon is on ${sgn(p)}. ${p<0?'Left of 0 is negative.':'Right of 0 is positive.'}`};}
@@ -45,7 +78,9 @@ const Stretch=(function(){
     if(q.line.hi-q.line.lo>24)q.line.lo=q.line.hi-24;
     return q;}
   let lastType=null;
-  function nextType(){const open=rungsOpen(),r=(open>1&&Math.random()<.55)?open-1:rr(0,open-1);let t,g=0;do{t=pick(ST_RUNGS[r]);g++}while(t===lastType&&g<6);lastType=t;return t}
+  function nextType(){const open=rungsOpen(),list=openRungList(),tr=topicRungs();let r;
+    if(tr.length&&Math.random()<.65)r=pick(tr);else r=(open>1&&Math.random()<.55)?open-1:pick(list);
+    let t,g=0;do{t=pick(ST_RUNGS[r]);g++}while(t===lastType&&g<6);lastType=t;return t}
 
   /* ---------- the sheet ---------- */
   let X=null;
@@ -83,7 +118,7 @@ const Stretch=(function(){
     const foot=s.done?`<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">${s.usedFirst&&X.mode==='set'?`<button class="btn" data-sx="same">Same again, new numbers</button>`:''}<button class="btn btn-ember btn-big" data-sx="next">${X.cur>=X.queue.length-1?'Finish':'Next'}</button></div>`
       :`<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn" data-sx="first">Show me the first step</button><button class="btn btn-ghost" data-sx="park">${X.mode==='puzzle'?'Not today':'Park it'}</button></div>`;
     const prog=X.mode==='set'?`<span class="sx-prog">Question ${Math.min(X.done+1,X.count)} of ${X.count}${X.parks?` · ${X.parks} parked`:''}</span>`:'';
-    const line=q.t==='cold'?lineSVG(Object.assign({},q,{line:Object.assign({},q.line,{marks:(s.typed||s.usedFirst||s.done)?q.showMarks:[]})}),s):lineSVG(q,s);
+    const line=!q.line?'':q.t==='cold'?lineSVG(Object.assign({},q,{line:Object.assign({},q.line,{marks:(s.typed||s.usedFirst||s.done)?q.showMarks:[]})}),s):lineSVG(q,s);
     openSheet(`<div class="row spread"><h2>${X.mode==='puzzle'?"The dragon's puzzle":'Stretch questions'}</h2><button class="btn btn-ghost btn-sm" data-sx="close">${ic('close',18)} Not now</button></div>
       ${prog}${supHtml}<div class="sx-q" role="heading" aria-level="3">${q.text}</div>${chipHtml}${line}${note}${ansHtml}${foot}`,{wide:true});
     s.anim=false}
@@ -92,7 +127,7 @@ const Stretch=(function(){
     st().att[q.rung]++;st().log.push({d:today(),t:q.t,ok:firstTry?1:0,fs:s.usedFirst?1:0,ty:s.tyRight==null?null:(s.tyRight?1:0)});if(st().log.length>60)st().log=st().log.slice(-60);}
   function giveEmber(){S.day=S.day||{};const got=S.day.stEmb||0;if(got>=ST_EMBER_CAP)return 0;S.day.stEmb=got+1;S.embers+=1;X.ember++;return 1}
   function hopTo(n,anim){const L=X.queue[X.cur].line;if(n===L.pos)return;L.hops.push({f:L.pos==null?n:L.pos,t:n});L.pos=n;X.s.anim=!!anim}
-  async function demo(q){const s=X.s;const L=q.line;L.hops=[];L.pos=L.start;
+  async function demo(q){const s=X.s;if(!q.line){s.msg=`<b>One small step:</b> ${ST_TYPES[q.t].first} Now you pick the answer.`;render();return}const L=q.line;L.hops=[];L.pos=L.start;
     if(q.t==='read'){L.marks=[0];s.msg=`<b>One small step:</b> ${ST_TYPES.read.first}`;render();return}
     if(q.t==='cold'){s.msg=`<b>One small step:</b> ${ST_TYPES.cold.first}`;render();return}
     s.msg=`<b>One small step:</b> ${ST_TYPES[q.t].first}`;
@@ -116,10 +151,10 @@ const Stretch=(function(){
     const q=X.queue[X.cur],s=X.s;if(s.done)return;
     if(v===q.ans){s.done=true;const first=s.wrong===0;record(q,s,first);X.done++;const e=giveEmber();Audio_.fx('good');
       s.msg=`<b>Yes!</b> ${q.expl}${e?' <b>+1 ember</b>':''}`;if(!first)s.msg=`<b>You got it!</b> ${q.expl}${e?' <b>+1 ember</b>':''}`;
-      const L=q.line;if(q.t!=='read'&&q.t!=='cold'){L.hops=(q.demo||[]).map(([f,t])=>({f,t}));L.pos=q.ans}
+      const L=q.line;if(L&&q.t!=='read'&&q.t!=='cold'){L.hops=(q.demo||[]).map(([f,t])=>({f,t}));L.pos=q.ans}
       render();saveState();return}
     s.wrong++;s.gone.push(v);Audio_.fx('tap');
-    s.msg=s.wrong>=2?`Not that one. Tap <b>Show me the first step</b> and we will do it together.`:`Not quite. Have another look at the line, then try another answer.`;
+    s.msg=s.wrong>=2?`Not that one. Tap <b>Show me the first step</b> and we will do it together.`:`Not quite. Have another look${X.queue[X.cur].line?' at the line':''}, then try another answer.`;
     render()}
   function park(){
     const q=X.queue[X.cur],s=X.s;
@@ -134,6 +169,7 @@ const Stretch=(function(){
 
   document.addEventListener('click',e=>{
     const el=e.target.closest('[data-sx]');if(!el)return;const a=el.dataset.sx;
+    if(a==='week'){S.settings.weekTopic=el.dataset.t||'';saveState();openGrownups('settings');return}
     if(a==='toggle'){const cur=enabled();S.settings.stretch=!cur;saveState();openGrownups('settings');return}
     if(a==='puz-try'){const c=$('#puzzleCard');if(c)c.remove();X=null;open(1,'puzzle');return}
     if(a==='puz-no'){S.day.puz='done';st().skips++;saveState();const c=$('#puzzleCard');if(c)c.innerHTML=`<p class="sub" style="margin:0">No problem. It will be here another day.</p>`;return}
@@ -142,7 +178,7 @@ const Stretch=(function(){
     if(a==='stuck'){X.s.stuck=!X.s.stuck;render();return}
     if(a==='type'){const q=X.queue[X.cur],s=X.s;s.typed=true;s.tyRight=el.dataset.t===q.t;s.stuck=s.stuck;
       s.msg=s.tyRight?`<b>Yes.</b> ${ST_TYPES[q.t].first}`:`That one is <b>${ST_TYPES[q.t].name}</b>. ${ST_TYPES[q.t].first}`;Audio_.fx('pop');render();return}
-    if(a==='tick'){const q=X.queue[X.cur];if(X.s.done||q.line.lock)return;if(q.line.pos==null){q.line.pos=+el.dataset.n;render();return}hopTo(+el.dataset.n,true);Audio_.fx('pop');render();return}
+    if(a==='tick'){const q=X.queue[X.cur];if(X.s.done||!q.line||q.line.lock)return;if(q.line.pos==null){q.line.pos=+el.dataset.n;render();return}hopTo(+el.dataset.n,true);Audio_.fx('pop');render();return}
     if(a==='first'){const q=X.queue[X.cur];X.s.usedFirst=true;X.s.typed=true;demo(q);return}
     if(a==='pick'){pick_(+el.dataset.v);return}
     if(a==='park'){park();return}
@@ -167,11 +203,13 @@ const Stretch=(function(){
   function box(){
     const on=enabled(),n=st().n,log=st().log.slice(-20),pc=(a,b)=>b?Math.round(a/b*100)+'%':'–';
     const sup=['full prompts','small tab','on request only'][support()];
-    return `<div class="box"><h3>Stretch maths</h3><p class="note">Negatives on a number line, with a start routine: read it, name the type, do one small step. Optional, never timed, and nothing is lost for asking for help. The prompts fade as it gets familiar.</p>
+    return `<div class="box"><h3>Stretch maths</h3><p class="note">Negatives on a number line, then multiplying with negatives and BIDMAS, with a start routine: read it, name the type, do one small step. Optional, never timed, and nothing is lost for asking for help. The prompts fade as it gets familiar.</p>
       <div class="setrow"><span>Dragon's puzzle after practice, and Stretch questions at the school house</span><button class="btn btn-sm" data-sx="toggle" aria-pressed="${on}">${on?'On':'Off'}</button></div>
       ${on?`<table><tr><th>Questions done</th><td class="num">${n.done}</td></tr><tr><th>Right at the first try</th><td class="num">${pc(n.ok1,n.done)}</td></tr>
       <tr><th>Used "Show me the first step"</th><td class="num">${n.first}</td></tr><tr><th>Parked</th><td class="num">${n.park}</td></tr>
       <tr><th>Named the type right</th><td class="num">${pc(n.tyOk,n.tyOk+n.tyMiss)}</td></tr><tr><th>Start routine now shows</th><td>${sup}</td></tr>
-      <tr><th>Rungs open</th><td class="num">${rungsOpen()} of 3 (negatives)</td></tr></table>`:'<p class="note">Off for this player. It is on by default for Ruan.</p>'}</div>`}
+      <tr><th>Rungs open</th><td class="num">${rungsOpen()} of ${ST_RUNGS.length} (negatives, then BIDMAS)</td></tr></table>
+      <p class="note" style="margin-top:10px"><b>This week at school.</b> Pick the topic his class is on. Its stretch questions open at once and come up more often (in the Trial Hall Maths day too).</p>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${[['','Not set'],['negatives','Negative numbers'],['bidmas','BIDMAS']].map(([k,n])=>`<button class="btn btn-sm" data-sx="week" data-t="${k}" aria-pressed="${((S.settings&&S.settings.weekTopic)||'')===k}">${n}</button>`).join('')}</div>`:'<p class="note">Off for this player. It is on by default for Ruan.</p>'}</div>`}
   return {enabled,open,box,puzzleCard,make,state:st,rungsOpen,support,openSet:()=>open(5,'set'),_x:()=>X};
 })();

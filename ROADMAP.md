@@ -382,8 +382,8 @@ Not now: Ruan sets a trap question (idea 6), laptop rehearsal (idea 7, Richard t
 Wk 1 (7-13 Dec) none, hints on. Wk 2 (14-20) optional quiet count-up clock. Wk 3 (21-27, Christmas) none, about 3 sessions. Wk 4 (28 Dec-3 Jan) section-length sittings with a gentle clock, the free Abingdon taster with Richard. Wk 5 (4-9 Jan) two half-mocks, then very light 7 and 8 Jan.
 
 ### Drops (twice a week; each waits for Richard's Go)
-- Drop 1, Wed 9 Dec: Trial Hall engine and room, Maths, building gate, allowance 35, Ideas 1 to 3.
-- Drop 2, Sat 12 Dec: Verbal Reasoning, Builder's Yard polish (joined-up pieces, 24x12 plot), mini update 6a (negatives N4/N5, BIDMAS).
+- Drop 1 (v2.7.0): SHIPPED Sun 6 Dec (Richard's Go). Trial Hall engine and room, Maths, building gate, allowance 35, Ideas 1 to 3. Ten maths families, 12,000 answer keys independently checked.
+- Drop 2 (v2.8.0): BUILT 11 Dec, waiting for Richard's Go. Verbal Reasoning on Wednesdays (compound words, same meaning, opposite meaning, odd one out, who is it, secret code; 12,000 questions checked) and in the Saturday mixed sitting; Builder's Yard polish (neighbour-joined walls, roofs, hulls, sails, towers, floors; plot 24x12 on a bigger island, saved builds stay valid); mini update 6a (stretch rungs N4 multiplying with negatives and squares, N5 longer negative sums, B1 times before adding, B2 brackets, B3 BIDMAS with negatives; "This week at school" setting in Grown-ups, also leans the Trial Hall Maths day); two-step door (three lamps in the Today pill, Yard sign glows), daily commission and tomorrow teaser after the Trial Hall (also shown in the Build screen), Norse pieces earned per section (rune stone from Maths, shield wall from Verbal; dragon prow and mead hall roof wait for English and Puzzles).
 - Drop 3, Wed 16 Dec: English (vocabulary, punctuation, grammar multi-select, "choose two" evidence), first passages, mini update 7a (fractions F2 to F5).
 - Drop 4, Sat 19 Dec: Non-Verbal Reasoning, fog map.
 - Drop 5, Wed 23 Dec: Puzzles and Problem Solving.

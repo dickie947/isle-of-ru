@@ -7,10 +7,21 @@
    right answers. The Builder's Yard opens only after the daily practice AND the day's Trial Hall (Sunday is a rest day).
    Ruan only by default (Grown-ups can switch it on for anyone). All questions are original; they copy the STYLE of the Abingdon
    familiarisation test, never its wording. */
-const TH_NAMES={maths:'Maths',english:'English',reason:'Verbal and Non-Verbal Reasoning',puzzles:'Puzzles and Problem Solving',cc:'Creative Comprehension',mixed:'Mixed sitting'};
+const TH_NAMES={maths:'Maths',english:'English',reason:'Verbal Reasoning',puzzles:'Puzzles and Problem Solving',cc:'Creative Comprehension',mixed:'Mixed sitting'};
 const TH_BY_DAY={1:'maths',2:'english',3:'reason',4:'puzzles',5:'cc',6:'mixed',0:null};   /* getDay(): 0 is Sunday */
-const TH_BUILT=['maths'];      /* sections that have questions so far; a day whose section is not built yet uses Maths */
+const TH_BUILT=['maths','reason'];      /* sections that have questions so far; a day whose section is not built yet uses Maths */
 const TH_COUNT=8, TH_EMBERS=3;
+/* Norse pieces for the Builder's Yard, earned by finishing a section's Trial Hall day (the ember shop is unchanged: a piece still costs ordinary materials) */
+const TH_PIECES={maths:['rune','Rune stone'],reason:['shield','Shield wall'],english:['prow','Dragon prow'],puzzles:['mead','Mead hall roof']};
+/* one building brief a day, shown after the Trial Hall with a teaser for tomorrow (index = getDay()) */
+const TH_COMM=[
+ {t:'Free build: make anything you like. It is a rest day.',s:'a free build for the rest day'},
+ {t:"Nanna needs a kennel for Murphy that Millie the cat cannot climb. Four walls, a door and a roof.",s:"a kennel for Murphy"},
+ {t:'The hens would like a snug henhouse with a roof that keeps off the rain.',s:'a snug henhouse'},
+ {t:'Build a longship: a long hull, a mast and a big sail.',s:'a longship'},
+ {t:'Ember wants a lookout tower to watch the sea. Make it tall.',s:'a lookout tower'},
+ {t:'Build a mead hall for the Friday feast. Long walls and a long roof.',s:'a mead hall'},
+ {t:'Build your best fort. Take your time, it is the weekend.',s:'your best fort'}];
 
 const Trial=(function(){
   const rr=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -28,10 +39,14 @@ const Trial=(function(){
     const wd=new Date(today()+'T12:00:00').getDay(),want=TH_BY_DAY[wd];
     if(want===null)return {rest:true,key:null,name:'Rest day'};
     const built=want==='mixed'||TH_BUILT.includes(want);
-    return {rest:false,want,key:want==='mixed'?'maths':built?want:'maths',name:TH_NAMES[want==='mixed'?'mixed':built?want:'maths'],fallback:!built&&want!=='mixed',exam:want==='mixed'||!!(S.settings&&S.settings.trialExam)};}
+    return {rest:false,want,key:want==='mixed'?'mixed':built?want:'maths',name:TH_NAMES[want==='mixed'?'mixed':built?want:'maths'],fallback:!built&&want!=='mixed',exam:want==='mixed'||!!(S.settings&&S.settings.trialExam)};}
   const doneToday=()=>!!(S.day&&S.day.trial==='done');
   function gateOK(){ if(!enabled()||(S.settings&&S.settings.exploreAny))return true; return doneToday()||todays().rest; }
   function pill(){ if(!enabled())return ''; return doneToday()?'Trial Hall done. ':todays().rest?'Rest day. ':'Next: the Trial Hall. '; }
+  const dayOf=off=>new Date(new Date(today()+'T12:00:00').getTime()+off*86400000).getDay();
+  const commission=off=>TH_COMM[dayOf(off||0)];
+  function lamps(dn){ if(!enabled())return ''; const a=!!dn,b=doneToday()||todays().rest;
+    return `<em class="lamps" aria-hidden="true"><i class="lamp${a?' on':''}"></i><i class="lamp${b?' on':''}"></i><i class="lamp${a&&b?' on':''}"></i></em>`; }
   function pending(){ return enabled()&&!!S.day&&!!S.day.trained&&!doneToday()&&!todays().rest; }
   /* Ruan's play time goes from 25 to 35 minutes once (a Grown-ups choice afterwards sticks). Called from rollDay. */
   function migrate(){
@@ -190,7 +205,101 @@ const Trial=(function(){
         return {html:`A rectangle has a perimeter of ${2*(l+w)} cm. One side is ${l} cm long. How long is the other side, in cm?`,kind:'typed',ans:String(w),expl:`Two sides of ${l} make ${2*l}. ${2*(l+w)} − ${2*l} = ${2*w}, shared between two sides: ${w} cm.`}}
       return {html:`A rectangle has an area of ${l*w} square cm. It is ${l} cm long. What is its perimeter, in cm?`,kind:'typed',ans:String(2*(l+w)),expl:`The width is ${l*w} ÷ ${l} = ${w} cm. The perimeter is ${l} + ${w} + ${l} + ${w} = ${2*(l+w)} cm.`}}}
   ];
-  const POOLS={maths:MATHS};
+  /* ---------- Verbal Reasoning families (Drop 2). All word lists and puzzles are original. ---------- */
+  const COMPSET=new Set('bellflower bellhouse bellwind bellwood bookboard bookcase bookland bookshelf bookwork bowwood breakstone breakwind brushball brushland brushwood brushwork butterball buttercup butterfish butterflower butterfly casebook casewood casework castlework cupboard cupflower cupstone daybook daybreak dayflower dayfly daylight daystar daywork doorbell doorcase doorstone dragonfish dragonfly driftland driftwind driftwood fireball fireboard firebreak fireflower firefly firehouse firelight fireplace fireside firestone firewood firework fishhouse fishwood flowerwork flyball flyflower football footboard footlight footstone footwork hairbrush hairstone hairwood hairwork horsefish horsefly horsefoot horsehair horseshoe horsewood houseball housebreak housefly housework landbook landship landside lighthouse lightship lightwood millboard millhouse millstone millwork moonfish moonflower moonlight moonstone rainbow rainlight sandboard sandcastle sandfish sandflower sandstone sandwood seaboard seafish seaflower seahorse seashell seaside shellfire shellfish shellflower shellwork shipboard shipside shipwork shoebrush shoeflower sideboard snowball snowbell snowbreak snowdrift snowflower snowhouse snowland snowshoe starboard starfish starflower starlight starship starstone stonebow stonebreak stonefish stonewood stonework sunbow sunbreak suncup sunday sunfish sunflower sunland sunlight sunstone toothbrush toothcup toothflower toothwork windball windbreak windfish windflower windmill woodfish woodhorse woodhouse woodland woodside woodstone woodwork workbook workday workhouse workplace workship'.split(' '));
+  const COMP_ANS=[['sun','flower'],['moon','light'],['star','fish'],['rain','bow'],['snow','ball'],['wind','mill'],['fire','place'],['sea','shell'],['sand','castle'],['day','break'],['book','case'],['door','bell'],['horse','shoe'],['foot','ball'],['cup','board'],['butter','fly'],['drift','wood'],['dragon','fly'],['tooth','brush'],['hair','brush'],['fire','fly'],['sun','light'],['day','light']];
+  const COMP_POOL='sun moon star rain snow wind fire sea sand day light flower fish shell bow ball place mill break castle brush tooth hair book case bell door horse shoe foot cup board butter fly drift wood dragon shelf ship land side stone work house'.split(' ');
+  const SYN=[
+    {id:'brave',d:'feel',w:['brave','bold','courageous','fearless']},{id:'afraid',d:'feel',w:['frightened','scared','terrified','petrified']},
+    {id:'calm',d:'feel',w:['calm','tranquil','serene','peaceful']},{id:'angry',d:'feel',w:['angry','furious','irate','enraged']},
+    {id:'happy',d:'feel',w:['happy','joyful','cheerful','delighted']},{id:'sad',d:'feel',w:['sad','unhappy','miserable','gloomy']},
+    {id:'tired',d:'feel',w:['tired','weary','exhausted','drained']},{id:'hungry',d:'feel',w:['hungry','starving','ravenous','famished']},
+    {id:'tiny',d:'size',w:['tiny','minute','miniature','petite']},{id:'huge',d:'size',w:['huge','enormous','gigantic','colossal']},
+    {id:'quick',d:'size',w:['quick','rapid','swift','speedy']},{id:'brief',d:'size',w:['brief','short','concise','succinct']},{id:'ancient',d:'size',w:['ancient','old','aged','antique']},
+    {id:'clever',d:'char',w:['clever','intelligent','astute','shrewd']},{id:'stubborn',d:'char',w:['stubborn','obstinate','headstrong','unyielding']},
+    {id:'generous',d:'char',w:['generous','charitable','benevolent','giving']},{id:'dull',d:'char',w:['dull','boring','tedious','monotonous']},
+    {id:'strange',d:'char',w:['strange','peculiar','unusual','bizarre']},{id:'dirty',d:'char',w:['dirty','filthy','grubby','grimy']},
+    {id:'rich',d:'char',w:['rich','wealthy','affluent','prosperous']},{id:'fragile',d:'char',w:['fragile','delicate','brittle','flimsy']},
+    {id:'begin',d:'act',w:['begin','start','commence','initiate']},{id:'finish',d:'act',w:['finish','end','conclude','complete']},
+    {id:'shout',d:'act',w:['shout','yell','bellow','holler']},{id:'whisper',d:'act',w:['whisper','murmur','mutter','mumble']},
+    {id:'look',d:'act',w:['gaze','stare','peer','glare']},{id:'walk',d:'act',w:['stroll','amble','wander','saunter']},
+    {id:'reply',d:'act',w:['reply','answer','respond','retort']},{id:'protect',d:'act',w:['protect','guard','defend','shield']},
+    {id:'scatter',d:'act',w:['scatter','spread','disperse','sprinkle']},
+    {id:'gift',d:'thing',w:['gift','present','donation','offering']},{id:'rubbish',d:'thing',w:['rubbish','garbage','waste','litter']},
+    {id:'journey',d:'thing',w:['journey','voyage','trip','expedition']},{id:'enemy',d:'thing',w:['enemy','foe','rival','adversary']},
+    {id:'danger',d:'thing',w:['danger','peril','hazard','threat']},{id:'ruler',d:'thing',w:['ruler','monarch','sovereign','emperor']}];
+  const OPP=[['tiny','huge'],['happy','sad'],['begin','finish'],['shout','whisper'],['calm','angry'],['brave','afraid']];
+  const gById=id=>SYN.find(g=>g.id===id);
+  const ODD=[
+    {id:'birds',w:['eagle','raven','sparrow','falcon','robin','owl','swan']},{id:'trees',w:['oak','birch','willow','pine','maple','elm']},
+    {id:'metals',w:['iron','copper','silver','tin','gold','zinc']},{id:'planets',w:['Mars','Venus','Saturn','Jupiter','Neptune','Uranus']},
+    {id:'tools',w:['hammer','chisel','saw','spanner','drill','axe']},{id:'instruments',w:['drum','flute','harp','violin','trumpet','piano']},
+    {id:'gods',w:['Odin','Thor','Loki','Freya','Tyr','Baldr']},{id:'shapes',w:['circle','triangle','square','hexagon','oval','pentagon']},
+    {id:'weather',w:['rain','snow','hail','fog','thunder','frost']},{id:'fruit',w:['apple','pear','plum','cherry','grape','peach']},
+    {id:'body',w:['elbow','knee','wrist','ankle','shoulder','hip']},{id:'vehicles',w:['lorry','bus','tram','van','taxi','scooter']},
+    {id:'clothes',w:['scarf','jacket','glove','boot','sock','cloak']},{id:'furniture',w:['table','chair','stool','bench','wardrobe','shelf']},
+    {id:'insects',w:['bee','ant','wasp','beetle','moth','cricket']},{id:'veg',w:['carrot','leek','onion','turnip','cabbage','parsnip']}];
+  const ODD_CLOSE=[['birds','insects'],['fruit','veg'],['tools','instruments'],['metals','tools'],['trees','fruit']];
+  const oddById=id=>ODD.find(g=>g.id===id);
+  const NAMES=['Freya','Leif','Sigrid','Bjorn','Astrid','Erik','Ingrid','Gunnar','Thora','Olaf','Helga','Ragnar'];
+  const CMP=[['taller','shorter','tallest','shortest','tall'],['older','younger','oldest','youngest','old'],['faster','slower','fastest','slowest','fast'],['heavier','lighter','heaviest','lightest','heavy'],['stronger','weaker','strongest','weakest','strong']];
+  const ordn=n=>['first','second','third','fourth','fifth'][n-1];
+  const CODE_WORDS=['EMBER','RAVEN','DRAGON','SHIELD','FJORD','HAMMER','LONGSHIP','THUNDER','ISLAND','TREASURE','VIKING','SAGA','RUNES','HELMET','ANCHOR','FOREST','WINTER','BRIDGE'];
+  const shiftWord=(w,k)=>w.split('').map(c=>String.fromCharCode((c.charCodeAt(0)-65+k+260)%26+65)).join('');
+  const toks=a=>a.map(w=>({v:w,t:w}));
+
+  const VERBAL=[
+   {id:'compound',name:'Joining words',first:'Try each word with each other word, out loud. Does it make one real word?',
+    gen(lv){
+      let a,b,ds,bad,tries=0;
+      do{[a,b]=pick(COMP_ANS);ds=shuffle(COMP_POOL.filter(w=>w!==a&&w!==b)).slice(0,4);const all=[a,b].concat(ds);bad=false;
+        for(const x of all)for(const y of all)if(x!==y&&COMPSET.has(x+y)&&!(x===a&&y===b))bad=true;tries++}while(bad&&tries<500);
+      const o=[{v:a,t:a,ok:true,why:''},{v:b,t:b,ok:true,why:''}].concat(ds.map(w=>({v:w,t:w,ok:false,why:`"${w}" does not join with any other word here to make a real word.`})));
+      return {html:'Choose the <b>two</b> words that join together to make one new word.',kind:'multi',n:2,opts:shuffle(o),expl:`${a} and ${b} join to make "${a+b}".`}}},
+   {id:'synonym',name:'Same meaning',first:'Say the word in a sentence. Then ask: which option could take its place?',
+    gen(lv){
+      const g=pick(SYN),t=pick(g.w),s=pick(g.w.filter(x=>x!==t));
+      const others=SYN.filter(x=>x!==g),same=shuffle(others.filter(x=>x.d===g.d)),diff=shuffle(others.filter(x=>x.d!==g.d));
+      const ordr=lv>=3?same.concat(diff):diff.concat(same);
+      const ds=ordr.slice(0,4).map(x=>pick(x.w));
+      const o=[{v:s,t:s,ok:true,why:''}].concat(ds.map(w=>({v:w,t:w,ok:false,why:`"${w}" means something different from "${t}".`})));
+      return {html:`Which word means the <b>same</b> as <b>${t}</b>?`,kind:'choice',opts:shuffle(o),expl:`"${s}" and "${t}" mean nearly the same thing.`}}},
+   {id:'opposite',name:'Opposite meaning',first:'Think of what the word means first. Then look for its opposite. A word that means the same is a trap.',
+    gen(lv){
+      const pr=pick(OPP),flip=Math.random()<.5,g1=gById(flip?pr[1]:pr[0]),g2=gById(flip?pr[0]:pr[1]);
+      const t=pick(g1.w),a=pick(g2.w),syn=pick(g1.w.filter(x=>x!==t));
+      const far=shuffle(SYN.filter(x=>x.d!==g1.d&&x.d!==g2.d)),ds=far.slice(0,3).map(x=>pick(x.w));
+      const o=[{v:a,t:a,ok:true,why:''},{v:syn,t:syn,ok:false,why:`"${syn}" means the same as "${t}", not the opposite.`}].concat(ds.map(w=>({v:w,t:w,ok:false,why:`"${w}" is not the opposite of "${t}".`})));
+      return {html:`Which word means the <b>opposite</b> of <b>${t}</b>?`,kind:'choice',opts:shuffle(o),expl:`"${a}" is the opposite of "${t}".`}}},
+   {id:'odd',name:'Odd one out',first:'Find the group first. Say what four of them have in common. The odd one is left over.',
+    gen(lv){
+      let gA,gB;if(lv>=3&&Math.random()<.8){const pr=pick(ODD_CLOSE),f=Math.random()<.5;gA=oddById(f?pr[1]:pr[0]);gB=oddById(f?pr[0]:pr[1])}
+      else{gA=pick(ODD);do{gB=pick(ODD)}while(gB===gA||ODD_CLOSE.some(p=>p.includes(gA.id)&&p.includes(gB.id)))}
+      const four=shuffle(gA.w).slice(0,4),odd=pick(gB.w);
+      const o=four.map(w=>({v:w,t:w,ok:false,why:`"${w}" belongs with the others. The odd one is not in their group.`})).concat([{v:odd,t:odd,ok:true,why:''}]);
+      return {html:'Which word is the <b>odd one out</b>?',kind:'choice',opts:shuffle(o),expl:`${four.join(', ')} are all ${gA.id}. "${odd}" is ${gB.id}.`}}},
+   {id:'deduce',name:'Who is it?',first:'Draw a short line. Put each person on it as you read each clue. Then read the line.',
+    gen(lv){
+      const n=lv<=2?3:lv<=3?4:5,ppl=shuffle(NAMES).slice(0,n),c=pick(CMP),rank=ppl;   /* rank[0] has the most */
+      const sts=[];for(let i=0;i<n-1;i++){const flip=Math.random()<.5;sts.push(flip?`${rank[i+1]} is ${c[1]} than ${rank[i]}.`:`${rank[i]} is ${c[0]} than ${rank[i+1]}.`)}
+      const clues=shuffle(sts);
+      let pos,ask;const r=Math.random();
+      if(lv<=2){pos=r<.5?1:n;}else{pos=r<.34?1:r<.67?n:rr(2,n-1)}
+      ask=pos===1?c[2]:pos===n?c[3]:`${ordn(pos)} ${c[2]}`;
+      const ans=rank[pos-1];
+      const people=ppl.slice(),extras=shuffle(NAMES.filter(x=>!ppl.includes(x))).slice(0,Math.max(0,5-n));
+      const o=shuffle(people.map(p=>({v:p,t:p,ok:p===ans,why:p===ans?'':`${p} is ${ordn(rank.indexOf(p)+1)} from the ${c[2]}, not ${ordn(pos)}.`})));
+      return {html:`${clues.join(' ')}<br><br>Who is the <b>${pos===1||pos===n?ask:ask}</b>?`,kind:'choice',opts:o,expl:`Put them in a line from ${c[2]} to ${c[3]}: ${rank.join(', ')}. So ${ans} is ${pos===1?'the '+c[2]:pos===n?'the '+c[3]:'the '+ask}.`}}},
+   {id:'code',name:'Secret code',first:'Look at the first letter in the example. How far did it move, and which way? Check one more letter. Then use the same move.',
+    gen(lv){
+      const k=lv<=1?1:lv<=2?pick([1,2]):lv<=3?pick([2,3,-1]):pick([3,-2,4,-3]);
+      const ws=shuffle(CODE_WORDS.filter(w=>w.length<=(lv<=2?6:8)));const ex=ws[0],tg=ws[1];
+      const right=shiftWord(tg,k),dirn=k>0?'forward':'back',m=Math.abs(k);
+      const lastOff=right.slice(0,-1)+String.fromCharCode((right.charCodeAt(right.length-1)-65+1)%26+65);
+      const o=opts(right,[[shiftWord(tg,-k),'The letters moved the other way. Look at which way the example moved.'],[shiftWord(tg,k>0?k+1:k-1),'The letters moved one step too far.'],[shiftWord(tg,k>0?k-1:k+1),'The letters moved one step too few.'],[lastOff,'The last letter is one out. Check every letter, not just the first few.'],[tg.split('').reverse().join(''),'This only turns the word round. The code moves each letter.']],v=>v);
+      return {html:`In a secret code, every letter moves ${m} place${m>1?'s':''} ${dirn} in the alphabet.<br><br>So <b>${ex}</b> is written as <b>${shiftWord(ex,k)}</b>.<br><br>How is <b>${tg}</b> written in the same code?`,kind:'choice',opts:o,expl:`Each letter moves ${m} place${m>1?'s':''} ${dirn}. ${tg.split('').map((c,i)=>c+'→'+right[i]).join(', ')}. So ${tg} is written as ${right}.`}}}
+  ];
+  const POOLS={maths:MATHS,reason:VERBAL,mixed:MATHS.concat(VERBAL)};
   const poolFor=sec=>POOLS[sec]||MATHS;
 
   /* ---------- the session ---------- */
@@ -200,6 +309,8 @@ const Trial=(function(){
   function newS(){return {sel:[],typed:'',t0:Date.now(),chipDone:false,chipOpen:false,msg:'',checked:false,res:null}}
   function makeQ(){
     const pool=poolFor(T.key);let fam,g=0;
+    const wk=(S.settings&&S.settings.weekTopic)||'',wf=wk==='negatives'?'neg':wk==='bidmas'?'bidmas':'';
+    if(wf&&(T.key==='maths'||T.key==='mixed')&&Math.random()<.4&&!T.recent.includes(wf)){const f=pool.find(x=>x.id===wf);if(f){T.recent.unshift(f.id);T.recent=T.recent.slice(0,3);const q=f.gen(T.lv);q.fam=f.id;q.famName=f.name;q.first=f.first;q.lv=T.lv;return q}}
     do{fam=pick(pool);g++}while((T.recent.includes(fam.id)||(T.recent.length>1&&T.recent[0]===fam.id))&&g<20);
     T.recent.unshift(fam.id);T.recent=T.recent.slice(0,3);
     const q=fam.gen(T.lv);q.fam=fam.id;q.famName=fam.name;q.first=fam.first;q.lv=T.lv;return q}
@@ -282,14 +393,17 @@ const Trial=(function(){
       S.day.trial='done';let em=0;
       if(!S.day.trialEmb){S.day.trialEmb=TH_EMBERS;S.embers+=TH_EMBERS;em=TH_EMBERS}
       const n=st().n;n.sessions++;if(!st().days.includes(today()))st().days.push(today());if(st().days.length>120)st().days=st().days.slice(-120);
+      const pc=TH_PIECES[T.key];if(pc){const y=S.yard=S.yard||{};y.earned=y.earned||[];if(!y.earned.includes(pc[0])){y.earned.push(pc[0]);T.newPiece=pc[1]}}
       T.em=em;saveState();try{Village.hud()}catch(e){}}
     T.fin=true;const res=T.results,wrong=res.filter(r=>!r.ok),fastQs=T.fastQs||[];
     const look=(T.exam&&!wasReplay&&wrong.length)?`<h3 style="margin:10px 0 4px">Let us look back</h3>${wrong.map(r=>`<div class="th-back"><div class="th-q" style="font-size:20px;margin:0">${r.q.html}</div><div class="note"><b>How it works:</b> ${r.q.expl}</div></div>`).join('')}`:'';
     const winning=T.maxLv>=3?`<p style="max-width:520px;margin:6px auto"><b>You reached the harder questions today.</b> In a test that adapts, that is what winning looks like.</p>`:'';
     const replayBtn=(!wasReplay&&fastQs.length>=3)?`<p class="note" style="max-width:520px;margin:6px auto">A few went very quickly. Want to look at them again together? There is no pressure.</p><button class="btn" data-th="replay">Look again</button>`:'';
+    const comm=(!wasReplay&&S.day.trained)?`<div class="box" style="max-width:520px;margin:8px auto;text-align:left"><b>Today's commission</b><br>${esc(commission(0).t)}<br><span class="note">Tomorrow: ${esc(commission(1).s)}.</span></div>`:'';
+    const piece=(!wasReplay&&T.newPiece)?`<p style="max-width:520px;margin:6px auto"><b>New piece for your yard: ${esc(T.newPiece)}.</b></p>`:'';
     const yard=!wasReplay?`<p style="max-width:520px;margin:6px auto">${S.day.trained?`The Builder's Yard is open.`:`Do today's practice and the Builder's Yard opens.`}</p>`:'';
     openSheet(`<div class="center" style="padding:10px"><div class="hero-dragon" style="max-width:150px;margin:0 auto">${S.dragon.hatched?dragonSVG(S.dragon,{mood:'cheer',stage:dragonStage(),wear:S.dragon.gear,uid:'th2'}):eggSVG(S.dragon)}</div>
-      <h2>${wasReplay?'Well looked':'Trial Hall done'}</h2><p class="sub">${wasReplay?'That is how you slow down and read it properly.':`${D()} is proud of you for finishing.${T.em?` <b>+${T.em} embers</b>`:''}`}</p>${winning}${yard}${look}
+      <h2>${wasReplay?'Well looked':'Trial Hall done'}</h2><p class="sub">${wasReplay?'That is how you slow down and read it properly.':`${D()} is proud of you for finishing.${T.em?` <b>+${T.em} embers</b>`:''}`}</p>${winning}${yard}${piece}${comm}${look}
       <div class="row" style="justify-content:center;gap:8px;margin-top:10px">${replayBtn}<button class="btn btn-ember btn-big" data-th="done">Done</button></div></div>`,{wide:true});
     Audio_.fx('fanfare')}
   function replay(){
@@ -332,7 +446,7 @@ const Trial=(function(){
   /* ---------- Grown-ups ---------- */
   function box(){
     const on=enabled(),n=st().n,pc=(a,b)=>b?Math.round(a/b*100)+'%':'–',td=todays();
-    const fams=poolFor('maths').map(f=>{const r=st().fam[f.id]||{a:0,ok:0};return `<tr><th>${esc(f.name)}</th><td class="num">${r.a}</td><td class="num">${pc(r.ok,r.a)}</td></tr>`}).join('');
+    const fams=poolFor('mixed').map(f=>{const r=st().fam[f.id]||{a:0,ok:0};return `<tr><th>${esc(f.name)}</th><td class="num">${r.a}</td><td class="num">${pc(r.ok,r.a)}</td></tr>`}).join('');
     const lvs=[1,2,3,4].map(l=>{const r=st().lv[l]||{a:0,ok:0};return `<tr><th>Level ${l}</th><td class="num">${r.a}</td><td class="num">${pc(r.ok,r.a)}</td></tr>`}).join('');
     return `<div class="box"><h3>Trial Hall</h3><p class="note">A second daily session for the Abingdon assessment on 9 Jan: ${TH_COUNT} questions in the real test styles, one section a day (Mon Maths, Tue English, Wed Reasoning, Thu Puzzles, Fri Creative Comprehension, Sat mixed, Sun rest). No timer and no score shown to the child. The Builder's Yard opens once the daily practice and the Trial Hall are both done.</p>
       <div class="setrow"><span>Trial Hall for this player</span><button class="btn btn-sm" data-th="toggle" aria-pressed="${on}">${on?'On':'Off'}</button></div>
@@ -341,6 +455,6 @@ const Trial=(function(){
       ${(!doneToday()&&!td.rest)?`<div class="setrow"><span>Skip today's Trial Hall (opens the Builder's Yard)</span><button class="btn btn-sm" data-th="skip">Skip today</button></div>`:''}
       <table><tr><th>Sessions finished</th><td class="num">${n.sessions}</td></tr><tr><th>Questions done</th><td class="num">${n.q}</td></tr><tr><th>Right at the first try</th><td class="num">${pc(n.ok,n.q)}</td></tr>
       <tr><th>Parked</th><td class="num">${n.park}</td></tr><tr><th>Answered in under 2 seconds</th><td class="num">${n.fast}</td></tr><tr><th>Named the type right</th><td class="num">${pc(n.tyOk,n.tyOk+n.tyMiss)}</td></tr></table>
-      <table><tr><th>Maths type</th><th>Done</th><th>Right</th></tr>${fams}</table><table><tr><th>Question level</th><th>Done</th><th>Right</th></tr>${lvs}</table>`:'<p class="note">Off for this player. It is on by default for Ruan.</p>'}</div>`}
-  return {enabled,todays,doneToday,gateOK,pill,pending,migrate,start,card,box,state:st,gen:{MATHS,POOLS},opts,_t:()=>T,_render:()=>render()};
+      <table><tr><th>Question type</th><th>Done</th><th>Right</th></tr>${fams}</table><table><tr><th>Question level</th><th>Done</th><th>Right</th></tr>${lvs}</table>`:'<p class="note">Off for this player. It is on by default for Ruan.</p>'}</div>`}
+  return {enabled,todays,doneToday,gateOK,pill,lamps,commission,pending,migrate,start,card,box,state:st,gen:{MATHS,VERBAL,POOLS},opts,_t:()=>T,_render:()=>render()};
 })();

@@ -3,7 +3,7 @@
    Materials are bought from the crate with embers, so practice pays for building. Pieces cost small numbers; taking a piece down gives
    everything back. Each child has their own yard. A "shown" copy goes into the family record so the other child can look
    at it in the Gallery, leave a kind sticker, or "Build this too". Nobody can change anyone else's build. */
-const YD={cols:16,rows:8,ox:10,oy:5};
+const YD={cols:24,rows:12,ox:12,oy:7};   /* plot grew from 16x8 to 24x12 in v2.8.0; saved builds are stored relative to the top-left corner so they stay valid */
 const YD_MATS=[['plank','planks','🪵'],['stone','stone','🪨'],['straw','straw','🌾'],['rope','rope','🪢'],['cloth','cloth','🧵']];
 const YD_START={plank:24,stone:10,straw:8,rope:4,cloth:4};
 const YD_BUY={plank:[4,2],stone:[2,2],straw:[3,2],rope:[2,2],cloth:[2,2]};   /* material: [units per bundle, embers per bundle] */
@@ -20,46 +20,95 @@ const YP=[   /* the starter kit */
  {id:'tower', name:'Tower top',   cost:{stone:3},          solid:1,h:84},
  {id:'hull',  name:'Boat hull',   cost:{plank:4},          solid:1,h:48},
  {id:'mast',  name:'Mast',        cost:{plank:2,rope:1},   solid:1,h:96},
- {id:'sail',  name:'Sail',        cost:{cloth:2,rope:1},   solid:1,h:96}];
+ {id:'sail',  name:'Sail',        cost:{cloth:2,rope:1},   solid:1,h:96},
+ /* Norse pieces: unlocked in the tray by finishing a Trial Hall section (Ruan); anyone can still copy a build that uses them */
+ {id:'rune',  name:'Rune stone',  cost:{stone:2},          solid:1,h:62,earn:1},
+ {id:'shield',name:'Shield wall', cost:{plank:2},          solid:1,h:56,earn:1},
+ {id:'prow',  name:'Dragon prow', cost:{plank:3},          solid:1,h:84,earn:1},
+ {id:'mead',  name:'Mead hall roof',cost:{straw:2,plank:1},solid:1,h:56,earn:1}];
 const YP_BY={};YP.forEach(p=>YP_BY[p.id]=p);
 const YD_NAMES=['House','Fort','Castle','Boat','Tower','Longhouse','Den','Lighthouse'];
 
 /* ---------- sprites ---------- */
+const YDR={};   /* piece drawing functions: (ctx, height, joinedLeft, joinedRight, joinedUp, joinedDown) */
 function ydSprites(){
-  if(SPR.yp)return;SPR.yp={};
+  if(SPR.yp)return;SPR.yp={};SPR.ypv={};
   const wood='#b07a42',woodD='#7d5126',woodL='#cf9a5c',stone='#9ea4ad',stoneD='#6f757e',stoneL='#c3c8cf',thatch='#d8b64a',thatchD='#a8862a';
-  const front=(c,h,col,colL,colD)=>{ /* a 40-wide wall block with a lit top edge */
-    c.fillStyle=colD;c.fillRect(2,h-30,36,30);c.fillStyle=col;c.fillRect(2,h-30,36,26);c.fillStyle=colL;c.fillRect(2,h-38,36,9);c.fillStyle=colD;c.fillRect(2,h-30,36,1.6)};
-  const P=(id,fn)=>{const h=YP_BY[id].h;SPR.yp[id]=mk(40,h,c=>{shadowBlob(c,20,h-3,17,3.5,.25);fn(c,h)})};
-  P('floor',(c,h)=>{c.clearRect(0,0,40,h);c.fillStyle=woodL;c.fillRect(1,1,38,38);c.strokeStyle=woodD;c.lineWidth=1;for(let i=0;i<5;i++){c.beginPath();c.moveTo(1,1+i*8);c.lineTo(39,1+i*8);c.stroke()}
-    c.strokeStyle='rgba(125,81,38,.6)';[[10,1,9],[28,9,17],[16,17,25],[32,25,33],[8,33,39]].forEach(([x,y1,y2])=>{c.beginPath();c.moveTo(x,y1);c.lineTo(x,y2);c.stroke()});c.strokeStyle=woodD;c.strokeRect(1,1,38,38)});
+  const front=(c,h,col,colL,colD,x0,x1)=>{ /* a wall block with a lit top edge; x0..x1 stretch to the tile edge when a neighbour joins on that side */
+    const w=x1-x0;c.fillStyle=colD;c.fillRect(x0,h-30,w,30);c.fillStyle=col;c.fillRect(x0,h-30,w,26);c.fillStyle=colL;c.fillRect(x0,h-38,w,9);c.fillStyle=colD;c.fillRect(x0,h-30,w,1.6)};
+  const P=(id,fn)=>{const h=YP_BY[id].h;YDR[id]=fn;SPR.yp[id]=mk(40,h,c=>{shadowBlob(c,20,h-3,17,3.5,.25);fn(c,h,0,0,0,0)})};
+  P('floor',(c,h,l,r,u,d)=>{c.clearRect(0,0,40,h);const x0=l?0:1,x1=r?40:39,y0=u?0:1,y1=d?40:39;c.fillStyle=woodL;c.fillRect(x0,y0,x1-x0,y1-y0);c.strokeStyle=woodD;c.lineWidth=1;
+    for(let i=0;i<5;i++){const y=1+i*8;if(y>=y0&&y<=y1){c.beginPath();c.moveTo(x0,y);c.lineTo(x1,y);c.stroke()}}
+    c.strokeStyle='rgba(125,81,38,.6)';[[10,1,9],[28,9,17],[16,17,25],[32,25,33],[8,33,39]].forEach(([x,a,b])=>{c.beginPath();c.moveTo(x,Math.max(a,y0));c.lineTo(x,Math.min(b,y1));c.stroke()});
+    c.strokeStyle=woodD;c.lineWidth=1.2;c.beginPath();if(!u){c.moveTo(x0,y0);c.lineTo(x1,y0)}if(!d){c.moveTo(x0,y1);c.lineTo(x1,y1)}if(!l){c.moveTo(x0,y0);c.lineTo(x0,y1)}if(!r){c.moveTo(x1,y0);c.lineTo(x1,y1)}c.stroke()});
   P('fence',(c,h)=>{c.fillStyle=woodD;c.fillRect(3,h-34,5,32);c.fillRect(32,h-34,5,32);c.fillStyle=wood;c.fillRect(3,h-34,4,32);c.fillRect(32,h-34,4,32);
     c.fillStyle=woodL;c.fillRect(0,h-27,40,5);c.fillRect(0,h-16,40,5);c.fillStyle=woodD;c.fillRect(0,h-23,40,1.4);c.fillRect(0,h-12,40,1.4)});
-  P('wallW',(c,h)=>{front(c,h,wood,woodL,woodD);c.strokeStyle=woodD;c.lineWidth=1;for(let x=8;x<38;x+=7){c.beginPath();c.moveTo(x,h-30);c.lineTo(x,h-4);c.stroke()}c.fillStyle=woodD;[[5,h-24],[5,h-10],[33,h-24],[33,h-10]].forEach(([x,y])=>c.fillRect(x,y,2,2))});
-  P('wallS',(c,h)=>{front(c,h,stone,stoneL,stoneD);c.strokeStyle=stoneD;c.lineWidth=1;for(let r=0;r<3;r++){const y=h-30+r*9;c.beginPath();c.moveTo(2,y+9);c.lineTo(38,y+9);c.stroke();for(let x=(r%2?8:2);x<38;x+=12){c.beginPath();c.moveTo(x,y);c.lineTo(x,y+9);c.stroke()}}});
-  P('window',(c,h)=>{front(c,h,wood,woodL,woodD);c.fillStyle=woodD;c.fillRect(10,h-26,20,18);c.fillStyle='#9ad7f2';c.fillRect(12,h-24,16,14);c.fillStyle='rgba(255,255,255,.6)';c.fillRect(13,h-23,5,5);c.fillStyle=woodD;c.fillRect(19,h-24,2,14);c.fillRect(12,h-18,16,2);c.fillStyle=woodL;c.fillRect(8,h-8,24,3)});
-  P('door',(c,h)=>{c.fillStyle=woodD;c.fillRect(2,h-38,5,38);c.fillRect(33,h-38,5,38);c.fillRect(2,h-38,36,6);c.fillStyle=wood;c.fillRect(2,h-38,4,38);c.fillRect(34,h-38,4,38);c.fillStyle=woodL;c.fillRect(2,h-38,36,5);
+  P('wallW',(c,h,l,r)=>{const x0=l?0:2,x1=r?40:38;front(c,h,wood,woodL,woodD,x0,x1);c.strokeStyle=woodD;c.lineWidth=1;for(let x=3;x<40;x+=7){if(x>x0+3&&x<x1-1){c.beginPath();c.moveTo(x,h-30);c.lineTo(x,h-4);c.stroke()}}
+    c.fillStyle=woodD;if(!l)[[5,h-24],[5,h-10]].forEach(([x,y])=>c.fillRect(x,y,2,2));if(!r)[[33,h-24],[33,h-10]].forEach(([x,y])=>c.fillRect(x,y,2,2))});
+  P('wallS',(c,h,l,r)=>{const x0=l?0:2,x1=r?40:38;front(c,h,stone,stoneL,stoneD,x0,x1);c.strokeStyle=stoneD;c.lineWidth=1;
+    for(let q=0;q<3;q++){const y=h-30+q*9;c.beginPath();c.moveTo(x0,y+9);c.lineTo(x1,y+9);c.stroke();for(let x=(q%2?8:2);x<40;x+=12){if(x>x0&&x<x1){c.beginPath();c.moveTo(x,y);c.lineTo(x,y+9);c.stroke()}}}});
+  P('window',(c,h,l,r)=>{front(c,h,wood,woodL,woodD,l?0:2,r?40:38);c.fillStyle=woodD;c.fillRect(10,h-26,20,18);c.fillStyle='#9ad7f2';c.fillRect(12,h-24,16,14);c.fillStyle='rgba(255,255,255,.6)';c.fillRect(13,h-23,5,5);c.fillStyle=woodD;c.fillRect(19,h-24,2,14);c.fillRect(12,h-18,16,2);c.fillStyle=woodL;c.fillRect(8,h-8,24,3)});
+  P('door',(c,h,l,r)=>{const x0=l?0:2,x1=r?40:38;front(c,h,wood,woodL,woodD,x0,x1);
+    c.fillStyle=woodD;c.fillRect(2,h-38,5,38);c.fillRect(33,h-38,5,38);c.fillRect(x0,h-38,x1-x0,6);c.fillStyle=wood;c.fillRect(2,h-38,4,38);c.fillRect(34,h-38,4,38);c.fillStyle=woodL;c.fillRect(x0,h-38,x1-x0,5);
     c.fillStyle='rgba(30,20,10,.55)';c.fillRect(7,h-32,26,31);c.fillStyle=woodD;c.beginPath();c.moveTo(7,h-32);c.lineTo(7,h-1);c.lineTo(14,h-1);c.lineTo(14,h-28);c.closePath();c.fill();c.fillStyle='#e0b83a';c.beginPath();c.arc(12,h-14,1.6,0,6.3);c.fill()});
   P('gate',(c,h)=>{c.fillStyle=woodD;c.fillRect(1,h-44,5,44);c.fillRect(34,h-44,5,44);c.fillStyle=woodL;c.fillRect(1,h-44,4,6);c.fillRect(35,h-44,4,6);
     c.fillStyle=wood;c.save();c.beginPath();c.moveTo(6,h-36);c.lineTo(14,h-40);c.lineTo(14,h-6);c.lineTo(6,h-2);c.closePath();c.fill();c.restore();c.beginPath();c.moveTo(34,h-36);c.lineTo(26,h-40);c.lineTo(26,h-6);c.lineTo(34,h-2);c.closePath();c.fill();
     c.strokeStyle=woodD;c.lineWidth=1.4;[[7,h-30,13,h-33],[7,h-14,13,h-16],[33,h-30,27,h-33],[33,h-14,27,h-16]].forEach(([a,b,d,e])=>{c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke()})});
-  P('roof',(c,h)=>{c.fillStyle=thatchD;c.beginPath();c.moveTo(0,h-6);c.lineTo(8,h-34);c.lineTo(32,h-34);c.lineTo(40,h-6);c.closePath();c.fill();c.fillStyle=thatch;c.beginPath();c.moveTo(3,h-8);c.lineTo(10,h-33);c.lineTo(30,h-33);c.lineTo(37,h-8);c.closePath();c.fill();
-    c.strokeStyle=thatchD;c.lineWidth=1;for(let i=0;i<7;i++){c.beginPath();c.moveTo(6+i*4.6,h-33);c.lineTo(4+i*5.2,h-8);c.stroke()}c.fillStyle=woodD;c.fillRect(8,h-36,24,3)});
-  P('tower',(c,h)=>{c.fillStyle=stoneD;c.fillRect(5,h-62,30,60);c.fillStyle=stone;c.fillRect(5,h-62,26,58);c.fillStyle=stoneL;c.fillRect(5,h-70,30,9);
-    c.fillStyle=stone;[5,13,21,29].forEach(x=>c.fillRect(x,h-80,6,12));c.fillStyle=stoneL;[5,13,21,29].forEach(x=>c.fillRect(x,h-80,6,3));
-    c.strokeStyle=stoneD;c.lineWidth=1;for(let r=0;r<6;r++){const y=h-60+r*9;c.beginPath();c.moveTo(5,y);c.lineTo(35,y);c.stroke();for(let x=(r%2?12:6);x<35;x+=12){c.beginPath();c.moveTo(x,y);c.lineTo(x,y+9);c.stroke()}}
+  P('roof',(c,h,l,r)=>{   /* one long roof: only the first piece slopes down at the left, only the last at the right */
+    const a=l?0:8,b=r?40:32,sl=l?0:0,sr=40;
+    c.fillStyle=thatchD;c.beginPath();c.moveTo(l?0:0,h-6);c.lineTo(a,h-34);c.lineTo(b,h-34);c.lineTo(sr,h-6);c.closePath();c.fill();
+    c.fillStyle=thatch;c.beginPath();c.moveTo(l?0:3,h-8);c.lineTo(l?0:10,h-33);c.lineTo(r?40:30,h-33);c.lineTo(r?40:37,h-8);c.closePath();c.fill();
+    c.strokeStyle=thatchD;c.lineWidth=1;for(let i=0;i<9;i++){const x=i*5;if(x>=(l?0:6)&&x<=(r?40:34)){c.beginPath();c.moveTo(x,h-33);c.lineTo(x+(x<20?-2:2)*(1-(l&&r?1:0)),h-8);c.stroke()}}
+    c.fillStyle=woodD;c.fillRect(l?0:8,h-36,(r?40:32)-(l?0:8),3)});
+  P('tower',(c,h,l,r)=>{const x0=l?0:5,x1=r?40:35;
+    c.fillStyle=stoneD;c.fillRect(x0,h-62,x1-x0,60);c.fillStyle=stone;c.fillRect(x0,h-62,x1-x0-(r?0:4),58);c.fillStyle=stoneL;c.fillRect(x0,h-70,x1-x0,9);
+    c.fillStyle=stone;for(let x=x0;x+6<=x1+.5;x+=8)c.fillRect(x,h-80,6,12);c.fillStyle=stoneL;for(let x=x0;x+6<=x1+.5;x+=8)c.fillRect(x,h-80,6,3);
+    c.strokeStyle=stoneD;c.lineWidth=1;for(let q=0;q<6;q++){const y=h-60+q*9;c.beginPath();c.moveTo(x0,y);c.lineTo(x1,y);c.stroke();for(let x=(q%2?12:6);x<40;x+=12){if(x>x0&&x<x1){c.beginPath();c.moveTo(x,y);c.lineTo(x,y+9);c.stroke()}}}
     c.fillStyle='#24303c';c.fillRect(16,h-48,8,14);c.beginPath();c.arc(20,h-48,4,3.14,0);c.fill()});
-  P('hull',(c,h)=>{c.fillStyle=woodD;c.beginPath();c.moveTo(0,h-34);c.lineTo(40,h-34);c.lineTo(34,h-4);c.quadraticCurveTo(20,h+2,6,h-4);c.closePath();c.fill();c.fillStyle=wood;c.beginPath();c.moveTo(2,h-33);c.lineTo(38,h-33);c.lineTo(33,h-8);c.quadraticCurveTo(20,h-3,7,h-8);c.closePath();c.fill();
-    c.strokeStyle=woodD;c.lineWidth=1;for(let i=1;i<4;i++){c.beginPath();c.moveTo(3+i*1,h-33+i*6);c.lineTo(37-i*1,h-33+i*6);c.stroke()}c.fillStyle=woodL;c.fillRect(0,h-38,40,6);c.fillStyle='#d9342b';c.fillRect(0,h-38,40,2)});
+  P('hull',(c,h,l,r)=>{   /* one long boat: the prow and stern only curve at the two ends */
+    const body=(inset,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(inset?(l?0:2):0,h-34+(inset?1:0));c.lineTo(inset?(r?40:38):40,h-34+(inset?1:0));
+      if(r)c.lineTo(40,h-6+(inset?-2:0));else c.lineTo(inset?33:34,h-(inset?8:4));
+      c.quadraticCurveTo(20,h+(inset?-3:2),l?0:(inset?7:6),h-(inset?8:4));if(l)c.lineTo(0,h-34+(inset?1:0));c.closePath();c.fill()};
+    body(false,woodD);body(true,wood);
+    c.strokeStyle=woodD;c.lineWidth=1;for(let i=1;i<4;i++){c.beginPath();c.moveTo(l?0:3+i,h-33+i*6);c.lineTo(r?40:37-i,h-33+i*6);c.stroke()}
+    c.fillStyle=woodL;c.fillRect(0,h-38,40,6);c.fillStyle='#d9342b';c.fillRect(0,h-38,40,2);
+    if(!l){c.fillStyle=woodD;c.beginPath();c.moveTo(0,h-38);c.lineTo(5,h-46);c.lineTo(9,h-38);c.closePath();c.fill()}   /* the prow post */
+    if(!r){c.fillStyle=woodD;c.beginPath();c.moveTo(40,h-38);c.lineTo(35,h-46);c.lineTo(31,h-38);c.closePath();c.fill()}});
   P('mast',(c,h)=>{c.fillStyle=woodD;c.fillRect(17,h-92,6,90);c.fillStyle=wood;c.fillRect(17,h-92,4,90);c.fillStyle=woodL;c.fillRect(11,h-62,18,4);
     c.fillStyle='#d9342b';c.beginPath();c.moveTo(23,h-92);c.lineTo(38,h-86);c.lineTo(23,h-80);c.closePath();c.fill();c.strokeStyle='#e8d9a8';c.lineWidth=1.2;c.beginPath();c.moveTo(20,h-62);c.lineTo(3,h-4);c.moveTo(20,h-62);c.lineTo(37,h-4);c.stroke()});
-  P('sail',(c,h)=>{c.fillStyle=woodD;c.fillRect(8,h-92,4,90);c.fillStyle=woodL;c.fillRect(8,h-90,26,3);c.fillStyle='#f7f1e0';c.beginPath();c.moveTo(12,h-86);c.lineTo(36,h-86);c.quadraticCurveTo(40,h-50,34,h-22);c.lineTo(12,h-22);c.closePath();c.fill();
-    c.strokeStyle='#d9cfae';c.lineWidth=1;for(let i=0;i<4;i++){c.beginPath();c.moveTo(12,h-70+i*14);c.quadraticCurveTo(24,h-66+i*14,37,h-70+i*14);c.stroke()}c.fillStyle='#d9342b';c.fillRect(21,h-60,8,8);c.fillStyle=woodD;c.fillRect(8,h-22,26,3)});
+  P('sail',(c,h,l,r)=>{   /* joined sails become one wide sheet on a long yard-pole */
+    const xl=l?0:12,xr=r?40:36;
+    if(!l){c.fillStyle=woodD;c.fillRect(8,h-92,4,90)}
+    c.fillStyle='#f7f1e0';c.beginPath();c.moveTo(xl,h-86);c.lineTo(xr,h-86);if(!r)c.quadraticCurveTo(40,h-50,34,h-22);else c.lineTo(40,h-22);c.lineTo(xl,h-22);c.closePath();c.fill();
+    c.strokeStyle='#d9cfae';c.lineWidth=1;for(let i=0;i<4;i++){c.beginPath();c.moveTo(xl,h-70+i*14);c.quadraticCurveTo((xl+xr)/2,h-66+i*14,xr+(r?0:1),h-70+i*14);c.stroke()}
+    c.fillStyle=woodL;c.fillRect(l?0:8,h-90,(r?40:34)-(l?0:8),3);c.fillStyle=woodD;c.fillRect(l?0:8,h-22,(r?40:34)-(l?0:8),3);
+    if(!l){c.fillStyle='#d9342b';c.fillRect(21,h-60,8,8)}});
+  P('rune',(c,h)=>{c.fillStyle=stoneD;c.beginPath();c.moveTo(8,h-2);c.lineTo(10,h-50);c.quadraticCurveTo(20,h-62,30,h-50);c.lineTo(32,h-2);c.closePath();c.fill();
+    c.fillStyle=stone;c.beginPath();c.moveTo(8,h-2);c.lineTo(10,h-50);c.quadraticCurveTo(18,h-60,26,h-52);c.lineTo(26,h-2);c.closePath();c.fill();
+    c.strokeStyle='#e8d9a8';c.lineWidth=2.4;c.lineCap='round';c.beginPath();c.moveTo(18,h-44);c.lineTo(18,h-14);c.moveTo(18,h-40);c.lineTo(27,h-33);c.moveTo(18,h-30);c.lineTo(27,h-23);c.moveTo(18,h-26);c.lineTo(11,h-19);c.stroke();c.lineCap='butt'});
+  P('shield',(c,h,l,r)=>{const x0=l?0:2,x1=r?40:38;front(c,h,wood,woodL,woodD,x0,x1);
+    const cols=['#d9342b','#f2e6c0','#2c6a72','#e0b83a'],k=((l?1:0)+(r?2:0))%cols.length;
+    c.fillStyle=woodD;c.beginPath();c.arc(20,h-16,13,0,6.3);c.fill();c.fillStyle=cols[k];c.beginPath();c.arc(20,h-16,11.5,0,6.3);c.fill();
+    c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.moveTo(20,h-27.5);c.arc(20,h-16,11.5,-1.57,0);c.lineTo(20,h-16);c.closePath();c.fill();c.beginPath();c.moveTo(20,h-16);c.arc(20,h-16,11.5,1.57,3.14);c.closePath();c.fill();
+    c.fillStyle='#b9bec6';c.beginPath();c.arc(20,h-16,4,0,6.3);c.fill();c.strokeStyle=woodD;c.lineWidth=1;c.beginPath();c.arc(20,h-16,4,0,6.3);c.stroke()});
+  P('prow',(c,h)=>{c.fillStyle=woodD;c.beginPath();c.moveTo(10,h-2);c.lineTo(10,h-30);c.quadraticCurveTo(10,h-62,22,h-70);c.lineTo(30,h-66);c.lineTo(36,h-72);c.lineTo(38,h-64);c.quadraticCurveTo(34,h-54,26,h-54);c.quadraticCurveTo(22,h-44,22,h-30);c.lineTo(22,h-2);c.closePath();c.fill();
+    c.fillStyle=wood;c.beginPath();c.moveTo(12,h-2);c.lineTo(12,h-30);c.quadraticCurveTo(12,h-58,22,h-66);c.lineTo(29,h-63);c.lineTo(33,h-66);c.quadraticCurveTo(30,h-56,24,h-56);c.quadraticCurveTo(19,h-44,19,h-30);c.lineTo(19,h-2);c.closePath();c.fill();
+    c.fillStyle='#e8d9a8';c.beginPath();c.moveTo(24,h-72);c.lineTo(22,h-84);c.lineTo(28,h-72);c.closePath();c.fill();c.fillStyle='#e0b83a';c.beginPath();c.arc(26,h-64,2.1,0,6.3);c.fill();
+    c.fillStyle='#d9342b';c.fillRect(10,h-14,12,3);c.fillRect(10,h-26,12,3)});
+  P('mead',(c,h,l,r)=>{const dk='#5a4029',dkL='#7a5a38',dkD='#3c2a1a',a=l?0:8,b=r?40:32;
+    c.fillStyle=dkD;c.beginPath();c.moveTo(0,h-6);c.lineTo(a,h-34);c.lineTo(b,h-34);c.lineTo(40,h-6);c.closePath();c.fill();
+    c.fillStyle=dk;c.beginPath();c.moveTo(l?0:3,h-8);c.lineTo(l?0:10,h-33);c.lineTo(r?40:30,h-33);c.lineTo(r?40:37,h-8);c.closePath();c.fill();
+    c.strokeStyle=dkD;c.lineWidth=1.2;for(let x=0;x<=40;x+=6){c.beginPath();c.moveTo(x,h-33);c.lineTo(x,h-8);c.stroke()}
+    c.fillStyle=dkL;c.fillRect(0,h-36,40,3);c.fillStyle='#e0b83a';c.fillRect(0,h-36,40,1.4);
+    if(!l){c.strokeStyle='#e8d9a8';c.lineWidth=2.4;c.beginPath();c.moveTo(10,h-34);c.lineTo(4,h-46);c.moveTo(10,h-34);c.lineTo(15,h-46);c.stroke()}
+    if(!r){c.strokeStyle='#e8d9a8';c.lineWidth=2.4;c.beginPath();c.moveTo(30,h-34);c.lineTo(36,h-46);c.moveTo(30,h-34);c.lineTo(25,h-46);c.stroke()}});
   /* the yard's own props */
   SPR.ydCrate=mk(50,54,c=>{shadowBlob(c,25,50,20,4,.3);c.fillStyle=woodD;c.fillRect(5,18,40,30);c.fillStyle=wood;c.fillRect(5,18,40,26);c.fillStyle=woodL;c.fillRect(5,12,40,9);c.strokeStyle=woodD;c.lineWidth=1.2;c.strokeRect(5,18,40,26);c.beginPath();c.moveTo(5,18);c.lineTo(45,44);c.moveTo(45,18);c.lineTo(5,44);c.stroke();
     c.fillStyle=stone;c.beginPath();c.arc(14,11,5,0,6.3);c.fill();c.fillStyle=thatch;c.fillRect(24,5,14,8);c.fillStyle='#e8d9a8';c.fillRect(32,2,8,10)});
-  SPR.ydSign=mk(50,76,c=>{shadowBlob(c,25,72,16,3.5,.3);c.fillStyle=woodD;c.fillRect(22,26,6,46);c.fillStyle=wood;c.fillRect(22,26,4,46);c.fillStyle=woodL;c.fillRect(4,6,42,26);c.strokeStyle=woodD;c.lineWidth=2;c.strokeRect(4,6,42,26);
-    c.fillStyle=woodD;c.fillRect(21,10,3,16);c.fillRect(14,10,17,6);c.fillStyle='#d9342b';c.fillRect(33,12,9,3)});
+  const drawSign=c=>{shadowBlob(c,25,72,16,3.5,.3);c.fillStyle=woodD;c.fillRect(22,26,6,46);c.fillStyle=wood;c.fillRect(22,26,4,46);c.fillStyle=woodL;c.fillRect(4,6,42,26);c.strokeStyle=woodD;c.lineWidth=2;c.strokeRect(4,6,42,26);
+    c.fillStyle=woodD;c.fillRect(21,10,3,16);c.fillRect(14,10,17,6);c.fillStyle='#d9342b';c.fillRect(33,12,9,3)};
+  SPR.ydSign=mk(50,76,drawSign);
+  SPR.ydSignLit=mk(90,112,c=>{const g=c.createRadialGradient(45,50,4,45,50,44);g.addColorStop(0,'rgba(255,214,90,.75)');g.addColorStop(1,'rgba(255,214,90,0)');c.fillStyle=g;c.fillRect(0,0,90,112);c.save();c.translate(20,36);drawSign(c);c.restore()});
   SPR.ydBoard=mk(60,84,c=>{shadowBlob(c,30,80,22,4,.3);c.fillStyle=woodD;c.fillRect(10,34,5,46);c.fillRect(45,34,5,46);c.fillStyle=woodL;c.fillRect(4,4,52,42);c.strokeStyle=woodD;c.lineWidth=2.5;c.strokeRect(4,4,52,42);
     c.fillStyle='#bfe3f2';c.fillRect(10,10,18,14);c.fillRect(32,10,18,14);c.fillStyle='#f4e7c2';c.fillRect(10,28,18,14);c.fillStyle='#d9a0b0';c.fillRect(32,28,18,14);
     c.fillStyle=stoneD;c.fillRect(12,18,6,6);c.fillStyle=thatchD;c.beginPath();c.moveTo(34,24);c.lineTo(41,13);c.lineTo(48,24);c.closePath();c.fill();c.fillStyle='#e0b83a';c.beginPath();c.arc(44,36,5,0,6.3);c.fill()});
@@ -67,6 +116,11 @@ function ydSprites(){
 }
 const ydIcon={};
 function ydIconURL(id){ydSprites();return ydIcon[id]||(ydIcon[id]=SPR.yp[id].toDataURL())}
+/* neighbours that join up: walls, doors and windows form one wall; fences join fences and gates; roofs, towers, hulls, sails and floors join their own kind */
+const YD_WALLISH=['wallW','wallS','window','door','gate','shield'],YD_ROOFISH=['roof','mead'];
+const ydJoin=(a,b)=>!!a&&!!b&&(a===b||(YD_WALLISH.includes(a)&&YD_WALLISH.includes(b))||(a==='fence'&&b==='gate')||(a==='gate'&&b==='fence')||(YD_ROOFISH.includes(a)&&YD_ROOFISH.includes(b)));
+function ydMask(p,i,j,id){const g=(x,y)=>ydJoin(id,p[x+','+y]);return (g(i-1,j)?1:0)|(g(i+1,j)?2:0)|(id==='floor'?((g(i,j-1)?4:0)|(g(i,j+1)?8:0)):0)}
+function ydSpr(id,m){ydSprites();if(!m)return SPR.yp[id];const k=id+':'+m;return SPR.ypv[k]||(SPR.ypv[k]=mk(40,YP_BY[id].h,c=>YDR[id](c,YP_BY[id].h,!!(m&1),!!(m&2),!!(m&4),!!(m&8))))}
 
 /* ---------- state ---------- */
 function yd(){const y=S.yard=S.yard||{};y.stock=y.stock||Object.assign({},YD_START);y.p=y.p||{};y.crate=y.crate||'';y.name=y.name||'';return y}
@@ -77,24 +131,26 @@ const ydCounters=(n,e)=>n<=0?'0':(n<=10?e.repeat(n):n+' '+e);
 /* ---------- the island ---------- */
 const BUILDER=Object.assign({id:'yard',name:"Builder's Yard",days:0,secure:0,blurb:'A flat island with a big building plot, a crate of materials and a gallery of what the family has built.',
  welcome:"Welcome to the Builder's Yard! Tap the crate to trade embers for materials, then tap the Build sign to design a house, a boat or a fort. The gallery board shows what your brother or sister has built. Nothing you build here can get in the way of anything.",
- },mkIsle({id:'yard',W:36,H:24,cx:18,cy:12.2,rx:15.4,ry:9.8,seed:31,wob:.16,pal:PAL_HOME,
-  rocks:[[3.5,4.5,2.2],[33,19,2.2]],ponds:[[29.5,16.5,2.6,1.6]],
-  segs:[[18,20,18,14.6,1],[18,14.6,10,15.2,.8],[18,14.6,27,15.2,.8]],plaza:[18,15.2,2.8,1.8]}),
- {spawn:[18,19],clear:[[8.5,3.4,27.6,14.1],[9,14.4,27.5,19],[14,18,22,21.5]],stones:[],
+ },mkIsle({id:'yard',W:48,H:34,cx:24,cy:17,rx:22,ry:15,seed:31,wob:.12,pal:PAL_HOME,
+  rocks:[[5,9,2.2],[43,28,2.2]],ponds:[[38.5,28,2.4,1.5]],
+  segs:[[24,30,24,22.6,1],[24,22.6,15,22.8,.8],[24,22.6,33,22.8,.8]],plaza:[24,22.8,2.8,1.8]}),
+ {spawn:[24,26],clear:[[11,5.5,37.5,20],[12,19.5,36.5,25],[18,24,30,29]],stones:[],
   build(){yardBuild()}});
 ISLES.splice(1,0,BUILDER);
 
-const YD_SPOTS={crate:[11.8,16.6],sign:[18,13.9],board:[25,16.6]};
+const YD_SPOTS={crate:[16.8,22.8],sign:[24,21.4],board:[31.2,22.8]};
 function yardBuild(){
   ydSprites();const y=yd();
   [[YD.ox-1,YD.oy-1],[YD.ox+YD.cols,YD.oy-1],[YD.ox-1,YD.oy+YD.rows],[YD.ox+YD.cols,YD.oy+YD.rows]].forEach(([i,j])=>{addObj(SPR.ydPost,i+.5,j+.95,12,46,{});block([[i,j]],null,null)});
   const prop=(spr,x,yy,ax,ay,act,note)=>{addObj(spr,x,yy,ax,ay,{});const i=Math.floor(x),j=Math.floor(yy-.3);block([[i,j]],note||null,act);hitArea(i,j,[[0,-1],[0,1],[-1,0],[1,0],[-1,1],[1,1],[-1,-1],[1,-1]])};
   prop(SPR.ydCrate,YD_SPOTS.crate[0],YD_SPOTS.crate[1],25,50,'yard:crate');
-  prop(SPR.ydSign,YD_SPOTS.sign[0],YD_SPOTS.sign[1],25,72,'yard:build');
+  const lit=typeof Trial!=='undefined'&&Trial.enabled()&&Trial.gateOK();
+  if(lit)prop(SPR.ydSignLit,YD_SPOTS.sign[0],YD_SPOTS.sign[1],45,108,'yard:build');else prop(SPR.ydSign,YD_SPOTS.sign[0],YD_SPOTS.sign[1],25,72,'yard:build');
   prop(SPR.ydBoard,YD_SPOTS.board[0],YD_SPOTS.board[1],30,80,'yard:gallery');
   Object.keys(y.p).forEach(k=>{const [px,py]=k.split(',').map(Number),id=y.p[k],def=YP_BY[id];if(!def)return;const wx=YD.ox+px,wy=YD.oy+py;
-    if(id==='floor')addObj(SPR.yp.floor,wx,wy,0,0,{});
-    else addObj(SPR.yp[id],wx+.5,wy+1,20,def.h-1,{});
+    const spr=ydSpr(id,ydMask(y.p,px,py,id));
+    if(id==='floor')addObj(spr,wx,wy,0,0,{});
+    else addObj(spr,wx+.5,wy+1,20,def.h-1,{});
     if(def.solid)block([[wx,wy]],null,null)})}
 
 /* ---------- acts: crate, build sign, gallery board ---------- */
@@ -129,7 +185,7 @@ function ydDraw(ctx,p,tile,grid){
     ctx.strokeStyle='rgba(60,90,30,.35)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<=YD.cols;i++){ctx.moveTo(i*tile+.5,0);ctx.lineTo(i*tile+.5,Hh)}for(let j=0;j<=YD.rows;j++){ctx.moveTo(0,j*tile+.5);ctx.lineTo(W,j*tile+.5)}ctx.stroke()}
   const keys=Object.keys(p).map(k=>k.split(',').map(Number).concat(p[k])).filter(a=>YP_BY[a[2]]).sort((a,b)=>(a[2]==='floor'?-1:0)-(b[2]==='floor'?-1:0)||a[1]-b[1]||a[0]-b[0]);
   const f=tile/40;
-  keys.forEach(([i,j,id])=>{const spr=SPR.yp[id],h=YP_BY[id].h;if(id==='floor')ctx.drawImage(spr,i*tile,j*tile,tile,tile);else ctx.drawImage(spr,i*tile,(j+1)*tile-h*f,40*f,h*f)})}
+  keys.forEach(([i,j,id])=>{const spr=ydSpr(id,ydMask(p,i,j,id)),h=YP_BY[id].h;if(id==='floor')ctx.drawImage(spr,i*tile,j*tile,tile,tile);else ctx.drawImage(spr,i*tile,(j+1)*tile-h*f,40*f,h*f)})}
 function ydMsg(t){if(!YE)return;YE.msg=t;const e=document.getElementById('ydmsg');if(e)e.innerHTML=t||''}
 function ydStockHtml(){const s=yd().stock;return YD_MATS.map(([m,nm,em])=>`<span class="yd-m" title="${nm}">${em} <b>${s[m]||0}</b></span>`).join('')}
 function ydRefreshBits(){const s=document.getElementById('ydstock');if(s)s.innerHTML=ydStockHtml();const cv=document.getElementById('ydcv');if(cv)ydDraw(cv.getContext('2d'),yd().p,48,true);
@@ -137,10 +193,11 @@ function ydRefreshBits(){const s=document.getElementById('ydstock');if(s)s.inner
   document.querySelectorAll('.yd-p').forEach(b=>{const id=b.dataset.id;b.classList.toggle('sel',YE&&YE.sel===id);const c=ydCost(id);if(id!=='erase')b.classList.toggle('yd-no',!ydCan(yd().stock,c))})}
 function ydOpen(){
   const y=yd();YE={sel:'wallW',undo:[],stroke:null,name:y.name||'',msg:'',down:false};
-  const tray=YP.map(p=>`<button class="yd-p" data-yd="sel" data-id="${p.id}"><img src="${ydIconURL(p.id)}" alt=""><span class="yd-n">${p.name}</span><span class="yd-c">${YD_MATS.filter(([m])=>p.cost[m]).map(([m,nm,em])=>p.cost[m]+em).join(' ')}</span></button>`).join('')
+  const earned=y.earned||[],tray=YP.filter(p=>!p.earn||earned.includes(p.id)).map(p=>`<button class="yd-p" data-yd="sel" data-id="${p.id}"><img src="${ydIconURL(p.id)}" alt=""><span class="yd-n">${p.name}</span><span class="yd-c">${YD_MATS.filter(([m])=>p.cost[m]).map(([m,nm,em])=>p.cost[m]+em).join(' ')}</span></button>`).join('')
     +`<button class="yd-p" data-yd="sel" data-id="erase"><span class="yd-x">↩</span><span class="yd-n">Take down</span><span class="yd-c">gives it back</span></button>`;
   const chips=YD_NAMES.map(n=>`<button class="btn btn-sm yd-chip${y.name===n?' sel':''}" data-yd="name" data-n="${n}">${n}</button>`).join('');
   openSheet(`<div class="row spread"><h2>Build</h2><button class="btn btn-ghost btn-sm" data-yd="close">${ic('close',18)} Done</button></div>
+    ${(typeof Trial!=='undefined'&&Trial.enabled())?`<div class="yd-msg" style="min-height:0;margin:0 0 6px"><b>Today's commission:</b> ${esc(Trial.commission(0).t)}</div>`:''}
     <div id="ydstock" class="yd-stock">${ydStockHtml()}</div>
     <canvas id="ydcv" width="${YD.cols*48}" height="${YD.rows*48}" aria-label="Your building plot"></canvas>
     <div id="ydmsg" class="yd-msg">Pick a piece, then tap or drag on the plot. Tap <b>Take down</b> to put a piece back in your stock.</div>

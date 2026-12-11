@@ -482,6 +482,7 @@ function hud(){
   $('#vsfx').innerHTML=ic(S.settings.sfx?'sound':'mute',20);$('#vmus').innerHTML=ic('music',20);$('#vmus').style.opacity=S.settings.music?1:.6;
   const q=$('#vquest');q.classList.toggle('done',dn);
   const ex=shardState();
+  {let lp=q.querySelector('.lamps');const html=Trial.lamps(dn);if(html){if(!lp){const w=document.createElement('div');w.innerHTML=html;lp=w.firstChild;q.insertBefore(lp,q.querySelector('span'))}else lp.outerHTML=html}else if(lp)lp.remove()}
   q.querySelector('span').textContent=!dn?(d.hatched?"Today: practice at the school house":"Today: practice to hatch your egg"):(`Practice done. ${Trial.pill()}Shards found: ${ex.found.length} of ${SHARDS}`);
   $('#vschool').hidden=dn;
   const sb=$('#vstory');if(sb)sb.classList.toggle('new',storyNew());
