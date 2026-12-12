@@ -216,7 +216,7 @@ async function ydEnter(n){
   if(!b.warm){b.warm=1;saveState();
     setTimeout(()=>{if(Z!==z)return;for(let k=0;k<22;k++)parts.push({t:'spark',x:(P.x+(Math.random()-.5)*3)*T,y:P.y*T-20-Math.random()*40,vx:(Math.random()-.5)*60,vy:-20-Math.random()*50,age:0,life:1.1+Math.random()*.6});
       try{Audio_.fx('fanfare')}catch(_){}vsay(`Welcome to ${b.n}! You made every wall of it. The sign in the corner lets you change it, and the door takes you back outside.`)},500)}
-  else if(b.dad&&b.dad.t&&!b.dad.seen){b.dad.seen=1;saveState();setTimeout(()=>{if(Z===z)vsay(`${b.dad.s||'⭐'} A grown-up left a note on ${b.n}: ${b.dad.t}`)},700)}}
+  else if(b.dad&&b.dad.t&&!b.dad.seen){b.dad.seen=1;saveState();setTimeout(()=>{if(Z===z)vsay(`${b.dad.s||'⭐'} A note from ${b.dad.from||'a grown-up'} is on ${b.n}: ${b.dad.t}`)},700)}}
 function ydExitAsk(){vsay('Go outside?',[{label:'Go outside',fn:()=>ydExit()},{label:'Stay in'}])}
 async function ydExit(){
   if(TW.vis){TW.vis=null;TW.visRec=null;await travelTo('town');if(Z===TOWNZ){twWarp(TOWNZ.spawn[0]+.5,TOWNZ.spawn[1]-.6);P.dir='d'}return}

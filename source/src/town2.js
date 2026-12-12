@@ -159,7 +159,7 @@ function townBook(){
     <div class="shop">${twLegoHtml()}${twChalHtml()}
       <div class="card yd-card"><b>Challenges</b><small>Set one for your brother or sister.</small><button class="btn btn-sm btn-ember" data-yd="ch-open">Set a challenge</button>${others.length?'<button class="btn btn-sm" data-yd="vt-open">Visit a town</button>':''}</div></div>
     <div class="shop">${bs.map((b,n)=>{const u=TW_USE_BY[b.use],fb=((f.towns||{})[SAVE_KEY]||{b:[]}).b.find(q=>q.id===b.id),rc=fb&&fb.react?Object.keys(fb.react).filter(k=>fb.react[k]).map(k=>`${esc(ydWho(f,k))} gave ${fb.react[k]}`).join(' · '):'';
-      return `<div class="card yd-card"><canvas class="yd-bk" data-n="${n}" width="240" height="150"></canvas><b>${esc(twLabel(b))}</b><small>${esc(ydDim(b.s).n)}, placed ${esc(b.ts||'')}${b.res?`. ${esc(twResName(b.res))} lives here`:''}</small>${rc?`<small>${rc}</small>`:''}${b.dad&&b.dad.t?`<small>From a grown-up: ${esc(b.dad.t)}</small>`:''}
+      return `<div class="card yd-card"><canvas class="yd-bk" data-n="${n}" width="240" height="150"></canvas><b>${esc(twLabel(b))}</b><small>${esc(ydDim(b.s).n)}, placed ${esc(b.ts||'')}${b.res?`. ${esc(twResName(b.res))} lives here`:''}</small>${rc?`<small>${rc}</small>`:''}${b.dad&&b.dad.t?`<small>From ${esc(b.dad.from||'a grown-up')}: ${esc(b.dad.t)}</small>`:''}
       <div class="row" style="gap:6px;justify-content:center;flex-wrap:wrap"><button class="btn btn-sm btn-ember" data-yd="bk-go" data-n="${n}">Go inside</button><button class="btn btn-sm" data-yd="bk-use" data-n="${n}">What for?</button><button class="btn btn-sm" data-yd="bk-storm" data-n="${n}">Storm test</button><button class="btn btn-sm btn-ghost" data-yd="bk-down" data-n="${n}">Take it down</button></div></div>`}).join('')||`<p>No buildings yet. Build one in the Builder's Yard, tap <b>Raise it in Your Town</b>, and it will stand here.</p>`}</div>`,{wide:true});
   document.querySelectorAll('.yd-bk').forEach(cv=>{const b=bs[+cv.dataset.n];if(!b)return;const e=twExterior(b),g=cv.getContext('2d'),w=e.spr.width/SC,h=e.spr.height/SC,k=Math.min(236/w,146/h,1.6);
     g.fillStyle='#8fbf5a';g.fillRect(0,0,240,150);g.imageSmoothingQuality='high';g.drawImage(e.spr,120-w*k/2,148-h*k,w*k,h*k)})}
@@ -167,8 +167,8 @@ function townBook(){
 /* ---------- the grown-up's corner (Grown-ups, Progress) ---------- */
 function twGrownBox(){
   const y=yd(),bs=(y.town||[]),sv=y.surv||{q:0,ok:0};
-  const rows=bs.map((b,n)=>`<div class="setrow"><span><b>${esc(b.n)}</b>${b.dad?` (${esc(b.dad.s||'')} ${esc(b.dad.t||'')})`:''}</span><span class="row" style="gap:6px"><select id="gk-s-${n}" aria-label="Sticker">${['⭐','❤️','👏','🐉','🏆'].map(s=>`<option${b.dad&&b.dad.s===s?' selected':''}>${s}</option>`).join('')}</select><input id="gk-t-${n}" maxlength="60" placeholder="A short note" value="${esc((b.dad&&b.dad.t)||'')}" aria-label="Note"><button class="btn btn-sm" data-yd="gk-save" data-n="${n}">Leave it</button></span></div>`).join('');
-  return `<div class="box"><h3>Your Town</h3><p class="note">${bs.length} building${bs.length===1?'':'s'}, land: ${TW_LAND[twLevel()].n} (${twDays()} practice days). Surveyor answers right: ${sv.q?sv.ok+' of '+sv.q:'–'}. Real-LEGO weeks done: ${Object.keys(y.lego||{}).length}. This week's challenge: ${esc(twLegoText())}</p>${rows||'<p class="note">No buildings yet.</p>'}${bs.length?'<p class="note">A sticker and note appear on the building, and the note is read out the next time your child walks in.</p>':''}</div>`}
+  const rows=bs.map((b,n)=>`<div class="setrow"><span><b>${esc(b.n)}</b>${b.dad?` (${esc(b.dad.from||'')} ${esc(b.dad.s||'')} ${esc(b.dad.t||'')})`:''}</span><span class="row" style="gap:6px"><select id="gk-f-${n}" aria-label="From">${['Daddy','Mummy'].map(w=>`<option${(b.dad&&b.dad.from||'Daddy')===w?' selected':''}>${w}</option>`).join('')}</select><select id="gk-s-${n}" aria-label="Sticker">${['⭐','❤️','👏','🐉','🏆'].map(s=>`<option${b.dad&&b.dad.s===s?' selected':''}>${s}</option>`).join('')}</select><input id="gk-t-${n}" maxlength="60" placeholder="A short note" value="${esc((b.dad&&b.dad.t)||'')}" aria-label="Note"><button class="btn btn-sm" data-yd="gk-save" data-n="${n}">Leave it</button></span></div>`).join('');
+  return `<div class="box"><h3>Your Town</h3><p class="note">${bs.length} building${bs.length===1?'':'s'}, land: ${TW_LAND[twLevel()].n} (${twDays()} practice days). Surveyor answers right: ${sv.q?sv.ok+' of '+sv.q:'–'}. Real-LEGO weeks done: ${Object.keys(y.lego||{}).length}. This week's challenge: ${esc(twLegoText())}</p>${rows||'<p class="note">No buildings yet.</p>'}${bs.length?'<p class="note">A sticker and note appear on the building, and the note is read out, from Daddy or Mummy, the next time your child walks in.</p>':''}</div>`}
 
 /* ---------- clicks for all of this ---------- */
 function town2Click(a,el){
@@ -183,6 +183,6 @@ function town2Click(a,el){
   if(a==='vt-open'){twVisitList();return true}
   if(a==='vt-in'){twVisitIn(el.dataset.k,+el.dataset.i);return true}
   if(a==='vt-react'){twVisitReact(el.dataset.k,+el.dataset.i,el.dataset.s);return true}
-  if(a==='gk-save'){const b=y.town[n],s=document.getElementById('gk-s-'+n),t=document.getElementById('gk-t-'+n);
-    if(b){b.dad={s:s?s.value:'⭐',t:(t?t.value:'').slice(0,60),ts:today(),seen:0};saveState();twShare();try{openGrownups('progress')}catch(_){}}return true}
+  if(a==='gk-save'){const b=y.town[n],s=document.getElementById('gk-s-'+n),t=document.getElementById('gk-t-'+n),fr=document.getElementById('gk-f-'+n);
+    if(b){b.dad={from:fr?fr.value:'Daddy',s:s?s.value:'⭐',t:(t?t.value:'').slice(0,60),ts:today(),seen:0};saveState();twShare();try{openGrownups('progress')}catch(_){}}return true}
   return false}
