@@ -497,3 +497,10 @@ button.hero-dragon{display:block;background:none;border:0}
 .skip-tile.q{border-style:dashed;cursor:default}
 .skip-hop{font-size:.85rem;color:var(--muted)}
 </style>
+<style>
+.yd-rainbox{position:relative;overflow:hidden;border-radius:12px;background:#dfe9f4;margin:8px auto;max-width:340px;padding:6px}
+.yd-rain{position:absolute;inset:0;pointer-events:none}
+.yd-rain span{position:absolute;top:-24px;font-size:16px;opacity:.7;animation:ydrain 1.4s linear infinite}
+@keyframes ydrain{to{transform:translateY(240px)}}
+@media (prefers-reduced-motion:reduce){.yd-rain span{animation:none;top:20px}}
+</style>

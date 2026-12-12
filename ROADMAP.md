@@ -389,7 +389,7 @@ Wk 1 (7-13 Dec) none, hints on. Wk 2 (14-20) optional quiet count-up clock. Wk 3
 - More things to buy for inside buildings (furniture, rugs, lamps, beds, Norse items such as a hearth, bench and weapon rack): Drop 4, a first set of about 12, more later.
 - Brawl mode for Merryn: a gentle Dragon Ball game (two dragons, a ball, a goal, maths questions to power each kick; no fighting). After 9 Jan unless Richard moves it sooner.
 
-### Builder's Update (standalone, requested by Richard Sat 12 Dec; v2.9.0, built the same day, waits for Go)
+### Builder's Update (standalone, requested by Richard Sat 12 Dec; v2.9.0, built the same day, waits for Go; extended the same day to include every idea from the first plan)
 Aim: make building as engaging as possible so Ruan willingly repeats practice, by putting what the research says matters (autonomy, competence, other people, maths inside the building itself) into the building mode. The research notes are in the chat of 12 Dec; the key findings: freedom first with goals layered on top (Minecraft, Dragon Quest Builders), consequences and sharing (Space Engineers), the feel of placing a piece (LEGO, Townscaper), maths built into the core mechanic works better than maths as a toll, and avoid random rewards, streak-loss penalties and score counters on building.
 Built today:
 1. Town island ("Your Town"): a new island on the Map where finished buildings stand. A building is first built in the Yard plot (inside), then "Raised" and placed in the town like Age of Empires: a small outside picture follows the finger (or arrows), green where it fits and red where it does not, tap Place. The outside picture is made from his own build (walls, roof, door), so there is no second set of art.
@@ -400,7 +400,15 @@ Built today:
 6. Builder rank from the number of buildings placed (Apprentice, Builder, Mason, Master builder, Town planner, Jarl's builder) and a Town Book listing every building with its date ("your yard over time").
 7. Surveyor questions: after placing, two optional questions from his own building (area of the floor, the fence all the way round, planks for his windows, total pieces, free tiles on the plot). A "Show me how" button gives the working first, there is no penalty, and no embers (the maths is the building, not a toll). Counts are kept for the Grown-ups report later.
 8. Lights at the door at night.
-Kept for later (all in this plan, in this order of priority): (a) the practice-earns-capability link (practice unlocks blueprints, techniques such as arches and two storeys, and special materials); (b) a purpose for each building (home, hall, smithy, dragon stable where the door must be wide enough for the dragon) and characters moving in (with Drop 3 reactions); (c) Merryn visits and Ruan sets a build or maths challenge for her; (d) Richard's sticker or note; (e) the gentle winter-storm test (nothing destroyed, Ember points out weak spots); (f) a real LEGO weekly challenge from a blueprint; (g) town land that grows with practice days; (h) Dragon stable. Rotation (Drop 3), roofs that fade (Drop 4) and furniture (Drop 4) still ship as planned and work inside the new buildings.
+9. Land that grows with practice: the town starts as a meadow (6 buildings), grows to the wide meadow (9) after 5 practice days and the whole island (12) after 12. Misty land shows what is still to come. This is the practice-earns-capability link.
+10. What a building is for: Home, Dragon stable (2 days), Workshop (5), Farm store (8), Little school (12). Each puts a prop inside and shows in its name outside. Practice days open the later ones.
+11. Who lives there: Ember, Daddy, Uncle Andy, Nanna, Crumpet or Murphy can move into a building. They stand inside, tell you something when tapped, and wait by the door outside.
+12. Merryn (or anyone) visits: the Town Book has a Visit a town button. Visitors walk inside read-only, and leave a sticker. The owner sees who gave which sticker.
+13. Challenges the children set each other (8 kinds, such as 3 windows, a boat, 60 pieces, storm-proof). Any building in the other child's town can complete one, and both see the result.
+14. Storm test: wind blows through gaps and shows the wet floor squares in blue with a small subtraction (floor squares minus wet). Fix and test again for a storm-proof badge.
+15. Real LEGO challenge each week: twelve prompts in rotation with maths built in (count, area, compare), a We built it button and a count of weeks done.
+16. Grown-up sticker: in Grown-ups, Progress, leave a sticker and a short note on any building. The note is read out the next time the child walks in.
+Still later: more purposes with real effects (a stable that lets the dragon fly from it), a second plot, techniques such as arches and two storeys, blueprint sharing.
 To ask Ruan: the best thing he has built, what annoys him about building, what he wishes he could build, what he would build for Merryn or Nanna, and whether he wants more buildings or one perfect one.
 
 ### Drops (twice a week; each waits for Richard's Go)

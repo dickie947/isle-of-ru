@@ -168,6 +168,8 @@ function yardBuild(){
 /* ---------- acts: crate, build sign, gallery board, and (town.js) the town ---------- */
 function yardAct(a){
   if(a==='exit')return ydExitAsk();
+  if(a==='use')return twUseSay();
+  if(a==='res')return twResSay();
   if(typeof Trial!=='undefined'&&!Trial.gateOK()){vsay("The Builder's Yard opens after today's Trial Hall. One short session at the school house, then you can build.",[{label:'Trial Hall',fn:()=>Trial.start()},{label:'Not now'}]);return}
   if(a==='crate')return ydCrateTap();
   if(a==='build')return ydBuildTap();
@@ -297,7 +299,7 @@ function ydRaise(){
   const y=yd(),p=y.p,keys=Object.keys(p);
   if(keys.length<6){ydMsg('Build a bit more first. A building needs at least 6 pieces.');return}
   if(!keys.some(k=>p[k]==='door')){ydMsg('Your building needs a <b>door</b> so you can walk in. Pick the Door piece and put it in a wall.');return}
-  if(y.town.length>=YD_MAXB){ydMsg(`Your town has ${YD_MAXB} buildings, which is as many as fit. Take one down in the Town Book to make room.`);return}
+  if(y.town.length>=twCap()){const nl=twNextLand();ydMsg(`Your land has room for ${twCap()} buildings.${nl?` It grows after ${nl.more} more day${nl.more===1?'':'s'} of practice.`:''} You can also take one down in the Town Book to make room.`);return}
   y.name=(YE&&YE.name)||y.name||ydDim(y.size).n;saveState();
   YE=null;closeSheet();townBegin()}
 
