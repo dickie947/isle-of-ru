@@ -118,7 +118,7 @@ async function paintGround(onProg){
       const cr=mix(92,44,cdp)+wav*.4,cg=mix(196,140,cdp)+wav,cb=mix(196,160,cdp)+wav*.8;
       r=mix(r,cr,cw);g=mix(g,cg,cw);b=mix(b,cb,cw);
       // foam at the coast
-      const fo=Math.exp(-(((lv+.004)/.011)**2))*(.55+.45*vn(x*3,y*3));
+      const fo=P.room?0:Math.exp(-(((lv+.004)/.011)**2))*(.55+.45*vn(x*3,y*3));
       r=mix(r,246,fo*.8);g=mix(g,250,fo*.8);b=mix(b,248,fo*.8);
       // path
       const hw=ss(.02,.3,hv+(n1-.5)*.35)*sw*(1-pw)*(1-cw)*(1-rw);
@@ -140,6 +140,7 @@ async function paintGround(onProg){
 const WATERSPOTS=[];
 function isGrass(x,y,m=0){return landV(x,y)>.14&&rockV(x,y)<-.6&&pathV(x,y)<-.25-m&&pondV(x,y)<-.3&&chanV(x,y)<-.4}
 function decals(c){
+  if(Z.pal.room)return;   /* indoors: no grass tufts, flowers or water sparkles */
   const r=mulberry(77);
   // grass tufts
   for(let n=0;n<2600;n++){const x=r()*W,y=r()*H;if(!isGrass(x,y))continue;

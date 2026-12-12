@@ -211,6 +211,7 @@ function finishStep(){
 /* extra tap area around an object: tapping these tiles counts as tapping the object's own tile */
 function hitArea(i,j,cells){cells.forEach(([a,b])=>{const x=i+a,y=j+b;if(x>=0&&x<W&&y>=0&&y<H&&!blocked[y][x]&&!redir.has(key(x,y)))redir.set(key(x,y),[i,j])})}
 function doTapTile(i,j){
+  if(VS.place){townPlaceTap(i,j);return}
   if(G.modal||overlayOpen()||G.mode==='rising'||G.mode==='landing'||!VS.ready)return;
   if(!blocked[j]||!blocked[j][i]){const r=redir.get(key(i,j));if(r){i=r[0];j=r[1]}}
   P.queue=[];P.pending=null;const [ti,tj]=ptile();
@@ -230,6 +231,8 @@ function goToSchool(){const [ti,tj]=ptile();const p=bfs(ti,tj,18,11);if(p)P.queu
 /* ---------- flying ---------- */
 function toggleFly(){
   if(G.modal||overlayOpen())return;
+  if(Z.room){vtoast('No flying indoors!',2000);return}
+  if(VS.place)return;
   if(!hatched()){vtoast("Your egg needs to hatch first. Training helps it along.",2800);return}
   if(!done()){vtoast("Your dragon is resting. Flying opens after today's practice.",2800);return}
   if(G.mode==='ground'){G.mode='rising';G.joined=false;P.queue=[];hud()}
@@ -247,8 +250,8 @@ function nearestWalkable(x,y){if(okGround(Math.floor(x),Math.floor(y)))return [M
 async function travelTo(id){
   const z=isleById(id);if(!z||z===Z||VS.traveling)return;
   const st=z===HOME?{ok:true}:isleStatus(z);if(!st.ok){vsay(`${z.name} is not open yet. You need ${st.need}.`,z.id==='yard'&&Trial.pending()?[{label:'Trial Hall',fn:()=>Trial.start()},{label:'Not now'}]:undefined);return}
-  closeSheetSafe();VS.traveling=true;VS.ready=false;
-  const ld=$('#vload');if(ld){ld.style.display='grid';ld.querySelector('b').textContent=z===HOME?'Flying home…':`Flying to ${z.name}…`;const bi=$('#vbari');if(bi)bi.style.width='0'}
+  closeSheetSafe();if(VS.place)townPlaceCancel(true);VS.focus=null;VS.traveling=true;VS.ready=false;
+  const ld=$('#vload');if(ld){ld.style.display='grid';ld.querySelector('b').textContent=z===HOME?'Flying home…':(z.msg||`Flying to ${z.name}…`);const bi=$('#vbari');if(bi)bi.style.width='0'}
   if(Z.home)VS.homePos={x:P.x,y:P.y,dir:P.dir};
   await new Promise(r=>setTimeout(r,80));
   try{
@@ -257,15 +260,15 @@ async function travelTo(id){
     let sx,sy,dir='u';
     if(z.home){loadNpcs();const hp=VS.homePos||{x:18.5,y:12.5,dir:'d'};[sx,sy]=nearestWalkable(hp.x,hp.y);dir=hp.dir}
     else{NPCS.length=0;[sx,sy]=nearestWalkable(z.spawn[0]+.5,z.spawn[1]+.5)}
-    P.x=sx;P.y=sy;P.dir=dir;P.moving=false;P.queue=[];P.pending=null;held.length=0;G.modal=false;G.mode='ground';G.alt=0;G.joined=false;
+    P.x=sx;P.y=sy;P.dir=dir;P.moving=false;P.queue=[];P.pending=null;held.length=0;G.modal=false;G.doorAsked=false;G.mode='ground';G.alt=0;G.joined=false;
     Dg.x=P.x-1;Dg.y=P.y;Dg.trail=[];Dg.dir=P.dir;if(!okGround(Math.floor(Dg.x),Math.floor(Dg.y))){Dg.x=P.x;Dg.y=P.y+1}
     G.bridge=done()?1:0;cam.init=false;VS.pos={x:P.x,y:P.y,dir:P.dir};
     for(let k=0;k<12;k++)parts.push({t:'dust',x:P.x*T+(Math.random()-.5)*28,y:P.y*T,vx:(Math.random()-.5)*60,vy:-8-Math.random()*16,age:0,life:.8});
-    Audio_.fx('fanfare');
+    Audio_.fx(z.room?'pop':'fanfare');
   }catch(e){console.error(e)}
   VS.ready=true;VS.traveling=false;if(ld)ld.style.display='none';hud();
   if(z.home)ydIntro();
-  if(!z.home){const zs=zoneState(z.id);if(!zs.visited){zs.visited=true;saveState();setTimeout(()=>vsay(z.welcome||`Welcome to ${z.name}! ${z.blurb} Look for the Number Stones, ember shards and a hidden chest.`),500)}}
+  if(!z.home&&!z.room){const zs=zoneState(z.id);if(!zs.visited){zs.visited=true;saveState();setTimeout(()=>vsay(z.welcome||`Welcome to ${z.name}! ${z.blurb} Look for the Number Stones, ember shards and a hidden chest.`),500)}}
 }
 function openMap(){
   if(!done()||!hatched()){vtoast("Your dragon is resting. The map opens after today's practice.",2800);return}
@@ -363,6 +366,7 @@ function rescueMillie(){
 }
 
 /* ---------- ember shards (new every day, +1 each, +3 for all six) ---------- */function scatterIsle(){
+  if(Z.notrees)return;
   const r=mulberry(777+Z.W);
   for(let y=1;y<H-1;y+=.9)for(let x=1;x<W-1;x+=.9){
     const px=x+(r()-.5)*.8,py=y+(r()-.5)*.8,i=Math.floor(px),j=Math.floor(py);
@@ -378,6 +382,7 @@ function rescueMillie(){
 
 const SHARDS=6;
 function todaysShards(){
+  if(Z.noshards)return [];
   const cand=[];
   for(let j=2;j<H-2;j++)for(let i=2;i<W-2;i++){
     if(!walk[j][i]||!isGrass(i+.5,j+.5,.1))continue;
@@ -509,6 +514,7 @@ function preload(){
   return VS.painting;
 }
 async function show(){
+  VS.place=null;VS.focus=null;
   screen='village';rollDay();closeSheetSafe();if(!S.day.trained)HOME_SHOWN=Date.now();
   $('#app').innerHTML=markup();hud();
   cancelAnimationFrame(VS.raf);
@@ -541,7 +547,7 @@ async function show(){
 }
 function closeSheetSafe(){try{closeSheet()}catch(e){}}
 /* refresh the objects after a purchase, keeping Ruan where he is */
-function reset(){VS.homePos=null;if(!Z.home&&BASES.home)activate(HOME);VS.pos=null;VS.prevDone=null;G.bridge=0;G.mode='ground';G.alt=0;G.joined=false;NPCS.length=0;VS.shards=null}
+function reset(){VS.place=null;VS.focus=null;VS.homePos=null;if(!Z.home&&BASES.home)activate(HOME);VS.pos=null;VS.prevDone=null;G.bridge=0;G.mode='ground';G.alt=0;G.joined=false;NPCS.length=0;VS.shards=null}
 function refresh(){if(!VS.ready||screen!=='village')return;buildObjects();hud()}
 
 /* ---------- input ---------- */
@@ -633,7 +639,8 @@ function update(dt){
   if(G.mode==='landing'){G.alt=Math.max(0,G.alt-dt/.8);
     if(G.alt<=0){G.mode='ground';G.joined=false;Dg.x=P.x;Dg.y=P.y;Dg.trail=[];hud();for(let k=0;k<12;k++)parts.push({t:'dust',x:P.x*T+(Math.random()-.5)*28,y:P.y*T,vx:(Math.random()-.5)*60,vy:-8-Math.random()*16,age:0,life:.8})}}
   const busy=G.mode==='rising'||G.mode==='landing';
-  if(!G.modal&&!overlayOpen()&&!busy){
+  if(VS.place)townPlaceTick(dt);
+  else if(!G.modal&&!overlayOpen()&&!busy){
     let guard=0,sdt=dt;
     while(guard++<3){
       if(P.moving){P.t+=sdt/stepDur();sdt=0;if(P.t>=1){P.t-=1;finishStep();if(G.modal)break}else break}
@@ -663,7 +670,8 @@ function update(dt){
   // camera
   const cv=$('#vcv'),cw=cv.clientWidth,ch=cv.clientHeight;
   const viewTiles=cw<700?11:cw<1100?15:19;cam.z=cw/(viewTiles*T);
-  const vw=cw/cam.z,vh=ch/cam.z;let tx=P.x*T-vw/2,ty=(P.y*T-G.alt*18)-vh/2;const mw=W*T,mh=H*T;
+  const vw=cw/cam.z,vh=ch/cam.z;if(VS.focus&&!VS.place&&(held.length||P.queue.length||P.moving))VS.focus=null;
+  const fx=VS.focus?VS.focus.x:P.x,fy=VS.focus?VS.focus.y:P.y;let tx=fx*T-vw/2,ty=(fy*T-G.alt*18)-vh/2;const mw=W*T,mh=H*T;
   tx=mw<=vw?(mw-vw)/2:Math.max(0,Math.min(mw-vw,tx));ty=mh<=vh?(mh-vh)/2:Math.max(0,Math.min(mh-vh,ty));
   if(!cam.init){cam.x=tx;cam.y=ty;cam.init=true}const k=1-Math.exp(-dt*7);cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
   // particles
@@ -723,6 +731,7 @@ function frame(now){
   for(let n=0;n<WATERSPOTS.length;n++){const s=WATERSPOTS[n];if(s[0]<vx0||s[0]>vx1||s[1]<vy0||s[1]>vy1)continue;const a=Math.max(0,Math.sin(G.t*1.6+s[2]*3))*.55;if(a<.05)continue;c.globalAlpha=a;c.fillRect(s[0]-3,s[1],6+Math.sin(s[2])*2,1.2);c.fillRect(s[0]+2,s[1]+3,4,1)}
   c.globalAlpha=1;
   for(const o of OBJ)if(o.under&&o.x>vx0-100&&o.x<vx1+100&&o.y>vy0-100&&o.y<vy1+100)c.drawImage(o.spr,o.x-o.ax,o.y-o.ay,o.w,o.h);
+  townUnder(c);
   if(Z.home){drawBridge(c);
   if(own('campfire'))drawFlame(c,22.5*T,17.5*T)}
   const list=[];
@@ -761,6 +770,7 @@ function frame(now){
         drawDragon(c,{look:n.dragon,stage:dragonStage(n.dragon),dir:n.ddir,ph:n.dph,moving:n.dmov,t:G.t,flying:false,flap:0});c.restore()}})}
   }
   if(typeof sceneAdd==='function')sceneAdd(list,c);
+  townAdd(list,c);
   list.sort((a,b)=>a.y-b.y);
   for(const it of list){
     c.save();
@@ -773,6 +783,7 @@ function frame(now){
     if(!o.spr||!o.spr.width||!o.spr.height)return;
     if(o.bob){c.save();c.translate(0,-Math.abs(Math.sin(G.t*3.2))*9);c.drawImage(o.spr,o.x-o.ax,o.y-o.ay,o.w,o.h);c.restore();return}
     if(o.ship){c.save();c.translate(0,Math.sin(G.t*1.2)*1.6);c.drawImage(o.spr,o.x-o.ax,o.y-o.ay,o.w,o.h);c.restore();return}
+    if(o.sqT!=null){const a=G.t-o.sqT;if(a>=0&&a<.7){const e=Math.exp(-a*6.5)*Math.cos(a*20);c.save();c.translate(o.x,o.y);c.scale(1+.09*e,1-.16*e);c.drawImage(o.spr,-o.ax,-o.ay,o.w,o.h);c.restore();return}}
     c.drawImage(o.spr,o.x-o.ax,o.y-o.ay,o.w,o.h);
   }
   for(const p of parts){const a=1-p.age/p.life;
@@ -806,4 +817,4 @@ return {scn:()=>SCN,openStory,warp:(x,y)=>{const [wx,wy]=nearestWalkable(x,y);P.
   state:{G,P,Dg,VS,OBJ,TREES,notes,acts,blocked,walk,cam,held},
   setHour:h=>{VS.hour=h},setPos:(x,y)=>{P.x=x+.5;P.y=y+.5;Dg.x=P.x-1;Dg.y=P.y;Dg.trail=[]},
   okGround,bfs,ptile,tapTile:doTapTile,say:vsay,shards:()=>VS.shards,collectAt,runAct,
-  stableSpots:STABLE_SPOTS,PLOTS};
+  stableSpots:STABLE_SPOTS,PLOTS,yard:YardApi};

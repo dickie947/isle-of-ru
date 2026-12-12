@@ -454,7 +454,8 @@ const Trial=(function(){
       <p class="note">Today: ${td.rest?'rest day':esc(td.name)}${td.fallback?' (stand-in until '+esc(TH_NAMES[td.want])+' is built)':''}. ${doneToday()?'Done.':td.rest?'':'Not done yet.'}</p>
       ${(!doneToday()&&!td.rest)?`<div class="setrow"><span>Skip today's Trial Hall (opens the Builder's Yard)</span><button class="btn btn-sm" data-th="skip">Skip today</button></div>`:''}
       <table><tr><th>Sessions finished</th><td class="num">${n.sessions}</td></tr><tr><th>Questions done</th><td class="num">${n.q}</td></tr><tr><th>Right at the first try</th><td class="num">${pc(n.ok,n.q)}</td></tr>
-      <tr><th>Parked</th><td class="num">${n.park}</td></tr><tr><th>Answered in under 2 seconds</th><td class="num">${n.fast}</td></tr><tr><th>Named the type right</th><td class="num">${pc(n.tyOk,n.tyOk+n.tyMiss)}</td></tr></table>
+      <tr><th>Parked</th><td class="num">${n.park}</td></tr><tr><th>Answered in under 2 seconds</th><td class="num">${n.fast}</td></tr><tr><th>Named the type right</th><td class="num">${pc(n.tyOk,n.tyOk+n.tyMiss)}</td></tr>
+      <tr><th>Buildings standing in Your Town</th><td class="num">${((S.yard&&S.yard.town)||[]).length}</td></tr><tr><th>Surveyor questions right (about the child's own buildings)</th><td class="num">${S.yard&&S.yard.surv?S.yard.surv.ok+' of '+S.yard.surv.q:'–'}</td></tr></table>
       <table><tr><th>Question type</th><th>Done</th><th>Right</th></tr>${fams}</table><table><tr><th>Question level</th><th>Done</th><th>Right</th></tr>${lvs}</table>`:'<p class="note">Off for this player. It is on by default for Ruan.</p>'}</div>`}
   return {enabled,todays,doneToday,gateOK,pill,lamps,commission,pending,migrate,start,card,box,state:st,gen:{MATHS,VERBAL,POOLS},opts,_t:()=>T,_render:()=>render()};
 })();

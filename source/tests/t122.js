@@ -30,6 +30,7 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
  ok(await ev(()=>EmberIsle.Village.zone().id)==='yard','arrived in the Yard');
  await page.screenshot({path:'pshots/yd2_sign.png'});
  await ev(()=>EmberIsle.Village.runAct('yard:build'));await sleep(600);
+ if(await page.$('[data-yd="size"][data-k="hall"]')){await page.click('[data-yd="size"][data-k="hall"]');await sleep(600)}
  const sheet=await ev(()=>document.querySelector('.sheet').innerText);
  ok(/Today's commission: Build a longship/.test(sheet),'editor shows today\'s commission');
  ok(await ev(()=>!!document.querySelector('[data-yd="sel"][data-id="shield"]')&&!!document.querySelector('[data-yd="sel"][data-id="rune"]')),'earned pieces are in the tray');

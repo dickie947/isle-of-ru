@@ -21,6 +21,7 @@ const {open,create,sleep}=require('./th.js');
  await page.evaluate(()=>{EmberIsle.state().yard.stock.plank=30;EmberIsle.state().yard.stock.stone=14;EmberIsle.state().yard.stock.straw=11});
  // editor
  await page.evaluate(()=>EmberIsle.Village.runAct('yard:build'));await sleep(800);
+ if(await page.$('[data-yd="size"][data-k="hall"]')){console.log('size chooser shown');await page.click('[data-yd="size"][data-k="hall"]');await sleep(600)}
  const box=await page.evaluate(()=>{const r=document.getElementById('ydcv').getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}});
  let cellXY=(i,j)=>[box.x+(i+.5)*box.w/24,box.y+(j+.5)*box.h/12];const remeasure=async()=>{const r=await page.evaluate(()=>{const e=document.getElementById('ydcv');e.scrollIntoView({block:'center'});const q=e.getBoundingClientRect();return {x:q.left,y:q.top,w:q.width,h:q.height}});Object.assign(box,r)};
  const pick=async id=>{await page.click(`[data-yd="sel"][data-id="${id}"]`);await remeasure()};

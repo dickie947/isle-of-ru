@@ -36,11 +36,12 @@ const ISLES=[
   build(){addObj(SPR.forge,11.4,12.2,95,148,{sc:.8,smoke:[130,6]});block([[9,10],[10,10],[11,10],[12,10],[9,11],[10,11],[11,11],[12,11]],"An ancient forge, cold and quiet. Dragons must have made things here long ago.");
     [[22,18.6],[14.2,6.6],[25.5,6.4]].forEach(([x,y])=>{addObj(SPR.vent,x,y,36,40,{glow:[36,26],glowCol:'255,120,40'});block([[Math.floor(x),Math.floor(y-.3)]],"A glowing vent. It is warm, so stay back.")})}},
 ];
-const isleById=id=>id==='home'?HOME:ISLES.find(z=>z.id===id);
+const ROOMS={};   /* the insides of the buildings in Your Town, made when a building is entered */
+const isleById=id=>id==='home'?HOME:(ISLES.find(z=>z.id===id)||ROOMS[id]||null);
 function isleStatus(z){
   const days=(S.days||[]).length,sec=ALL_ITEMS.filter(it=>isSecure(it.id)).length;
   const needs=[];if(days<z.days)needs.push(`${z.days-days} more practice day${z.days-days===1?'':'s'}`);if(sec<z.secure)needs.push(`${z.secure-sec} more secure fact${z.secure-sec===1?'':'s'}`);
-  if(z.id==='yard'&&typeof Trial!=='undefined'&&!Trial.gateOK())needs.push("today's Trial Hall");
+  if((z.id==='yard'||z.id==='town'||z.room)&&typeof Trial!=='undefined'&&!Trial.gateOK())needs.push("today's Trial Hall");
   return {ok:!needs.length||S.settings.exploreAny,need:needs.join(' and ')};
 }
 function zoneState(id){S.zones=S.zones||{};return S.zones[id]||(S.zones[id]={visited:false,chest:false})}
@@ -48,8 +49,8 @@ function zoneState(id){S.zones=S.zones||{};return S.zones[id]||(S.zones[id]={vis
 /* ---- the island's own objects ---- */
 function buildIsle(){
   const z=Z;
-  addObj(SPR.pad,z.spawn[0]+.5,z.spawn[1]+1.1,40,22,{under:true});
-  addObj(SPR.sign,z.spawn[0]-1.6,z.spawn[1]+.6,30,64,{});block([[Math.floor(z.spawn[0]-1.6),Math.floor(z.spawn[1]+.3)]],`${z.name}. Tap the Map button to fly somewhere else.`);
+  if(!z.bare){addObj(SPR.pad,z.spawn[0]+.5,z.spawn[1]+1.1,40,22,{under:true});
+  addObj(SPR.sign,z.spawn[0]-1.6,z.spawn[1]+.6,30,64,{});block([[Math.floor(z.spawn[0]-1.6),Math.floor(z.spawn[1]+.3)]],`${z.name}. Tap the Map button to fly somewhere else.`)}
   (z.stones||[]).forEach(([x,y,t],k)=>{addObj(SPR.stone[z.id==='beach'?1:z.id==='lava'?2:0],x,y,26,70,{glow:[26,44],glowCol:z.id==='lava'?'255,150,70':z.id==='beach'?'255,220,110':'150,200,255'});block([[Math.floor(x),Math.floor(y-.3)]],t)});
   if(z.chest){const ch=zoneState(z.id).chest;
   addObj(ch?SPR.chestOpen:SPR.chest,z.chest.x,z.chest.y,26,40,{});block([[Math.floor(z.chest.x),Math.floor(z.chest.y-.3)]],null,'chest');}

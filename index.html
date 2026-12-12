@@ -242,6 +242,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .yd-buy{padding:8px 2px;border-bottom:1px solid #d8c9a3;font-size:18px}.yd-buy small{display:block;color:var(--ink2);font-size:13px}
 .lamps{font-style:normal;display:inline-flex;gap:5px;margin-right:8px;vertical-align:middle}.lamp{display:inline-block;width:13px;height:13px;border-radius:50%;background:#d8ceb4;box-shadow:inset 0 0 0 2px #9c8c68}.lamp.on{background:#ffd24d;box-shadow:0 0 9px 2px rgba(255,200,60,.65),inset 0 0 0 2px #c98a14}
 .yd-need{text-align:left;display:inline-block;font-size:18px;line-height:1.6}
+.yd-in{width:100%;max-width:340px;font:inherit;font-size:18px;padding:8px 12px;border:2px solid var(--line,#b9a77f);border-radius:12px;background:var(--paper,#fff);color:var(--ink)}
+.yd-q{font-size:1.35rem;line-height:1.45;margin:8px auto;max-width:560px}
+.yd-bk{width:100%;height:auto;border-radius:10px;background:#8fbf5a}
+#ydplace{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(560px,calc(100% - 24px));z-index:7;background:linear-gradient(#f8edcf,#ead9a8);border:4px solid var(--wood);border-radius:18px;box-shadow:0 4px 0 #3d2714,0 12px 30px rgba(0,0,0,.4);padding:12px 16px;color:#2b1d10;text-align:center}
+#ydpmsg{font-size:1.1rem;line-height:1.35;margin-bottom:8px}
 .faces{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:14px 0}
 .face{width:116px;padding:14px 8px;border-radius:20px;border:3px solid var(--line);background:var(--surface);display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:600}
 .face:hover{border-color:var(--tide)}
@@ -497,7 +502,7 @@ button.hero-dragon{display:block;background:none;border:0}
 <script>
 (function(){
 'use strict';
-const BUILD={v:'2.8.0',d:'11 Dec 2026, 19:21 UTC'};
+const BUILD={v:'2.9.0',d:'12 Dec 2026, 13:23 UTC'};
 /* ================= art: colours, icons, dragon, egg, island ================= */
 function hex2rgb(h){h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.substr(i,2),16));}
 function rgb2hex(r,g,b){return '#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');}
@@ -2240,7 +2245,8 @@ const Trial=(function(){
       <p class="note">Today: ${td.rest?'rest day':esc(td.name)}${td.fallback?' (stand-in until '+esc(TH_NAMES[td.want])+' is built)':''}. ${doneToday()?'Done.':td.rest?'':'Not done yet.'}</p>
       ${(!doneToday()&&!td.rest)?`<div class="setrow"><span>Skip today's Trial Hall (opens the Builder's Yard)</span><button class="btn btn-sm" data-th="skip">Skip today</button></div>`:''}
       <table><tr><th>Sessions finished</th><td class="num">${n.sessions}</td></tr><tr><th>Questions done</th><td class="num">${n.q}</td></tr><tr><th>Right at the first try</th><td class="num">${pc(n.ok,n.q)}</td></tr>
-      <tr><th>Parked</th><td class="num">${n.park}</td></tr><tr><th>Answered in under 2 seconds</th><td class="num">${n.fast}</td></tr><tr><th>Named the type right</th><td class="num">${pc(n.tyOk,n.tyOk+n.tyMiss)}</td></tr></table>
+      <tr><th>Parked</th><td class="num">${n.park}</td></tr><tr><th>Answered in under 2 seconds</th><td class="num">${n.fast}</td></tr><tr><th>Named the type right</th><td class="num">${pc(n.tyOk,n.tyOk+n.tyMiss)}</td></tr>
+      <tr><th>Buildings standing in Your Town</th><td class="num">${((S.yard&&S.yard.town)||[]).length}</td></tr><tr><th>Surveyor questions right (about the child's own buildings)</th><td class="num">${S.yard&&S.yard.surv?S.yard.surv.ok+' of '+S.yard.surv.q:'–'}</td></tr></table>
       <table><tr><th>Question type</th><th>Done</th><th>Right</th></tr>${fams}</table><table><tr><th>Question level</th><th>Done</th><th>Right</th></tr>${lvs}</table>`:'<p class="note">Off for this player. It is on by default for Ruan.</p>'}</div>`}
   return {enabled,todays,doneToday,gateOK,pill,lamps,commission,pending,migrate,start,card,box,state:st,gen:{MATHS,VERBAL,POOLS},opts,_t:()=>T,_render:()=>render()};
 })();
@@ -3149,7 +3155,7 @@ async function paintGround(onProg){
       const cr=mix(92,44,cdp)+wav*.4,cg=mix(196,140,cdp)+wav,cb=mix(196,160,cdp)+wav*.8;
       r=mix(r,cr,cw);g=mix(g,cg,cw);b=mix(b,cb,cw);
       // foam at the coast
-      const fo=Math.exp(-(((lv+.004)/.011)**2))*(.55+.45*vn(x*3,y*3));
+      const fo=P.room?0:Math.exp(-(((lv+.004)/.011)**2))*(.55+.45*vn(x*3,y*3));
       r=mix(r,246,fo*.8);g=mix(g,250,fo*.8);b=mix(b,248,fo*.8);
       // path
       const hw=ss(.02,.3,hv+(n1-.5)*.35)*sw*(1-pw)*(1-cw)*(1-rw);
@@ -3171,6 +3177,7 @@ async function paintGround(onProg){
 const WATERSPOTS=[];
 function isGrass(x,y,m=0){return landV(x,y)>.14&&rockV(x,y)<-.6&&pathV(x,y)<-.25-m&&pondV(x,y)<-.3&&chanV(x,y)<-.4}
 function decals(c){
+  if(Z.pal.room)return;   /* indoors: no grass tufts, flowers or water sparkles */
   const r=mulberry(77);
   // grass tufts
   for(let n=0;n<2600;n++){const x=r()*W,y=r()*H;if(!isGrass(x,y))continue;
@@ -3573,11 +3580,12 @@ const ISLES=[
   build(){addObj(SPR.forge,11.4,12.2,95,148,{sc:.8,smoke:[130,6]});block([[9,10],[10,10],[11,10],[12,10],[9,11],[10,11],[11,11],[12,11]],"An ancient forge, cold and quiet. Dragons must have made things here long ago.");
     [[22,18.6],[14.2,6.6],[25.5,6.4]].forEach(([x,y])=>{addObj(SPR.vent,x,y,36,40,{glow:[36,26],glowCol:'255,120,40'});block([[Math.floor(x),Math.floor(y-.3)]],"A glowing vent. It is warm, so stay back.")})}},
 ];
-const isleById=id=>id==='home'?HOME:ISLES.find(z=>z.id===id);
+const ROOMS={};   /* the insides of the buildings in Your Town, made when a building is entered */
+const isleById=id=>id==='home'?HOME:(ISLES.find(z=>z.id===id)||ROOMS[id]||null);
 function isleStatus(z){
   const days=(S.days||[]).length,sec=ALL_ITEMS.filter(it=>isSecure(it.id)).length;
   const needs=[];if(days<z.days)needs.push(`${z.days-days} more practice day${z.days-days===1?'':'s'}`);if(sec<z.secure)needs.push(`${z.secure-sec} more secure fact${z.secure-sec===1?'':'s'}`);
-  if(z.id==='yard'&&typeof Trial!=='undefined'&&!Trial.gateOK())needs.push("today's Trial Hall");
+  if((z.id==='yard'||z.id==='town'||z.room)&&typeof Trial!=='undefined'&&!Trial.gateOK())needs.push("today's Trial Hall");
   return {ok:!needs.length||S.settings.exploreAny,need:needs.join(' and ')};
 }
 function zoneState(id){S.zones=S.zones||{};return S.zones[id]||(S.zones[id]={visited:false,chest:false})}
@@ -3585,8 +3593,8 @@ function zoneState(id){S.zones=S.zones||{};return S.zones[id]||(S.zones[id]={vis
 /* ---- the island's own objects ---- */
 function buildIsle(){
   const z=Z;
-  addObj(SPR.pad,z.spawn[0]+.5,z.spawn[1]+1.1,40,22,{under:true});
-  addObj(SPR.sign,z.spawn[0]-1.6,z.spawn[1]+.6,30,64,{});block([[Math.floor(z.spawn[0]-1.6),Math.floor(z.spawn[1]+.3)]],`${z.name}. Tap the Map button to fly somewhere else.`);
+  if(!z.bare){addObj(SPR.pad,z.spawn[0]+.5,z.spawn[1]+1.1,40,22,{under:true});
+  addObj(SPR.sign,z.spawn[0]-1.6,z.spawn[1]+.6,30,64,{});block([[Math.floor(z.spawn[0]-1.6),Math.floor(z.spawn[1]+.3)]],`${z.name}. Tap the Map button to fly somewhere else.`)}
   (z.stones||[]).forEach(([x,y,t],k)=>{addObj(SPR.stone[z.id==='beach'?1:z.id==='lava'?2:0],x,y,26,70,{glow:[26,44],glowCol:z.id==='lava'?'255,150,70':z.id==='beach'?'255,220,110':'150,200,255'});block([[Math.floor(x),Math.floor(y-.3)]],t)});
   if(z.chest){const ch=zoneState(z.id).chest;
   addObj(ch?SPR.chestOpen:SPR.chest,z.chest.x,z.chest.y,26,40,{});block([[Math.floor(z.chest.x),Math.floor(z.chest.y-.3)]],null,'chest');}
@@ -5102,7 +5110,14 @@ function sceneMarkers(){
    Materials are bought from the crate with embers, so practice pays for building. Pieces cost small numbers; taking a piece down gives
    everything back. Each child has their own yard. A "shown" copy goes into the family record so the other child can look
    at it in the Gallery, leave a kind sticker, or "Build this too". Nobody can change anyone else's build. */
-const YD={cols:24,rows:12,ox:12,oy:7};   /* plot grew from 16x8 to 24x12 in v2.8.0; saved builds are stored relative to the top-left corner so they stay valid */
+const YD={cols:24,rows:12,ox:12,oy:7};   /* the great hall: the plot grew from 16x8 to 24x12 in v2.8.0; saved builds are stored relative to the top-left corner so they stay valid */
+/* Builder's Update (v2.9.0): three plot sizes. A build is made in the plot, then raised and placed in Your Town (town.js). */
+const YD_SIZES={hut:{c:8,r:6,n:'Hut',t:'Quick to finish. A good first build.'},house:{c:12,r:8,n:'House',t:'Room for a few rooms.'},hall:{c:24,r:12,n:'Great hall',t:'The big plot. It takes longer.'}};
+const ydDim=k=>YD_SIZES[k]||YD_SIZES.hall;
+const ydOx=d=>24-d.c/2,ydOy=d=>19-d.r;   /* where a plot sits on the Yard island: the great hall is at 12,7 as before */
+const YD_MAXB=12;
+const YD_RANKS=[[0,'Apprentice'],[1,'Builder'],[2,'Mason'],[4,'Master builder'],[7,'Town planner'],[10,"Jarl's builder"]];
+const ydRank=n=>{let r=YD_RANKS[0][1];YD_RANKS.forEach(([k,nm])=>{if(n>=k)r=nm});return r};
 const YD_MATS=[['plank','planks','🪵'],['stone','stone','🪨'],['straw','straw','🌾'],['rope','rope','🪢'],['cloth','cloth','🧵']];
 const YD_START={plank:24,stone:10,straw:8,rope:4,cloth:4};
 const YD_BUY={plank:[4,2],stone:[2,2],straw:[3,2],rope:[2,2],cloth:[2,2]};   /* material: [units per bundle, embers per bundle] */
@@ -5222,14 +5237,16 @@ function ydMask(p,i,j,id){const g=(x,y)=>ydJoin(id,p[x+','+y]);return (g(i-1,j)?
 function ydSpr(id,m){ydSprites();if(!m)return SPR.yp[id];const k=id+':'+m;return SPR.ypv[k]||(SPR.ypv[k]=mk(40,YP_BY[id].h,c=>YDR[id](c,YP_BY[id].h,!!(m&1),!!(m&2),!!(m&4),!!(m&8))))}
 
 /* ---------- state ---------- */
-function yd(){const y=S.yard=S.yard||{};y.stock=y.stock||Object.assign({},YD_START);y.p=y.p||{};y.crate=y.crate||'';y.name=y.name||'';return y}
+function yd(){const y=S.yard=S.yard||{};y.stock=y.stock||Object.assign({},YD_START);y.p=y.p||{};y.crate=y.crate||'';y.name=y.name||'';y.town=y.town||[];
+  if(y.size===undefined)y.size=Object.keys(y.p).length?'hall':'';   /* a build made before v2.9.0 is a great hall */
+  return y}
 const ydCost=id=>(YP_BY[id]||{cost:{}}).cost;
 const ydCan=(stock,add,rem)=>{for(const [m] of YD_MATS){const net=(stock[m]||0)-((add&&add[m])||0)+((rem&&rem[m])||0);if(net<0)return false}return true};
 const ydCounters=(n,e)=>n<=0?'0':(n<=10?e.repeat(n):n+' '+e);
 
 /* ---------- the island ---------- */
-const BUILDER=Object.assign({id:'yard',name:"Builder's Yard",days:0,secure:0,blurb:'A flat island with a big building plot, a crate of materials and a gallery of what the family has built.',
- welcome:"Welcome to the Builder's Yard! Tap the crate to trade embers for materials, then tap the Build sign to design a house, a boat or a fort. The gallery board shows what your brother or sister has built. Nothing you build here can get in the way of anything.",
+const BUILDER=Object.assign({id:'yard',name:"Builder's Yard",days:0,secure:0,blurb:'A flat island with a building plot, a crate of materials and a gallery of what the family has built. Finished buildings go to Your Town.',
+ welcome:"Welcome to the Builder's Yard! Tap the crate to trade embers for materials, then tap the Build sign to design a house, a boat or a fort. When it is finished, raise it and place it in Your Town. The gallery board shows what your brother or sister has built. Nothing you build here can get in the way of anything.",
  },mkIsle({id:'yard',W:48,H:34,cx:24,cy:17,rx:22,ry:15,seed:31,wob:.12,pal:PAL_HOME,
   rocks:[[5,9,2.2],[43,28,2.2]],ponds:[[38.5,28,2.4,1.5]],
   segs:[[24,30,24,22.6,1],[24,22.6,15,22.8,.8],[24,22.6,33,22.8,.8]],plaza:[24,22.8,2.8,1.8]}),
@@ -5238,27 +5255,40 @@ const BUILDER=Object.assign({id:'yard',name:"Builder's Yard",days:0,secure:0,blu
 ISLES.splice(1,0,BUILDER);
 
 const YD_SPOTS={crate:[16.8,22.8],sign:[24,21.4],board:[31.2,22.8]};
+/* put a set of pieces into the world: ox,oy is where the plot's top-left cell lands */
+function ydWorldPieces(p,ox,oy){
+  Object.keys(p).forEach(k=>{const [px,py]=k.split(',').map(Number),id=p[k],def=YP_BY[id];if(!def)return;const wx=ox+px,wy=oy+py;
+    const spr=ydSpr(id,ydMask(p,px,py,id));
+    if(id==='floor')addObj(spr,wx,wy,0,0,{});
+    else addObj(spr,wx+.5,wy+1,20,def.h-1,{});
+    if(def.solid)block([[wx,wy]],null,null)})}
 function yardBuild(){
-  ydSprites();const y=yd();
-  [[YD.ox-1,YD.oy-1],[YD.ox+YD.cols,YD.oy-1],[YD.ox-1,YD.oy+YD.rows],[YD.ox+YD.cols,YD.oy+YD.rows]].forEach(([i,j])=>{addObj(SPR.ydPost,i+.5,j+.95,12,46,{});block([[i,j]],null,null)});
+  ydSprites();const y=yd(),d=ydDim(y.size||'hall'),ox=ydOx(d),oy=ydOy(d);
+  [[ox-1,oy-1],[ox+d.c,oy-1],[ox-1,oy+d.r],[ox+d.c,oy+d.r]].forEach(([i,j])=>{addObj(SPR.ydPost,i+.5,j+.95,12,46,{});block([[i,j]],null,null)});
   const prop=(spr,x,yy,ax,ay,act,note)=>{addObj(spr,x,yy,ax,ay,{});const i=Math.floor(x),j=Math.floor(yy-.3);block([[i,j]],note||null,act);hitArea(i,j,[[0,-1],[0,1],[-1,0],[1,0],[-1,1],[1,1],[-1,-1],[1,-1]])};
   prop(SPR.ydCrate,YD_SPOTS.crate[0],YD_SPOTS.crate[1],25,50,'yard:crate');
   const lit=typeof Trial!=='undefined'&&Trial.enabled()&&Trial.gateOK();
   if(lit)prop(SPR.ydSignLit,YD_SPOTS.sign[0],YD_SPOTS.sign[1],45,108,'yard:build');else prop(SPR.ydSign,YD_SPOTS.sign[0],YD_SPOTS.sign[1],25,72,'yard:build');
   prop(SPR.ydBoard,YD_SPOTS.board[0],YD_SPOTS.board[1],30,80,'yard:gallery');
-  Object.keys(y.p).forEach(k=>{const [px,py]=k.split(',').map(Number),id=y.p[k],def=YP_BY[id];if(!def)return;const wx=YD.ox+px,wy=YD.oy+py;
-    const spr=ydSpr(id,ydMask(y.p,px,py,id));
-    if(id==='floor')addObj(spr,wx,wy,0,0,{});
-    else addObj(spr,wx+.5,wy+1,20,def.h-1,{});
-    if(def.solid)block([[wx,wy]],null,null)})}
+  ydWorldPieces(y.p,ox,oy)}
 
-/* ---------- acts: crate, build sign, gallery board ---------- */
+/* ---------- acts: crate, build sign, gallery board, and (town.js) the town ---------- */
 function yardAct(a){
+  if(a==='exit')return ydExitAsk();
   if(typeof Trial!=='undefined'&&!Trial.gateOK()){vsay("The Builder's Yard opens after today's Trial Hall. One short session at the school house, then you can build.",[{label:'Trial Hall',fn:()=>Trial.start()},{label:'Not now'}]);return}
   if(a==='crate')return ydCrateTap();
-  if(a==='build')return ydOpen();
+  if(a==='build')return ydBuildTap();
   if(a==='gallery')return ydGallery();
+  if(a==='book')return townBook();
+  if(a==='edit')return ydEditAsk();
+  if(a.startsWith('enter:'))return ydEnter(+a.slice(6));
 }
+function ydBuildTap(){const y=yd();if(y.size||Object.keys(y.p).length)return ydOpen('plot');ydSizeChoice()}
+function ydSizeChoice(){
+  const y=yd(),n=y.town.length;
+  openSheet(`<div class="row spread"><h2>What will you build?</h2><button class="btn btn-ghost btn-sm" data-yd="gclose">${ic('close',18)} Close</button></div>
+    <p class="sub">You are a <b>${ydRank(n)}</b>. ${n?`Your town has ${n} building${n===1?'':'s'}.`:'Your first building will start your town.'} Pick a size. You can build any of them.</p>
+    <div class="shop">${Object.entries(YD_SIZES).map(([k,d])=>`<div class="card"><b>${d.n}</b><small>${d.c} by ${d.r} squares. ${d.t}</small><button class="btn btn-ember" data-yd="size" data-k="${k}">Build a ${d.n.toLowerCase()}</button></div>`).join('')}</div>`,{wide:true})}
 function ydCrateTap(){ydShop('')}
 function ydShop(msg){
   const rows=YD_MATS.map(([m,nm,em])=>{const [n,c]=YD_BUY[m],have=yd().stock[m]||0,full=have+n>YD_CAP,poor=S.embers<c;
@@ -5274,39 +5304,62 @@ function ydBuy(m){
   ydShop(`Bought ${n} ${row[1]} ${row[2]} for ${c} embers.`)}
 function ydIntro(){
   const y=yd();if(y.intro||ydIntro.t)return;ydIntro.t=1;
-  setTimeout(()=>{ydIntro.t=0;const d=document.getElementById('vdlg');if(d&&!d.hidden)return;y.intro=true;saveState();vsay("New on the Map: the Builder's Yard! Fly there to buy materials with your embers and design your own houses, boats and forts. You and your brother or sister can show each other what you build.")},6500)}
+  setTimeout(()=>{ydIntro.t=0;const d=document.getElementById('vdlg');if(d&&!d.hidden)return;y.intro=true;saveState();vsay("New on the Map: the Builder's Yard! Fly there to buy materials with your embers and design your own houses, boats and forts. When one is finished, raise it and place it in Your Town. You and your brother or sister can show each other what you build.")},6500)}
 
-/* ---------- the editor ---------- */
-let YE=null;   /* {sel, undo:[], stroke:null, name, msg, down} */
-function ydDraw(ctx,p,tile,grid){
-  ydSprites();const W=YD.cols*tile,Hh=YD.rows*tile;ctx.clearRect(0,0,W,Hh);
-  if(grid){ctx.fillStyle='#8fbf5a';ctx.fillRect(0,0,W,Hh);ctx.fillStyle='rgba(255,255,255,.07)';for(let j=0;j<YD.rows;j++)for(let i=0;i<YD.cols;i++)if((i+j)%2)ctx.fillRect(i*tile,j*tile,tile,tile);
-    ctx.strokeStyle='rgba(60,90,30,.35)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<=YD.cols;i++){ctx.moveTo(i*tile+.5,0);ctx.lineTo(i*tile+.5,Hh)}for(let j=0;j<=YD.rows;j++){ctx.moveTo(0,j*tile+.5);ctx.lineTo(W,j*tile+.5)}ctx.stroke()}
-  const keys=Object.keys(p).map(k=>k.split(',').map(Number).concat(p[k])).filter(a=>YP_BY[a[2]]).sort((a,b)=>(a[2]==='floor'?-1:0)-(b[2]==='floor'?-1:0)||a[1]-b[1]||a[0]-b[0]);
+/* ---------- the editor (the plot, or a building already standing in Your Town) ---------- */
+let YE=null;   /* {sel, undo:[], stroke:null, name, msg, down, tgt:'plot'|index in town, pop} */
+const ydRec=()=>YE&&YE.tgt!=='plot'?yd().town[YE.tgt]:null;
+const ydP=()=>{const r=ydRec();return r?r.p:yd().p};
+const ydSetP=o=>{const r=ydRec();if(r)r.p=o;else yd().p=o};
+const ydCD=()=>{const r=ydRec();if(r)return {c:r.c,r:r.r};const d=ydDim(yd().size||'hall');return {c:d.c,r:d.r}};
+const ydTL=c=>c>=20?48:c>=10?60:72;   /* canvas pixels per square: bigger squares for smaller plots */
+/* the pieces, back to front. dx,dy: top-left pixel of cell (i0,j0). pop: {i,j,k} settles a piece just placed */
+function ydPieces(ctx,p,tile,dx,dy,i0,j0,pop){
   const f=tile/40;
-  keys.forEach(([i,j,id])=>{const spr=ydSpr(id,ydMask(p,i,j,id)),h=YP_BY[id].h;if(id==='floor')ctx.drawImage(spr,i*tile,j*tile,tile,tile);else ctx.drawImage(spr,i*tile,(j+1)*tile-h*f,40*f,h*f)})}
+  Object.keys(p).map(k=>k.split(',').map(Number).concat(p[k])).filter(a=>YP_BY[a[2]]).sort((a,b)=>(a[2]==='floor'?-1:0)-(b[2]==='floor'?-1:0)||a[1]-b[1]||a[0]-b[0])
+   .forEach(([i,j,id])=>{const spr=ydSpr(id,ydMask(p,i,j,id)),h=YP_BY[id].h,x=dx+(i-i0)*tile,y=dy+(j-j0+1)*tile;
+    const pp=pop&&pop.i===i&&pop.j===j;
+    if(pp){ctx.save();ctx.translate(x+tile/2,y);ctx.scale(1+.18*pop.k,1-.14*pop.k);ctx.translate(-tile/2,0)}
+    if(id==='floor')ctx.drawImage(spr,pp?0:x,pp?-tile:y-tile,tile,tile);
+    else ctx.drawImage(spr,pp?0:x,pp?-h*f:y-h*f,40*f,h*f);
+    if(pp)ctx.restore()})}
+function ydDraw(ctx,p,tile,grid,cols,rows,pop){
+  ydSprites();cols=cols||YD.cols;rows=rows||YD.rows;const W_=cols*tile,Hh=rows*tile;ctx.clearRect(0,0,W_,Hh);
+  if(grid){ctx.fillStyle='#8fbf5a';ctx.fillRect(0,0,W_,Hh);ctx.fillStyle='rgba(255,255,255,.07)';for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)if((i+j)%2)ctx.fillRect(i*tile,j*tile,tile,tile);
+    ctx.strokeStyle='rgba(60,90,30,.35)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<=cols;i++){ctx.moveTo(i*tile+.5,0);ctx.lineTo(i*tile+.5,Hh)}for(let j=0;j<=rows;j++){ctx.moveTo(0,j*tile+.5);ctx.lineTo(W_,j*tile+.5)}ctx.stroke()}
+  ydPieces(ctx,p,tile,0,0,0,0,pop)}
+function ydRedraw(){const cv=document.getElementById('ydcv');if(!cv||!YE)return;const d=ydCD();ydDraw(cv.getContext('2d'),ydP(),ydTL(d.c),true,d.c,d.r,YE.pop)}
+function ydPopLoop(){
+  if(!YE||!YE.pop)return;const a=(performance.now()-YE.pop.t0)/1000;
+  if(a>=.2){YE.pop=null;ydRedraw();return}
+  YE.pop.k=1-a/.2;ydRedraw();requestAnimationFrame(ydPopLoop)}
 function ydMsg(t){if(!YE)return;YE.msg=t;const e=document.getElementById('ydmsg');if(e)e.innerHTML=t||''}
 function ydStockHtml(){const s=yd().stock;return YD_MATS.map(([m,nm,em])=>`<span class="yd-m" title="${nm}">${em} <b>${s[m]||0}</b></span>`).join('')}
-function ydRefreshBits(){const s=document.getElementById('ydstock');if(s)s.innerHTML=ydStockHtml();const cv=document.getElementById('ydcv');if(cv)ydDraw(cv.getContext('2d'),yd().p,48,true);
+function ydRefreshBits(){const s=document.getElementById('ydstock');if(s)s.innerHTML=ydStockHtml();ydRedraw();
   const u=document.getElementById('ydundo');if(u)u.disabled=!YE||!YE.undo.length;
   document.querySelectorAll('.yd-p').forEach(b=>{const id=b.dataset.id;b.classList.toggle('sel',YE&&YE.sel===id);const c=ydCost(id);if(id!=='erase')b.classList.toggle('yd-no',!ydCan(yd().stock,c))})}
-function ydOpen(){
-  const y=yd();YE={sel:'wallW',undo:[],stroke:null,name:y.name||'',msg:'',down:false};
+function ydOpen(tgt){
+  const y=yd();tgt=(tgt===undefined||tgt===null||typeof tgt==='object')?'plot':tgt;const rec=tgt==='plot'?null:y.town[tgt];if(tgt!=='plot'&&!rec)return;
+  YE={sel:'wallW',undo:[],stroke:null,name:(rec?rec.n:y.name)||'',msg:'',down:false,tgt,pop:null};
+  const dm=ydCD(),TL=ydTL(dm.c),wpct=Math.min(100,Math.round(dm.c/16*100));
   const earned=y.earned||[],tray=YP.filter(p=>!p.earn||earned.includes(p.id)).map(p=>`<button class="yd-p" data-yd="sel" data-id="${p.id}"><img src="${ydIconURL(p.id)}" alt=""><span class="yd-n">${p.name}</span><span class="yd-c">${YD_MATS.filter(([m])=>p.cost[m]).map(([m,nm,em])=>p.cost[m]+em).join(' ')}</span></button>`).join('')
     +`<button class="yd-p" data-yd="sel" data-id="erase"><span class="yd-x">↩</span><span class="yd-n">Take down</span><span class="yd-c">gives it back</span></button>`;
-  const chips=YD_NAMES.map(n=>`<button class="btn btn-sm yd-chip${y.name===n?' sel':''}" data-yd="name" data-n="${n}">${n}</button>`).join('');
-  openSheet(`<div class="row spread"><h2>Build</h2><button class="btn btn-ghost btn-sm" data-yd="close">${ic('close',18)} Done</button></div>
-    ${(typeof Trial!=='undefined'&&Trial.enabled())?`<div class="yd-msg" style="min-height:0;margin:0 0 6px"><b>Today's commission:</b> ${esc(Trial.commission(0).t)}</div>`:''}
+  const chips=YD_NAMES.map(n=>`<button class="btn btn-sm yd-chip${YE.name===n?' sel':''}" data-yd="name" data-n="${n}">${n}</button>`).join('');
+  const sz=rec?ydDim(rec.s):ydDim(y.size||'hall'),empty=!rec&&!Object.keys(y.p).length;
+  openSheet(`<div class="row spread"><h2>${rec?'Change '+esc(rec.n):'Build a '+sz.n.toLowerCase()}</h2><button class="btn btn-ghost btn-sm" data-yd="close">${ic('close',18)} Done</button></div>
+    ${(!rec&&typeof Trial!=='undefined'&&Trial.enabled())?`<div class="yd-msg" style="min-height:0;margin:0 0 6px"><b>Today's commission:</b> ${esc(Trial.commission(0).t)}</div>`:''}
     <div id="ydstock" class="yd-stock">${ydStockHtml()}</div>
-    <canvas id="ydcv" width="${YD.cols*48}" height="${YD.rows*48}" aria-label="Your building plot"></canvas>
-    <div id="ydmsg" class="yd-msg">Pick a piece, then tap or drag on the plot. Tap <b>Take down</b> to put a piece back in your stock.</div>
+    <canvas id="ydcv" width="${dm.c*TL}" height="${dm.r*TL}" style="width:${wpct}%;margin:6px auto" aria-label="Your building plot"></canvas>
+    <div id="ydmsg" class="yd-msg">${rec?'Change your building. Pick a piece, then tap or drag on the plan.':'Pick a piece, then tap or drag on the plot. Tap <b>Take down</b> to put a piece back in your stock. <b>Tip:</b> put a <b>Door</b> in a wall so you can walk in.'}</div>
     <div class="yd-tray">${tray}</div>
-    <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn btn-sm" id="ydundo" data-yd="undo" disabled>Undo</button><button class="btn btn-sm btn-ghost" data-yd="clear">Put everything back</button></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn btn-sm" id="ydundo" data-yd="undo" disabled>Undo</button><button class="btn btn-sm btn-ghost" data-yd="clear">Put everything back</button>${empty?'<button class="btn btn-sm btn-ghost" data-yd="resize">A different size</button>':''}</div>
     <p class="note" style="margin:6px 0 2px"><b>Name your build</b></p><div class="yd-chips">${chips}</div>
-    <div class="row" style="margin-top:8px"><button class="btn btn-ember" data-yd="show">Show my build to the family</button></div>`,{wide:true});
+    <div style="margin:6px 0"><input id="ydname" class="yd-in" maxlength="18" placeholder="or type your own name" value="${esc(YE.name&&!YD_NAMES.includes(YE.name)?YE.name:'')}" aria-label="Name your build"></div>
+    <div class="row" style="margin-top:8px;gap:10px;flex-wrap:wrap">${rec?'':'<button class="btn btn-ember" data-yd="raise">Raise it in Your Town</button>'}<button class="btn" data-yd="show">Show my build to the family</button></div>`,{wide:true});
   ydRefreshBits();
-  const cv=document.getElementById('ydcv');
-  const cell=e=>{const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*YD.cols),yy=Math.floor((e.clientY-r.top)/r.height*YD.rows);return(x>=0&&x<YD.cols&&yy>=0&&yy<YD.rows)?[x,yy]:null};
+  const cv=document.getElementById('ydcv'),inp=document.getElementById('ydname');
+  if(inp)inp.addEventListener('input',()=>{if(!YE)return;YE.name=inp.value.trim();const r=ydRec();if(r)r.n=YE.name||r.n;else y.name=YE.name;document.querySelectorAll('.yd-chip').forEach(b=>b.classList.toggle('sel',b.dataset.n===YE.name));saveState()});
+  const cell=e=>{const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*dm.c),yy=Math.floor((e.clientY-r.top)/r.height*dm.r);return(x>=0&&x<dm.c&&yy>=0&&yy<dm.r)?[x,yy]:null};
   cv.style.touchAction='none';
   cv.addEventListener('pointerdown',e=>{if(!YE)return;e.preventDefault();YE.down=true;YE.stroke=[];YE.last='';try{cv.setPointerCapture(e.pointerId)}catch(_){}const c=cell(e);if(c)ydApply(c)});
   cv.addEventListener('pointermove',e=>{if(!YE||!YE.down)return;const c=cell(e);if(c)ydApply(c)});
@@ -5314,8 +5367,8 @@ function ydOpen(){
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 }
 function ydApply(c){
-  const y=yd(),k=c[0]+','+c[1];if(YE.last===k)return;YE.last=k;
-  const old=y.p[k]||null,sel=YE.sel,nw=sel==='erase'?null:sel;
+  const y=yd(),P_=ydP(),k=c[0]+','+c[1];if(YE.last===k)return;YE.last=k;
+  const old=P_[k]||null,sel=YE.sel,nw=sel==='erase'?null:sel;
   if(old===nw)return;
   const addC=nw?ydCost(nw):null,remC=old?ydCost(old):null;
   if(!ydCan(y.stock,addC,remC)){
@@ -5323,35 +5376,48 @@ function ydApply(c){
     const need=def.cost[lack[0]],have=y.stock[lack[0]]||0;
     ydMsg(`A ${def.name.toLowerCase()} needs ${need} ${lack[1]} ${lack[2]}. You have ${have}. You need ${need-have} more.<br>${ydCounters(need,lack[2])} needed, ${ydCounters(have,lack[2])} in stock<br>Buy more at the crate with embers.`);return}
   YD_MATS.forEach(([m])=>{y.stock[m]=(y.stock[m]||0)-((addC&&addC[m])||0)+((remC&&remC[m])||0)});
-  if(nw)y.p[k]=nw;else delete y.p[k];
+  if(nw)P_[k]=nw;else delete P_[k];
   YE.stroke.push({k,old,nw});
-  ydMsg('');const s=document.getElementById('ydstock');if(s)s.innerHTML=ydStockHtml();const cv=document.getElementById('ydcv');if(cv)ydDraw(cv.getContext('2d'),y.p,48,true)}
+  const now=performance.now();if(!YE.snd||now-YE.snd>55){YE.snd=now;try{Audio_.fx(nw?'tap':'pop')}catch(_){}}
+  ydMsg('');const s=document.getElementById('ydstock');if(s)s.innerHTML=ydStockHtml();
+  if(nw){YE.pop={i:c[0],j:c[1],k:1,t0:now};ydPopLoop()}else{YE.pop=null;ydRedraw()}}
 function ydUndo(){
-  if(!YE||!YE.undo.length)return;const y=yd(),st=YE.undo.pop();
+  if(!YE||!YE.undo.length)return;const y=yd(),P_=ydP(),st=YE.undo.pop();
   for(let i=st.length-1;i>=0;i--){const a=st[i],addC=a.old?ydCost(a.old):null,remC=a.nw?ydCost(a.nw):null;
     YD_MATS.forEach(([m])=>{y.stock[m]=(y.stock[m]||0)-((addC&&addC[m])||0)+((remC&&remC[m])||0)});
-    if(a.old)y.p[a.k]=a.old;else delete y.p[a.k]}
+    if(a.old)P_[a.k]=a.old;else delete P_[a.k]}
   saveState();ydMsg('Undone.');ydRefreshBits()}
 function ydClear(){
-  const y=yd(),n=Object.keys(y.p).length;if(!n){ydMsg('The plot is already empty.');return}
+  const P_=ydP(),n=Object.keys(P_).length;if(!n){ydMsg('The plot is already empty.');return}
   openSheet(`<div class="center" style="padding:10px"><h2>Put everything back?</h2><p class="sub">All ${n} pieces go back into your stock, and nothing is lost. You can build again straight away.</p>
     <div class="row" style="justify-content:center;gap:10px"><button class="btn btn-ember" data-yd="clear-yes">Put it all back</button><button class="btn btn-ghost" data-yd="clear-no">Keep building</button></div></div>`)}
 function ydClearYes(){
-  const y=yd();Object.keys(y.p).forEach(k=>{const c=ydCost(y.p[k]);YD_MATS.forEach(([m])=>{y.stock[m]=(y.stock[m]||0)+((c&&c[m])||0)})});y.p={};if(YE)YE.undo=[];saveState();ydOpen();ydMsg('Everything is back in your stock.')}
+  const y=yd(),P_=ydP(),tgt=YE?YE.tgt:'plot';Object.keys(P_).forEach(k=>{const c=ydCost(P_[k]);YD_MATS.forEach(([m])=>{y.stock[m]=(y.stock[m]||0)+((c&&c[m])||0)})});ydSetP({});saveState();ydOpen(tgt);ydMsg('Everything is back in your stock.')}
 function ydClose(){
-  YE=null;closeSheet();Village.refresh&&Village.refresh();const y=yd();
+  const tgt=YE?YE.tgt:'plot';YE=null;closeSheet();
+  if(tgt!=='plot'){ydReenter();return}
+  Village.refresh&&Village.refresh();const y=yd();
   const [wx,wy]=nearestWalkable(YD_SPOTS.sign[0],YD_SPOTS.sign[1]+1.4);P.x=wx;P.y=wy;Dg.x=wx-1;Dg.y=wy;Dg.trail=[];cam.init=false;VS.pos={x:P.x,y:P.y,dir:P.dir};saveState()}
+
+/* ---------- raise it: check the plan, then place it in Your Town (town.js) ---------- */
+function ydRaise(){
+  const y=yd(),p=y.p,keys=Object.keys(p);
+  if(keys.length<6){ydMsg('Build a bit more first. A building needs at least 6 pieces.');return}
+  if(!keys.some(k=>p[k]==='door')){ydMsg('Your building needs a <b>door</b> so you can walk in. Pick the Door piece and put it in a wall.');return}
+  if(y.town.length>=YD_MAXB){ydMsg(`Your town has ${YD_MAXB} buildings, which is as many as fit. Take one down in the Town Book to make room.`);return}
+  y.name=(YE&&YE.name)||y.name||ydDim(y.size).n;saveState();
+  YE=null;closeSheet();townBegin()}
 
 /* ---------- sharing and the Gallery ---------- */
 const YD_STICKERS=['⭐','❤️','👏','🐉'];
 const ydWho=(f,k)=>(f.names&&f.names[k])||'Someone';
 function ydShow(){
-  const y=yd(),n=Object.keys(y.p).length;
+  const y=yd(),P_=ydP(),n=Object.keys(P_).length,rec=ydRec(),dm=ydCD();
   if(!n){ydMsg('Build something first, then show it to the family.');return}
   const f=Fam.get();f.builds=f.builds||{};const old=f.builds[SAVE_KEY]||{};
   f.names[SAVE_KEY]=f.names[SAVE_KEY]||(S.hero&&S.hero.name)||'Someone';
-  f.builds[SAVE_KEY]={n:(YE&&YE.name)||y.name||'My build',p:Object.assign({},y.p),ts:today(),react:old.react||{}};
-  Fam.put(f);y.name=(YE&&YE.name)||y.name;y.shown=today();saveState();
+  f.builds[SAVE_KEY]={n:(YE&&YE.name)||(rec?rec.n:y.name)||'My build',p:Object.assign({},P_),c:dm.c,r:dm.r,ts:today(),react:old.react||{}};
+  Fam.put(f);if(!rec)y.name=(YE&&YE.name)||y.name;y.shown=today();saveState();
   ydMsg(`Shown! Your brother or sister can see "${f.builds[SAVE_KEY].n}" on the gallery board in the Builder's Yard.`)}
 function ydGallery(){
   const f=Fam.get(),b=f.builds||{},keys=Object.keys(b).filter(k=>b[k]&&b[k].p&&Object.keys(b[k].p).length);
@@ -5362,7 +5428,7 @@ function ydGallery(){
     const stick=own?'':`<div class="yd-st">${YD_STICKERS.map(s=>`<button class="btn btn-sm${react[mine]===s?' sel':''}" data-yd="react" data-k="${k}" data-s="${s}">${s}</button>`).join('')}</div>`;
     return `<div class="card yd-card"><canvas class="yd-th" data-k="${k}" width="320" height="160"></canvas><b>${esc(ydWho(f,k))}'s ${esc(e.n||'build')}</b>${own?'<small>This is yours</small>':''}${got?`<small>${got}</small>`:''}${stick}${own?'':`<button class="btn btn-sm btn-ember" data-yd="copy" data-k="${k}">Build this too</button>`}</div>`}).join('');
   openSheet(`<div class="row spread"><h2>The Gallery</h2><button class="btn btn-ghost btn-sm" data-yd="gclose">${ic('close',18)} Close</button></div><p class="sub">Look, enjoy, and leave a kind sticker. Nobody can change anyone else's build.</p><div class="shop">${cards}</div>`,{wide:true});
-  document.querySelectorAll('.yd-th').forEach(cv=>{const e=b[cv.dataset.k];if(e)ydDraw(cv.getContext('2d'),e.p,20,true)});
+  document.querySelectorAll('.yd-th').forEach(cv=>{const e=b[cv.dataset.k];if(!e)return;const c=e.c||24,r=e.r||12,tl=Math.max(8,Math.floor(Math.min(320/c,160/r)));cv.width=c*tl;cv.height=r*tl;cv.style.width=Math.max(40,Math.round(c/24*100))+'%';ydDraw(cv.getContext('2d'),e.p,tl,true,c,r)});
 }
 function ydReact(k,s){const f=Fam.get();if(!f.builds||!f.builds[k])return;const r=f.builds[k].react=f.builds[k].react||{};r[SAVE_KEY]=r[SAVE_KEY]===s?'':s;Fam.put(f);ydGallery()}
 function ydCopy(k){
@@ -5379,6 +5445,7 @@ function ydCopy(k){
 function ydCopyGo(k){
   const f=Fam.get(),e=f.builds&&f.builds[k];if(!e)return;const y=yd();
   Object.keys(y.p).forEach(q=>{const c=ydCost(y.p[q]);YD_MATS.forEach(([m])=>{y.stock[m]=(y.stock[m]||0)+((c&&c[m])||0)})});y.p={};
+  const ec=e.c||24,er=e.r||12;y.size=(ec<=8&&er<=6)?'hut':(ec<=12&&er<=8)?'house':'hall';
   let placed=0,skipped=0;
   Object.keys(e.p).sort((a,b)=>{const A=a.split(',').map(Number),B=b.split(',').map(Number);return(e.p[a]==='floor'?-1:0)-(e.p[b]==='floor'?-1:0)||A[1]-B[1]||A[0]-B[0]}).forEach(q=>{
     const id=e.p[q];if(!YP_BY[id])return;const c=ydCost(id);if(ydCan(y.stock,c,null)){YD_MATS.forEach(([m])=>{y.stock[m]-=(c[m]||0)});y.p[q]=id;placed++}else skipped++});
@@ -5390,17 +5457,291 @@ document.addEventListener('click',e=>{
   if(a==='close'){ydClose();return}
   if(a==='gclose'||a==='copy-no'){closeSheet();return}
   if(a==='buy'){ydBuy(el.dataset.m);return}
+  if(a==='size'){const y=yd();y.size=el.dataset.k;saveState();closeSheet();Village.refresh&&Village.refresh();ydOpen('plot');return}
+  if(a==='resize'){YE=null;closeSheet();ydSizeChoice();return}
+  if(a==='raise'){ydRaise();return}
   if(a==='sel'&&YE){YE.sel=el.dataset.id;ydRefreshBits();const d=YE.sel==='erase'?'Tap a piece on the plot to take it down. Its materials come back to you.':`${YP_BY[YE.sel].name}: tap or drag on the plot to place it.`;ydMsg(d);return}
   if(a==='undo'){ydUndo();return}
   if(a==='clear'){ydClear();return}
   if(a==='clear-yes'){ydClearYes();return}
-  if(a==='clear-no'){ydOpen();return}
-  if(a==='name'&&YE){YE.name=el.dataset.n;yd().name=YE.name;saveState();document.querySelectorAll('.yd-chip').forEach(b=>b.classList.toggle('sel',b.dataset.n===YE.name));return}
+  if(a==='clear-no'){ydOpen(YE?YE.tgt:'plot');return}
+  if(a==='name'&&YE){YE.name=el.dataset.n;const r=ydRec();if(r)r.n=YE.name;else yd().name=YE.name;saveState();const i=document.getElementById('ydname');if(i)i.value='';document.querySelectorAll('.yd-chip').forEach(b=>b.classList.toggle('sel',b.dataset.n===YE.name));return}
   if(a==='show'){ydShow();return}
   if(a==='react'){ydReact(el.dataset.k,el.dataset.s);return}
   if(a==='copy'){ydCopy(el.dataset.k);return}
   if(a==='copy-go'){closeSheet();ydCopyGo(el.dataset.k);return}
+  townClick(a,el);
 });
+
+/* ===== Your Town (Builder's Update, v2.9.0) =====
+   A finished build is "raised" from the Builder's Yard plot and placed in Your Town, like placing a building in Age of Empires:
+   a small outside picture (made from the child's own pieces, 2.5 squares of the plan to a tile) follows the finger, green where it fits, red where it does not.
+   Then the child can walk up to any building and go inside, like a house in Pokemon: the inside is the plan they built, walked in.
+   Everything lives in S.yard (one per child): y.town = [{id,n,s,c,r,p,x,y,fw,fh,ts,door,warm}], y.surv = surveyor counts. */
+const TW={K:16,HEAD:40,cur:null,pop:null,ext:{},sv:null,TP:null};
+const PAL_ROOM={seaA:[40,28,20],seaB:[26,18,13],sand:[88,58,34],gA:[166,120,74],gB:[186,140,88],gdk:.08,rock:[110,90,70],path:[166,120,74],pondA:[90,62,42],pondB:[62,42,30],tuft:['rgba(0,0,0,0)','rgba(0,0,0,0)'],flowers:null,room:1};
+
+/* ---------- the island ---------- */
+const TOWNZ=Object.assign({id:'town',name:'Your Town',days:0,secure:0,noshards:1,msg:'Going to Your Town…',
+  blurb:'Your own town. Buildings you finish stand here, and you can walk into every one.',
+  welcome:"This is Your Town! Build something in the Builder's Yard, tap Raise it, and place it here. Then walk up to it and go inside."},
+ mkIsle({id:'town',W:48,H:34,cx:24,cy:17,rx:21.5,ry:14.4,seed:47,wob:.1,pal:PAL_HOME,rocks:[],ponds:[],
+   segs:[[24,30,24,18,1.05],[24,18,9,18,.9],[24,18,39,18,.9],[24,18,24,8,.9]],plaza:[24,18,3,2.2]}),
+ {spawn:[24,28],clear:[[7,5,41,27]],stones:[],build(){townBuild()}});
+ISLES.splice(2,0,TOWNZ);
+
+function townSprites(){
+  if(SPR.ydBook)return;
+  const wood='#b07a42',woodD='#7d5126',woodL='#cf9a5c';
+  SPR.ydBook=mk(60,84,c=>{shadowBlob(c,30,80,20,4,.3);c.fillStyle=woodD;c.fillRect(26,30,6,50);c.fillStyle=wood;c.fillRect(26,30,4,50);
+    c.fillStyle=woodL;c.fillRect(6,6,48,32);c.strokeStyle=woodD;c.lineWidth=2.4;c.strokeRect(6,6,48,32);
+    c.fillStyle='#f4e7c2';c.fillRect(11,11,38,22);c.fillStyle='#a8862a';c.beginPath();c.moveTo(18,22);c.lineTo(30,13);c.lineTo(42,22);c.closePath();c.fill();
+    c.fillStyle='#b07a42';c.fillRect(21,22,18,9);c.fillStyle='#4a3020';c.fillRect(28,25,5,6);c.fillStyle='#d9342b';c.fillRect(40,8,10,3)});
+}
+const twSig=p=>Object.keys(p).sort().map(k=>k+p[k]).join('|');
+function twBBox(p){
+  let i0=1e9,j0=1e9,i1=-1,j1=-1;
+  for(const k in p){if(!YP_BY[p[k]])continue;const [i,j]=k.split(',').map(Number);if(i<i0)i0=i;if(j<j0)j0=j;if(i>i1)i1=i;if(j>j1)j1=j}
+  if(i1<0)return {i0:0,j0:0,i1:0,j1:0,w:1,h:1};
+  return {i0,j0,i1,j1,w:i1-i0+1,h:j1-j0+1}}
+/* the small outside picture of a building, made from its own pieces. 2.5 squares of the plan are 1 tile of the town */
+function twExterior(rec){
+  const sig=twSig(rec.p),c=TW.ext[rec.id];if(c&&c.sig===sig)return c;
+  ydSprites();const bb=twBBox(rec.p),K=TW.K,H0=TW.HEAD,fw=Math.max(1,Math.ceil(bb.w*K/40)),fh=Math.max(1,Math.ceil(bb.h*K/40)),Wd=fw*40,Ht=H0+fh*40;
+  const offX=(Wd-bb.w*K)/2,offY=fh*40-bb.h*K;
+  const spr=mk(Wd,Ht,c=>{c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+    c.fillStyle='rgba(20,34,18,.2)';c.beginPath();c.ellipse(Wd/2,H0+offY+bb.h*K-1,bb.w*K/2+5,Math.max(5,bb.h*K*.3),0,0,6.3);c.fill();
+    ydPieces(c,rec.p,K,offX,H0+offY,bb.i0,bb.j0)});
+  const out={sig,spr,fw,fh,ax:Wd/2,ay:Ht,bb,offX,offY};TW.ext[rec.id]=out;return out}
+
+/* ---------- the town's own ground rules: where a building may stand ---------- */
+const twLand=(i,j)=>{const x=i+.5,y=j+.5;return TOWNZ.landV(x,y)>.2&&TOWNZ.pathV(x,y)<-.35&&TOWNZ.rockV(x,y)<-.8&&TOWNZ.pondV(x,y)<-.4};
+function townFits(fw,fh,gx,gy,skip){
+  const sp=TOWNZ.spawn;
+  for(let j=gy;j<gy+fh;j++)for(let i=gx;i<gx+fw;i++){if(!twLand(i,j))return false;if(Math.hypot(i+.5-(sp[0]+.5),j+.5-(sp[1]+.5))<3.4)return false}
+  for(let i=gx;i<gx+fw;i++)if(!twLand(i,gy+fh))return false;   /* room to walk up to the door */
+  const bs=yd().town;
+  for(let n=0;n<bs.length;n++){if(n===skip)continue;const b=bs[n];if(!b.fw)continue;
+    if(gx<b.x+b.fw+1&&gx+fw+1>b.x&&gy<b.y+b.fh+1&&gy+fh+1>b.y)return false}   /* a one-tile lane between buildings */
+  return true}
+function twFind(fw,fh,cx,cy,skip){
+  for(let r=0;r<34;r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){if(Math.max(Math.abs(di),Math.abs(dj))!==r)continue;
+    if(townFits(fw,fh,cx+di,cy+dj,skip))return [cx+di,cy+dj]}
+  return null}
+
+/* ---------- the town on screen ---------- */
+function townBuild(){
+  ydSprites();townSprites();const y=yd(),sp=TOWNZ.spawn;
+  addObj(SPR.ydBook,sp[0]+3.2,sp[1]+.3,30,80,{});{const i=Math.floor(sp[0]+3.2),j=Math.floor(sp[1]);block([[i,j]],null,'yard:book');hitArea(i,j,[[0,-1],[0,1],[-1,0],[1,0],[-1,1],[1,1],[-1,-1],[1,-1]])}
+  y.town.forEach((b,n)=>{
+    const e=twExterior(b);b.fw=e.fw;b.fh=e.fh;const o={};
+    if(TW.pop&&TW.pop.id===b.id)o.sqT=TW.pop.t;
+    if(daylight()>.3){const dr=b.door||[e.bb.i0,e.bb.j1];o.glow=[e.offX+(dr[0]-e.bb.i0+.5)*TW.K,TW.HEAD+e.offY+(dr[1]-e.bb.j0+.5)*TW.K-4];o.glowR=24;o.glowCol='255,190,90'}
+    addObj(e.spr,b.x+e.fw/2,b.y+e.fh,e.ax,e.ay,o);
+    const cells=[];for(let j=0;j<e.fh;j++)for(let i=0;i<e.fw;i++)cells.push([b.x+i,b.y+j]);
+    block(cells,null,'yard:enter:'+n);
+    const ci=b.x+(e.fw>>1),cj=b.y+e.fh-1,off=[];for(let j=b.y-2;j<b.y;j++)for(let i=b.x;i<b.x+e.fw;i++)off.push([i-ci,j-cj]);
+    hitArea(ci,cj,off)})}
+const twWarp=(x,y)=>{const [wx,wy]=nearestWalkable(x,y);P.x=wx;P.y=wy;Dg.x=wx-1;Dg.y=wy;Dg.trail=[];cam.init=false;VS.pos={x:P.x,y:P.y,dir:P.dir}};
+
+/* ---------- placing a building (the Age of Empires part) ---------- */
+function twTint(spr,col){const cv=document.createElement('canvas');cv.width=spr.width;cv.height=spr.height;const g=cv.getContext('2d');g.drawImage(spr,0,0);g.globalCompositeOperation='source-atop';g.fillStyle=col;g.fillRect(0,0,cv.width,cv.height);return cv}
+function twDraft(){
+  const y=yd(),p=y.p,keys=Object.keys(p);if(keys.length<6)return null;
+  const doors=keys.filter(k=>p[k]==='door').map(k=>k.split(',').map(Number));if(!doors.length)return null;
+  doors.sort((a,b)=>b[1]-a[1]||a[0]-b[0]);const d=ydDim(y.size||'hall');
+  return {n:y.name||d.n,s:y.size||'hall',c:d.c,r:d.r,p:Object.assign({},p),door:doors[0]}}
+async function townBegin(){
+  if(!twDraft())return;
+  zoneState('town').visited=true;   /* the placement bar is the welcome */
+  await travelTo('town');
+  if(Z!==TOWNZ)return;
+  townPlaceStart()}
+function townPlaceStart(){
+  const d=twDraft();if(!d)return;
+  const e=twExterior({id:'draft',p:d.p}),spot=twFind(e.fw,e.fh,24-(e.fw>>1),12,-1);
+  if(!spot){vsay("Your town is full. Take a building down in the Town Book to make room.");return}
+  TW.TP={d,e};
+  VS.place={gx:spot[0],gy:spot[1],fw:e.fw,fh:e.fh,ok:true,cd:0,drag:false,e,tint:{ok:twTint(e.spr,'rgba(80,230,110,.38)'),bad:twTint(e.spr,'rgba(240,70,60,.42)')}};
+  VS.focus={x:spot[0]+e.fw/2,y:spot[1]+e.fh/2};held.length=0;P.queue=[];P.pending=null;
+  const vil=$('#vil');if(!vil)return;
+  const old=$('#ydplace');if(old)old.remove();
+  const bar=document.createElement('div');bar.id='ydplace';
+  bar.innerHTML=`<div id="ydpmsg">Where shall <b>${esc(d.n)}</b> stand? Drag it, or use the arrows. Green means it fits.</div><div class="row" style="justify-content:center;gap:10px"><button class="btn btn-ember" data-yd="pl-go">Place it here</button><button class="btn btn-ghost" data-yd="pl-no">Not now</button></div>`;
+  vil.appendChild(bar);
+  const cv=$('#vcv');if(cv){cv.style.touchAction='none';
+    const at=e=>{const r=cv.getBoundingClientRect();return [Math.floor((cam.x+(e.clientX-r.left)/cam.z)/T),Math.floor((cam.y+(e.clientY-r.top)/cam.z+8)/T)]};
+    TW.mv=e=>{if(!VS.place||!VS.place.drag)return;const [i,j]=at(e);townPlaceTap(i,j,true)};
+    TW.up=()=>{if(VS.place)VS.place.drag=false};
+    cv.addEventListener('pointermove',TW.mv);cv.addEventListener('pointerup',TW.up);cv.addEventListener('pointercancel',TW.up);cv.addEventListener('pointerleave',TW.up)}
+  townPlaceCheck()}
+function townPlaceCheck(){const pl=VS.place;if(!pl)return;pl.gx=Math.max(1,Math.min(W-pl.fw-1,pl.gx));pl.gy=Math.max(1,Math.min(H-pl.fh-2,pl.gy));
+  const was=pl.ok;pl.ok=townFits(pl.fw,pl.fh,pl.gx,pl.gy,-1);
+  if(pl.ok&&!was){try{Audio_.fx('tap')}catch(_){}}
+  const m=$('#ydpmsg');if(m)m.innerHTML=pl.ok?`Place <b>${esc(TW.TP.d.n)}</b> here? Tap <b>Place it here</b>, or keep dragging.`:`It does not fit there. Move it to a green spot. Buildings need a lane between them, and no paths or water.`}
+function townPlaceTap(i,j,drag){
+  const pl=VS.place;if(!pl)return;
+  pl.gx=i-(pl.fw>>1);pl.gy=j-(pl.fh>>1);if(!drag)pl.drag=true;townPlaceCheck()}
+function townPlaceTick(dt){
+  const pl=VS.place;if(!pl)return;
+  pl.cd=Math.max(0,pl.cd-dt);
+  if(held.length&&pl.cd<=0){const d=held[held.length-1];pl.gx+=DIRS[d][0];pl.gy+=DIRS[d][1];pl.cd=.11;townPlaceCheck()}
+  if(!pl.drag)VS.focus={x:pl.gx+pl.fw/2,y:pl.gy+pl.fh/2}}
+function townPlaceCancel(silent){
+  const had=!!VS.place;VS.place=null;VS.focus=null;const b=$('#ydplace');if(b)b.remove();
+  const cv=$('#vcv');if(cv&&TW.mv){cv.removeEventListener('pointermove',TW.mv);cv.removeEventListener('pointerup',TW.up);cv.removeEventListener('pointercancel',TW.up);cv.removeEventListener('pointerleave',TW.up)}
+  TW.mv=null;if(had&&!silent)vsay("No problem. Your build is still in the Builder's Yard plot. Tap the board by the landing pad any time to place it.")}
+function townPlaceCommit(){
+  const pl=VS.place;if(!pl)return;
+  if(!pl.ok){vtoast('It does not fit there. Move it to a green spot.',2200);return}
+  const y=yd(),d=TW.TP.d,before=ydRank(y.town.length);
+  const rec={id:'b'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),n:d.n,s:d.s,c:d.c,r:d.r,p:d.p,x:pl.gx,y:pl.gy,fw:pl.fw,fh:pl.fh,ts:today(),door:d.door,warm:0};
+  y.town.push(rec);y.p={};y.name='';y.size='';saveState();
+  TW.pop={id:rec.id,t:G.t+.04};townPlaceCancel(true);VS.focus={x:rec.x+rec.fw/2,y:rec.y+rec.fh/2};buildObjects();hud();
+  for(let k=0;k<16;k++)parts.push({t:'dust',x:(rec.x+rec.fw*(.1+.8*Math.random()))*T,y:(rec.y+rec.fh)*T+(Math.random()-.5)*8,vx:(Math.random()-.5)*70,vy:-8-Math.random()*22,age:0,life:.9});
+  try{Audio_.fx('pop');setTimeout(()=>Audio_.fx('good'),160)}catch(_){}
+  const after=ydRank(y.town.length);TW.rankUp=after!==before?after:null;
+  setTimeout(()=>townSurvey(rec),1100)}
+/* the ghost and its footprint (drawn by the village frame) */
+function townUnder(c){
+  const pl=VS.place;if(!pl)return;
+  c.save();c.fillStyle=pl.ok?'rgba(90,230,120,.30)':'rgba(240,70,60,.32)';c.strokeStyle=pl.ok?'rgba(30,150,60,.9)':'rgba(190,40,30,.9)';c.lineWidth=2.4;
+  c.fillRect(pl.gx*T,pl.gy*T,pl.fw*T,pl.fh*T);c.strokeRect(pl.gx*T,pl.gy*T,pl.fw*T,pl.fh*T);
+  c.setLineDash([5,5]);c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=1.4;c.strokeRect((pl.gx-1)*T,(pl.gy-1)*T,(pl.fw+2)*T,(pl.fh+2)*T);c.restore()}
+function townAdd(list,c){
+  const pl=VS.place;
+  if(pl){const e=pl.e,x=(pl.gx+pl.fw/2)*T,y=(pl.gy+pl.fh)*T;
+    list.push({y:y+3,fn:()=>{c.globalAlpha=.88;c.drawImage(pl.ok?pl.tint.ok:pl.tint.bad,x-e.ax,y-e.ay-3+Math.sin(G.t*5)*1.6,e.spr.width/SC,e.spr.height/SC)}})}
+  else if(Z===TOWNZ&&!G.modal){
+    yd().town.forEach(b=>{if(!b.fw)return;const cx=(b.x+b.fw/2)*T,by=(b.y+b.fh)*T,d=Math.hypot(P.x*T-cx,P.y*T-by);if(d>T*4.6)return;
+      const a=Math.min(1,(T*4.6-d)/(T*1.6));
+      list.push({y:by+4,fn:()=>{c.globalAlpha=a;c.font='700 13px Inter,system-ui,sans-serif';c.textAlign='center';c.lineWidth=3.4;c.strokeStyle='rgba(20,30,28,.7)';c.strokeText(b.n,cx,by+16);c.fillStyle='#fff8e6';c.fillText(b.n,cx,by+16)}})})}}
+
+/* ---------- the surveyor: two optional questions about your own building ---------- */
+function twQuestions(rec,kinds){
+  const p=rec.p,bb=twBBox(p),w=bb.w,h=bb.h,nm=esc(rec.n),cnt={};
+  Object.values(p).forEach(id=>{cnt[id]=(cnt[id]||0)+1});
+  const total=Object.keys(p).length,floors=cnt.floor||0,wallish=(cnt.wallW||0)+(cnt.wallS||0)+(cnt.window||0)+(cnt.door||0)+(cnt.shield||0),other=total-floors-wallish;
+  const MAT={plank:'planks',stone:'stone',straw:'straw',rope:'rope',cloth:'cloth'};
+  const Q={
+   area:()=>({text:`Your ${nm} is ${w} squares wide and ${h} squares deep. How many squares of ground does it cover?`,ans:w*h,extra:[2*(w+h),w+h],how:`${h} rows, with ${w} squares in each row. ${h} × ${w} = ${w*h}.`}),
+   perim:()=>({text:`A fence goes all the way round your ${nm}, which is ${w} squares wide and ${h} squares deep. How many squares long is the fence?`,ans:2*(w+h),extra:[w*h,w+h],how:`Add up the four sides: ${w} + ${h} + ${w} + ${h} = ${2*(w+h)}.`}),
+   total:()=>({text:`You used ${floors} floor pieces, ${wallish} walls, windows and doors, and ${other} other pieces. How many pieces is that altogether?`,ans:total,extra:[total+10,total-10],how:`${floors} + ${wallish} + ${other} = ${total}.`}),
+   free:()=>({text:`Your plot has ${rec.c*rec.r} squares. Your ${nm} covers ${w*h} of them. How many squares are left over?`,ans:rec.c*rec.r-w*h,extra:[rec.c*rec.r+w*h,w*h],how:`${rec.c*rec.r} − ${w*h} = ${rec.c*rec.r-w*h}.`}),
+   planks:()=>{const one=id=>id!=='floor'&&YP_BY[id]&&Object.keys(ydCost(id)).length===1;
+     const ids=Object.keys(cnt).filter(id=>one(id)&&cnt[id]>=2).concat(Object.keys(cnt).filter(id=>one(id)&&cnt[id]===1)).sort((a,b)=>(cnt[b]>=2)-(cnt[a]>=2)||cnt[b]-cnt[a]);
+     const id=ids[0]||'floor',n=cnt[id]||1,def=YP_BY[id],m=Object.keys(def.cost)[0],per=def.cost[m];
+     return {text:`You used ${n} ${def.name.toLowerCase()} pieces. Each one cost ${per} ${MAT[m]||m}. How many ${MAT[m]||m} is that altogether?`,ans:n*per,extra:[n+per,n*per+per],how:`${n} pieces with ${per} each: ${n} × ${per} = ${n*per}.`}}
+  };
+  return kinds.map(k=>{if(k==='free'&&rec.c*rec.r-w*h<=0)k='area';const q=Q[k]();q.kind=k;
+    const near=[q.ans+1,q.ans-1,q.ans+2,q.ans-2,q.ans+10,q.ans-10].filter(n=>n>0&&n!==q.ans);
+    const pool=Array.from(new Set((q.extra||[]).filter(n=>n>0&&n!==q.ans).concat(near)));
+    q.opts=shuffle([q.ans].concat(pool.slice(0,2)));return q})}
+const TW_SEQ=[['area','perim'],['total','area'],['free','perim'],['planks','area'],['perim','free'],['area','total']];
+function townSurvey(rec){
+  const y=yd(),qs=twQuestions(rec,TW_SEQ[Math.max(0,y.town.length-1)%TW_SEQ.length]);
+  TW.sv={rec,qs,i:0,tries:0,over:false};twSvDraw('')}
+function twSvDraw(msg,cls){
+  const s=TW.sv;if(!s)return;const q=s.qs[s.i];
+  openSheet(`<div class="center" style="padding:6px 10px"><h2>The surveyor measures ${esc(s.rec.n)}</h2><p class="sub">Question ${s.i+1} of ${s.qs.length}. No rush, and you do not have to answer.</p>
+    <div class="yd-q">${q.text}</div>
+    <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap;margin:10px 0">${q.opts.map(o=>`<button class="btn btn-lg" data-yd="sv-ans" data-v="${o}"${s.over||(s.wrong||[]).includes(o)?' disabled':''}>${o}</button>`).join('')}</div>
+    <div class="yd-msg ${cls||''}" role="status">${msg||'Pick the answer. Tap <b>Show me how</b> if you want the working first.'}</div>
+    <div class="row" style="justify-content:center;gap:10px">${s.over?`<button class="btn btn-ember" data-yd="sv-next">${s.i+1<s.qs.length?'Next':'Done'}</button>`:`<button class="btn" data-yd="sv-how">Show me how</button><button class="btn btn-ghost" data-yd="sv-skip">Skip</button>`}</div></div>`)}
+function twSvAnswer(v){
+  const s=TW.sv;if(!s||s.over)return;const q=s.qs[s.i],y=yd();y.surv=y.surv||{q:0,ok:0};
+  if(v===q.ans){s.over=true;y.surv.q++;y.surv.ok++;saveState();try{Audio_.fx('good')}catch(_){}twSvDraw(`Yes, ${q.ans}! ${q.how}`,'good')}
+  else{s.tries++;s.wrong=(s.wrong||[]).concat(v);try{Audio_.fx('soft')}catch(_){}
+    if(s.tries>=2){s.over=true;y.surv.q++;saveState();twSvDraw(`The answer is ${q.ans}. ${q.how} Well measured for trying.`,'soft')}
+    else twSvDraw('Not quite. Have another go, or tap Show me how.','soft')}}
+function twSvNext(){
+  const s=TW.sv;if(!s)return;
+  if(s.i+1<s.qs.length){s.i++;s.tries=0;s.over=false;s.wrong=[];twSvDraw('');return}
+  twSvDone()}
+function twSvDone(){
+  const s=TW.sv;TW.sv=null;closeSheetSafe();if(!s)return;const rec=s.rec;VS.focus=null;
+  const up=TW.rankUp;TW.rankUp=null;
+  vsay(`${rec.n} is finished and standing in Your Town!${up?` You are now a ${up}.`:''} Walk up to it and tap it to go inside.`,[{label:'Go inside',fn:()=>{const n=yd().town.findIndex(b=>b.id===rec.id);if(n>=0)ydEnter(n)}},{label:'Look around'}])}
+
+/* ---------- walking in and out ---------- */
+function twRoomZone(b){
+  const bb=twBBox(b.p),m=3,W_=bb.w+2*m,H_=bb.h+2*m,id='room'+W_+'x'+H_;
+  let z=ROOMS[id];
+  if(!z){z=ROOMS[id]={id,name:'Inside',W:W_,H:H_,pal:PAL_ROOM,room:1,bare:1,notrees:1,noshards:1,days:0,secure:0,msg:'Going inside…',blurb:'',spawn:[3,3],clear:[],stones:[],
+    landV:(x,y)=>Math.min(x-1,W_-1-x,y-1,H_-1-y)*.25,rockV:()=>-9,pondV:()=>-9,chanV:()=>-9,pathV:()=>-9,build(){roomBuild(z)}}}
+  z.rec=b;z.ox=m-bb.i0;z.oy=m-bb.j0;
+  const d=b.door||[bb.i0,bb.j1];let sp=null;
+  for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){const k=(d[0]+dx)+','+(d[1]+dy),id2=b.p[k];
+    if(id2&&YP_BY[id2]&&YP_BY[id2].solid)continue;if(!sp||id2==='floor')sp=[z.ox+d[0]+dx,z.oy+d[1]+dy];if(id2==='floor')break}
+  z.spawn=sp||[z.ox+d[0],z.oy+d[1]];
+  return z}
+function roomBuild(z){
+  ydSprites();townSprites();const b=z.rec,p=b.p;
+  ydWorldPieces(p,z.ox,z.oy);
+  Object.keys(p).forEach(k=>{if(p[k]!=='door')return;const [i,j]=k.split(',').map(Number);trig.set(key(z.ox+i,z.oy+j),'yard:exit')});
+  const sx=2.5,sy=z.H-2.2,i=Math.floor(sx),j=Math.floor(sy-.3);
+  addObj(SPR.ydSign,sx,sy,25,72,{});block([[i,j]],null,'yard:edit');hitArea(i,j,[[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1]])}
+async function ydEnter(n){
+  const y=yd(),b=y.town[n];if(!b||VS.traveling)return;
+  const z=twRoomZone(b);TW.cur=n;closeSheetSafe();
+  await travelTo(z.id);
+  if(Z!==z)return;
+  if(!b.warm){b.warm=1;saveState();
+    setTimeout(()=>{if(Z!==z)return;for(let k=0;k<22;k++)parts.push({t:'spark',x:(P.x+(Math.random()-.5)*3)*T,y:P.y*T-20-Math.random()*40,vx:(Math.random()-.5)*60,vy:-20-Math.random()*50,age:0,life:1.1+Math.random()*.6});
+      try{Audio_.fx('fanfare')}catch(_){}vsay(`Welcome to ${b.n}! You made every wall of it. The sign in the corner lets you change it, and the door takes you back outside.`)},500)}}
+function ydExitAsk(){vsay('Go outside?',[{label:'Go outside',fn:()=>ydExit()},{label:'Stay in'}])}
+async function ydExit(){
+  const y=yd(),b=y.town[TW.cur];TW.cur=null;
+  await travelTo('town');
+  if(Z!==TOWNZ)return;
+  if(b){const e=twExterior(b);twWarp(b.x+e.fw/2,b.y+e.fh+.8);P.dir='d'}}
+function ydEditAsk(){
+  const y=yd(),b=y.town[TW.cur];if(!b)return;
+  vsay(`This is ${b.n}. What would you like to do?`,[{label:'Change it',fn:()=>ydOpen(TW.cur)},{label:'Show it to the family',fn:()=>{YE={tgt:TW.cur,name:b.n,undo:[],msg:''};ydShow();const m=YE&&YE.msg;YE=null;vsay(m||'Shown!')}},{label:'Go outside',fn:()=>ydExit()},{label:'Not now'}])}
+/* after changing a building from inside: its size, outside picture and room may all be different now */
+async function ydReenter(){
+  const y=yd(),n=TW.cur,b=y.town[n];if(!b)return;
+  if(!Object.keys(b.p).length){y.town.splice(n,1);TW.cur=null;saveState();await travelTo('town');if(Z===TOWNZ)vsay('That building is empty now, so it has left your town. All its materials are back in your stock.');return}
+  TW.ext[b.id]=null;const e=twExterior(b);
+  if(e.fw!==b.fw||e.fh!==b.fh){b.fw=e.fw;b.fh=e.fh;if(!townFits(e.fw,e.fh,b.x,b.y,n)){const s=twFind(e.fw,e.fh,b.x,b.y,n);if(s){b.x=s[0];b.y=s[1]}}}
+  const dr=Object.keys(b.p).filter(k=>b.p[k]==='door').map(k=>k.split(',').map(Number));b.door=dr.length?dr[0]:b.door;
+  saveState();const z=twRoomZone(b);
+  if(z===Z){buildObjects();hud();twWarp(z.spawn[0]+.5,z.spawn[1]+.5);return}
+  await travelTo(z.id)}
+
+/* ---------- the Town Book: every building, with the rank ---------- */
+function townBook(){
+  const y=yd(),bs=y.town,sv=y.surv||{q:0,ok:0},nxt=YD_RANKS.find(([k])=>k>bs.length);
+  const ready=!!twDraft()&&bs.length<YD_MAXB;
+  openSheet(`<div class="row spread"><h2>Town Book</h2><button class="btn btn-ghost btn-sm" data-yd="gclose">${ic('close',18)} Close</button></div>
+    <p class="sub">You are a <b>${ydRank(bs.length)}</b>. ${bs.length} of ${YD_MAXB} buildings.${nxt?` Next rank, <b>${nxt[1]}</b>, at ${nxt[0]} building${nxt[0]===1?'':'s'}.`:' You have the top rank.'}${sv.q?` The surveyor has measured ${sv.q} thing${sv.q===1?'':'s'} and you got ${sv.ok} right.`:''}</p>
+    ${ready?`<div class="card yd-card"><b>${esc(y.name||'Your new build')} is waiting in the Builder's Yard</b><button class="btn btn-ember" data-yd="bk-place">Place it in the town</button></div>`:''}
+    <div class="shop">${bs.map((b,n)=>`<div class="card yd-card"><canvas class="yd-bk" data-n="${n}" width="240" height="150"></canvas><b>${esc(b.n)}</b><small>${esc(ydDim(b.s).n)}, placed ${esc(b.ts||'')}</small><div class="row" style="gap:8px;justify-content:center"><button class="btn btn-sm btn-ember" data-yd="bk-go" data-n="${n}">Go inside</button><button class="btn btn-sm btn-ghost" data-yd="bk-down" data-n="${n}">Take it down</button></div></div>`).join('')||`<p>No buildings yet. Build one in the Builder's Yard, tap <b>Raise it in Your Town</b>, and it will stand here.</p>`}</div>`,{wide:true});
+  document.querySelectorAll('.yd-bk').forEach(cv=>{const b=bs[+cv.dataset.n];if(!b)return;const e=twExterior(b),g=cv.getContext('2d'),w=e.spr.width/SC,h=e.spr.height/SC,k=Math.min(236/w,146/h,1.6);
+    g.fillStyle='#8fbf5a';g.fillRect(0,0,240,150);g.imageSmoothingQuality='high';g.drawImage(e.spr,120-w*k/2,148-h*k,w*k,h*k)})}
+function twTakeDownAsk(n){
+  const b=yd().town[n];if(!b)return;
+  openSheet(`<div class="center" style="padding:10px"><h2>Take down ${esc(b.n)}?</h2><p class="sub">All ${Object.keys(b.p).length} pieces go back into your stock, so nothing is lost. The building leaves your town.</p>
+    <div class="row" style="justify-content:center;gap:10px"><button class="btn btn-ember" data-yd="bk-down-yes" data-n="${n}">Take it down</button><button class="btn btn-ghost" data-yd="gclose">Keep it</button></div></div>`)}
+function twTakeDown(n){
+  const y=yd(),b=y.town[n];if(!b)return;
+  Object.keys(b.p).forEach(k=>{const c=ydCost(b.p[k]);YD_MATS.forEach(([m])=>{y.stock[m]=(y.stock[m]||0)+((c&&c[m])||0)})});
+  y.town.splice(n,1);TW.ext[b.id]=null;saveState();closeSheetSafe();if(Z===TOWNZ){buildObjects();hud()}
+  vtoast(`${b.n} is down. Its materials are back in your stock.`,3000)}
+/* the remaining sheet buttons (called from yard.js's click handler) */
+function townClick(a,el){
+  if(a==='pl-go'){townPlaceCommit();return}
+  if(a==='pl-no'){townPlaceCancel();return}
+  if(a==='sv-ans'){twSvAnswer(+el.dataset.v);return}
+  if(a==='sv-how'){const s=TW.sv;if(s)twSvDraw(s.qs[s.i].how,'soft');return}
+  if(a==='sv-skip'){twSvDone();return}
+  if(a==='sv-next'){twSvNext();return}
+  if(a==='bk-go'){ydEnter(+el.dataset.n);return}
+  if(a==='bk-down'){twTakeDownAsk(+el.dataset.n);return}
+  if(a==='bk-down-yes'){twTakeDown(+el.dataset.n);return}
+  if(a==='bk-place'){closeSheetSafe();townBegin();return}
+}
+const YardApi={y:()=>yd(),dims:ydDim,enter:ydEnter,exit:ydExit,begin:townBegin,commit:townPlaceCommit,cancel:townPlaceCancel,fits:townFits,find:twFind,ext:twExterior,bbox:twBBox,TW,place:()=>VS.place,zone:()=>TOWNZ,rooms:ROOMS,survey:townSurvey,questions:twQuestions,tap:townPlaceTap,tick:townPlaceTick,book:townBook,rank:ydRank,roomZone:twRoomZone,ydOpen,ydApply:(c)=>ydApply(c),editor:()=>YE};
 
 /* ===== Village: the island is the home screen. Walk to the school house, then explore. ===== */
 const VS={ready:false,painting:null,prevDone:null,pos:null,raf:0,hour:null,sparkle:0,bg:null,loadP:0,idle:[]};
@@ -5615,6 +5956,7 @@ function finishStep(){
 /* extra tap area around an object: tapping these tiles counts as tapping the object's own tile */
 function hitArea(i,j,cells){cells.forEach(([a,b])=>{const x=i+a,y=j+b;if(x>=0&&x<W&&y>=0&&y<H&&!blocked[y][x]&&!redir.has(key(x,y)))redir.set(key(x,y),[i,j])})}
 function doTapTile(i,j){
+  if(VS.place){townPlaceTap(i,j);return}
   if(G.modal||overlayOpen()||G.mode==='rising'||G.mode==='landing'||!VS.ready)return;
   if(!blocked[j]||!blocked[j][i]){const r=redir.get(key(i,j));if(r){i=r[0];j=r[1]}}
   P.queue=[];P.pending=null;const [ti,tj]=ptile();
@@ -5634,6 +5976,8 @@ function goToSchool(){const [ti,tj]=ptile();const p=bfs(ti,tj,18,11);if(p)P.queu
 /* ---------- flying ---------- */
 function toggleFly(){
   if(G.modal||overlayOpen())return;
+  if(Z.room){vtoast('No flying indoors!',2000);return}
+  if(VS.place)return;
   if(!hatched()){vtoast("Your egg needs to hatch first. Training helps it along.",2800);return}
   if(!done()){vtoast("Your dragon is resting. Flying opens after today's practice.",2800);return}
   if(G.mode==='ground'){G.mode='rising';G.joined=false;P.queue=[];hud()}
@@ -5651,8 +5995,8 @@ function nearestWalkable(x,y){if(okGround(Math.floor(x),Math.floor(y)))return [M
 async function travelTo(id){
   const z=isleById(id);if(!z||z===Z||VS.traveling)return;
   const st=z===HOME?{ok:true}:isleStatus(z);if(!st.ok){vsay(`${z.name} is not open yet. You need ${st.need}.`,z.id==='yard'&&Trial.pending()?[{label:'Trial Hall',fn:()=>Trial.start()},{label:'Not now'}]:undefined);return}
-  closeSheetSafe();VS.traveling=true;VS.ready=false;
-  const ld=$('#vload');if(ld){ld.style.display='grid';ld.querySelector('b').textContent=z===HOME?'Flying home…':`Flying to ${z.name}…`;const bi=$('#vbari');if(bi)bi.style.width='0'}
+  closeSheetSafe();if(VS.place)townPlaceCancel(true);VS.focus=null;VS.traveling=true;VS.ready=false;
+  const ld=$('#vload');if(ld){ld.style.display='grid';ld.querySelector('b').textContent=z===HOME?'Flying home…':(z.msg||`Flying to ${z.name}…`);const bi=$('#vbari');if(bi)bi.style.width='0'}
   if(Z.home)VS.homePos={x:P.x,y:P.y,dir:P.dir};
   await new Promise(r=>setTimeout(r,80));
   try{
@@ -5661,15 +6005,15 @@ async function travelTo(id){
     let sx,sy,dir='u';
     if(z.home){loadNpcs();const hp=VS.homePos||{x:18.5,y:12.5,dir:'d'};[sx,sy]=nearestWalkable(hp.x,hp.y);dir=hp.dir}
     else{NPCS.length=0;[sx,sy]=nearestWalkable(z.spawn[0]+.5,z.spawn[1]+.5)}
-    P.x=sx;P.y=sy;P.dir=dir;P.moving=false;P.queue=[];P.pending=null;held.length=0;G.modal=false;G.mode='ground';G.alt=0;G.joined=false;
+    P.x=sx;P.y=sy;P.dir=dir;P.moving=false;P.queue=[];P.pending=null;held.length=0;G.modal=false;G.doorAsked=false;G.mode='ground';G.alt=0;G.joined=false;
     Dg.x=P.x-1;Dg.y=P.y;Dg.trail=[];Dg.dir=P.dir;if(!okGround(Math.floor(Dg.x),Math.floor(Dg.y))){Dg.x=P.x;Dg.y=P.y+1}
     G.bridge=done()?1:0;cam.init=false;VS.pos={x:P.x,y:P.y,dir:P.dir};
     for(let k=0;k<12;k++)parts.push({t:'dust',x:P.x*T+(Math.random()-.5)*28,y:P.y*T,vx:(Math.random()-.5)*60,vy:-8-Math.random()*16,age:0,life:.8});
-    Audio_.fx('fanfare');
+    Audio_.fx(z.room?'pop':'fanfare');
   }catch(e){console.error(e)}
   VS.ready=true;VS.traveling=false;if(ld)ld.style.display='none';hud();
   if(z.home)ydIntro();
-  if(!z.home){const zs=zoneState(z.id);if(!zs.visited){zs.visited=true;saveState();setTimeout(()=>vsay(z.welcome||`Welcome to ${z.name}! ${z.blurb} Look for the Number Stones, ember shards and a hidden chest.`),500)}}
+  if(!z.home&&!z.room){const zs=zoneState(z.id);if(!zs.visited){zs.visited=true;saveState();setTimeout(()=>vsay(z.welcome||`Welcome to ${z.name}! ${z.blurb} Look for the Number Stones, ember shards and a hidden chest.`),500)}}
 }
 function openMap(){
   if(!done()||!hatched()){vtoast("Your dragon is resting. The map opens after today's practice.",2800);return}
@@ -5767,6 +6111,7 @@ function rescueMillie(){
 }
 
 /* ---------- ember shards (new every day, +1 each, +3 for all six) ---------- */function scatterIsle(){
+  if(Z.notrees)return;
   const r=mulberry(777+Z.W);
   for(let y=1;y<H-1;y+=.9)for(let x=1;x<W-1;x+=.9){
     const px=x+(r()-.5)*.8,py=y+(r()-.5)*.8,i=Math.floor(px),j=Math.floor(py);
@@ -5782,6 +6127,7 @@ function rescueMillie(){
 
 const SHARDS=6;
 function todaysShards(){
+  if(Z.noshards)return [];
   const cand=[];
   for(let j=2;j<H-2;j++)for(let i=2;i<W-2;i++){
     if(!walk[j][i]||!isGrass(i+.5,j+.5,.1))continue;
@@ -5913,6 +6259,7 @@ function preload(){
   return VS.painting;
 }
 async function show(){
+  VS.place=null;VS.focus=null;
   screen='village';rollDay();closeSheetSafe();if(!S.day.trained)HOME_SHOWN=Date.now();
   $('#app').innerHTML=markup();hud();
   cancelAnimationFrame(VS.raf);
@@ -5945,7 +6292,7 @@ async function show(){
 }
 function closeSheetSafe(){try{closeSheet()}catch(e){}}
 /* refresh the objects after a purchase, keeping Ruan where he is */
-function reset(){VS.homePos=null;if(!Z.home&&BASES.home)activate(HOME);VS.pos=null;VS.prevDone=null;G.bridge=0;G.mode='ground';G.alt=0;G.joined=false;NPCS.length=0;VS.shards=null}
+function reset(){VS.place=null;VS.focus=null;VS.homePos=null;if(!Z.home&&BASES.home)activate(HOME);VS.pos=null;VS.prevDone=null;G.bridge=0;G.mode='ground';G.alt=0;G.joined=false;NPCS.length=0;VS.shards=null}
 function refresh(){if(!VS.ready||screen!=='village')return;buildObjects();hud()}
 
 /* ---------- input ---------- */
@@ -6037,7 +6384,8 @@ function update(dt){
   if(G.mode==='landing'){G.alt=Math.max(0,G.alt-dt/.8);
     if(G.alt<=0){G.mode='ground';G.joined=false;Dg.x=P.x;Dg.y=P.y;Dg.trail=[];hud();for(let k=0;k<12;k++)parts.push({t:'dust',x:P.x*T+(Math.random()-.5)*28,y:P.y*T,vx:(Math.random()-.5)*60,vy:-8-Math.random()*16,age:0,life:.8})}}
   const busy=G.mode==='rising'||G.mode==='landing';
-  if(!G.modal&&!overlayOpen()&&!busy){
+  if(VS.place)townPlaceTick(dt);
+  else if(!G.modal&&!overlayOpen()&&!busy){
     let guard=0,sdt=dt;
     while(guard++<3){
       if(P.moving){P.t+=sdt/stepDur();sdt=0;if(P.t>=1){P.t-=1;finishStep();if(G.modal)break}else break}
@@ -6067,7 +6415,8 @@ function update(dt){
   // camera
   const cv=$('#vcv'),cw=cv.clientWidth,ch=cv.clientHeight;
   const viewTiles=cw<700?11:cw<1100?15:19;cam.z=cw/(viewTiles*T);
-  const vw=cw/cam.z,vh=ch/cam.z;let tx=P.x*T-vw/2,ty=(P.y*T-G.alt*18)-vh/2;const mw=W*T,mh=H*T;
+  const vw=cw/cam.z,vh=ch/cam.z;if(VS.focus&&!VS.place&&(held.length||P.queue.length||P.moving))VS.focus=null;
+  const fx=VS.focus?VS.focus.x:P.x,fy=VS.focus?VS.focus.y:P.y;let tx=fx*T-vw/2,ty=(fy*T-G.alt*18)-vh/2;const mw=W*T,mh=H*T;
   tx=mw<=vw?(mw-vw)/2:Math.max(0,Math.min(mw-vw,tx));ty=mh<=vh?(mh-vh)/2:Math.max(0,Math.min(mh-vh,ty));
   if(!cam.init){cam.x=tx;cam.y=ty;cam.init=true}const k=1-Math.exp(-dt*7);cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
   // particles
@@ -6127,6 +6476,7 @@ function frame(now){
   for(let n=0;n<WATERSPOTS.length;n++){const s=WATERSPOTS[n];if(s[0]<vx0||s[0]>vx1||s[1]<vy0||s[1]>vy1)continue;const a=Math.max(0,Math.sin(G.t*1.6+s[2]*3))*.55;if(a<.05)continue;c.globalAlpha=a;c.fillRect(s[0]-3,s[1],6+Math.sin(s[2])*2,1.2);c.fillRect(s[0]+2,s[1]+3,4,1)}
   c.globalAlpha=1;
   for(const o of OBJ)if(o.under&&o.x>vx0-100&&o.x<vx1+100&&o.y>vy0-100&&o.y<vy1+100)c.drawImage(o.spr,o.x-o.ax,o.y-o.ay,o.w,o.h);
+  townUnder(c);
   if(Z.home){drawBridge(c);
   if(own('campfire'))drawFlame(c,22.5*T,17.5*T)}
   const list=[];
@@ -6165,6 +6515,7 @@ function frame(now){
         drawDragon(c,{look:n.dragon,stage:dragonStage(n.dragon),dir:n.ddir,ph:n.dph,moving:n.dmov,t:G.t,flying:false,flap:0});c.restore()}})}
   }
   if(typeof sceneAdd==='function')sceneAdd(list,c);
+  townAdd(list,c);
   list.sort((a,b)=>a.y-b.y);
   for(const it of list){
     c.save();
@@ -6177,6 +6528,7 @@ function frame(now){
     if(!o.spr||!o.spr.width||!o.spr.height)return;
     if(o.bob){c.save();c.translate(0,-Math.abs(Math.sin(G.t*3.2))*9);c.drawImage(o.spr,o.x-o.ax,o.y-o.ay,o.w,o.h);c.restore();return}
     if(o.ship){c.save();c.translate(0,Math.sin(G.t*1.2)*1.6);c.drawImage(o.spr,o.x-o.ax,o.y-o.ay,o.w,o.h);c.restore();return}
+    if(o.sqT!=null){const a=G.t-o.sqT;if(a>=0&&a<.7){const e=Math.exp(-a*6.5)*Math.cos(a*20);c.save();c.translate(o.x,o.y);c.scale(1+.09*e,1-.16*e);c.drawImage(o.spr,-o.ax,-o.ay,o.w,o.h);c.restore();return}}
     c.drawImage(o.spr,o.x-o.ax,o.y-o.ay,o.w,o.h);
   }
   for(const p of parts){const a=1-p.age/p.life;
@@ -6210,7 +6562,7 @@ return {scn:()=>SCN,openStory,warp:(x,y)=>{const [wx,wy]=nearestWalkable(x,y);P.
   state:{G,P,Dg,VS,OBJ,TREES,notes,acts,blocked,walk,cam,held},
   setHour:h=>{VS.hour=h},setPos:(x,y)=>{P.x=x+.5;P.y=y+.5;Dg.x=P.x-1;Dg.y=P.y;Dg.trail=[]},
   okGround,bfs,ptile,tapTile:doTapTile,say:vsay,shards:()=>VS.shards,collectAt,runAct,
-  stableSpots:STABLE_SPOTS,PLOTS};
+  stableSpots:STABLE_SPOTS,PLOTS,yard:YardApi};
 
 
 })();
