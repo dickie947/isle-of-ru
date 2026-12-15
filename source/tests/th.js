@@ -6,7 +6,7 @@ async function open(opts={}){
   const page=await ctx.newPage();
   const errs=[];page.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED|Failed to load/.test(m.text()))errs.push('console: '+m.text())});page.on('pageerror',e=>errs.push('pageerror: '+e.message));
   await page.route('**/*',r=>{const u=r.request().url();if(u.startsWith('file:'))r.continue();else r.abort()});
-  if(!opts.realDate)await page.addInitScript(()=>{const R=Date,off=new R('2026-11-15T12:00:00').getTime()-R.now();class D extends R{constructor(...a){a.length?super(...a):super(R.now()+off)}static now(){return R.now()+off}}window.Date=D});
+  if(!opts.realDate)await page.addInitScript((pin)=>{window.__PIN=pin;const R=Date,off=new R(window.__PIN||'2026-11-15T12:00:00').getTime()-R.now();class D extends R{constructor(...a){a.length?super(...a):super(R.now()+off)}static now(){return R.now()+off}}window.Date=D},opts.pin||null);
   if(opts.init)await page.addInitScript(opts.init);
   if(opts.autoConfirm)await page.addInitScript(()=>{new MutationObserver(()=>{const y=document.querySelector('[data-cfm="yes"]');if(y)setTimeout(()=>y.click(),30)}).observe(document,{childList:true,subtree:true})});
   await page.goto('file:///home/claude/emberisle/test.html',{waitUntil:'domcontentloaded'});

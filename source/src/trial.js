@@ -9,7 +9,7 @@
    familiarisation test, never its wording. */
 const TH_NAMES={maths:'Maths',english:'English',reason:'Verbal Reasoning',puzzles:'Puzzles and Problem Solving',cc:'Creative Comprehension',mixed:'Mixed sitting'};
 const TH_BY_DAY={1:'maths',2:'english',3:'reason',4:'puzzles',5:'cc',6:'mixed',0:null};   /* getDay(): 0 is Sunday */
-const TH_BUILT=['maths','reason'];      /* sections that have questions so far; a day whose section is not built yet uses Maths */
+const TH_BUILT=['maths','reason','english'];      /* sections that have questions so far; a day whose section is not built yet uses Maths */
 const TH_COUNT=8, TH_EMBERS=3;
 /* Norse pieces for the Builder's Yard, earned by finishing a section's Trial Hall day (the ember shop is unchanged: a piece still costs ordinary materials) */
 const TH_PIECES={maths:['rune','Rune stone'],reason:['shield','Shield wall'],english:['prow','Dragon prow'],puzzles:['mead','Mead hall roof']};
@@ -299,7 +299,103 @@ const Trial=(function(){
       const o=opts(right,[[shiftWord(tg,-k),'The letters moved the other way. Look at which way the example moved.'],[shiftWord(tg,k>0?k+1:k-1),'The letters moved one step too far.'],[shiftWord(tg,k>0?k-1:k+1),'The letters moved one step too few.'],[lastOff,'The last letter is one out. Check every letter, not just the first few.'],[tg.split('').reverse().join(''),'This only turns the word round. The code moves each letter.']],v=>v);
       return {html:`In a secret code, every letter moves ${m} place${m>1?'s':''} ${dirn} in the alphabet.<br><br>So <b>${ex}</b> is written as <b>${shiftWord(ex,k)}</b>.<br><br>How is <b>${tg}</b> written in the same code?`,kind:'choice',opts:o,expl:`Each letter moves ${m} place${m>1?'s':''} ${dirn}. ${tg.split('').map((c,i)=>c+'→'+right[i]).join(', ')}. So ${tg} is written as ${right}.`}}}
   ];
-  const POOLS={maths:MATHS,reason:VERBAL,mixed:MATHS.concat(VERBAL)};
+  /* ---------- English: original questions only (words, sentences and passages written for this game) ---------- */
+  const EN_WORDS=[
+   ['reluctant','unwilling and not sure you want to','She was reluctant to jump into the cold lake.'],['ancient','very, very old','The ancient castle had stood for a thousand years.'],
+   ['cautious','careful to keep away from danger','The cautious fox sniffed the air before stepping out.'],['fragile','easily broken','Wrap the fragile glass in soft paper.'],
+   ['generous','happy to give more than is needed','The generous baker gave every child a bun.'],['vast','extremely large','A vast desert stretched in every direction.'],
+   ['peculiar','strange or unusual','A peculiar smell drifted up from the cellar.'],['eager','keen and full of excitement','The eager puppy waited by the door.'],
+   ['gloomy','dark and rather sad','The gloomy room had no windows.'],['abandon','to leave behind for good','The crew had to abandon the sinking ship.'],
+   ['ferocious','fierce and savage','A ferocious growl came from the cave.'],['trudge','to walk slowly with heavy steps','They had to trudge home through the deep snow.'],
+   ['gleam','to shine softly','Her armour began to gleam in the sunrise.'],['obvious','easy to see or understand','The answer was obvious once he looked again.'],
+   ['rapid','happening very quickly','The rapid river swept the log away.'],['scarce','hard to find, with not enough to go round','Food was scarce in the long winter.'],
+   ['sturdy','strong and well made','The sturdy bridge held the weight of the wagon.'],['timid','shy and easily frightened','The timid fawn hid behind its mother.'],
+   ['vanish','to disappear suddenly','The magician made the coin vanish.'],['weary','very tired','The weary travellers rested by the fire.'],
+   ['conceal','to hide something','She tried to conceal the present behind her back.'],['dwell','to live in a place','Dragons dwell high in the mountains.'],
+   ['fortunate','lucky','We were fortunate to find shelter.'],['humble','not proud or boastful','Despite his fame, he stayed humble.'],
+   ['loyal','faithful to your friends, always','The loyal hound never left his master\'s side.'],['noble','honourable and brave','The noble knight returned the stolen purse.'],
+   ['ponder','to think about something carefully','He pondered the riddle all afternoon.'],['quarrel','an angry argument','The two brothers had a quarrel over the map.'],
+   ['refuge','a safe place to shelter','The cave offered refuge from the storm.'],['tranquil','calm and peaceful','The lake was tranquil at dawn.']];
+  const EN_PUNCT=[
+   ["The dragon's wings were wider than the barn.","The dragons wings were wider than the barn.","The dragons' wing's were wider than the barn.","The dragon's wings, were wider than the barn."],
+   ['"Where are you going?" asked Mum.','"Where are you going"? asked Mum.','"Where are you going?" Asked Mum.','Where are you going? asked Mum.'],
+   ['We packed bread, cheese, apples and a flask of tea.','We packed bread cheese apples and a flask of tea.','We packed, bread cheese apples and a flask of tea.','We packed bread, cheese, apples, and a flask, of tea.'],
+   ['On Tuesday, Freya sailed to Iceland.','on Tuesday, Freya sailed to iceland.','On Tuesday, Freya sailed to Iceland','On Tuesday Freya, sailed to Iceland.'],
+   ['It was cold, so we lit a fire.','It was cold so, we lit a fire.','It was cold, so we lit a fire','it was cold, so we lit a fire.'],
+   ['"Run!" shouted Leif. "The bridge is falling!"','"Run"! shouted Leif. "The bridge is falling"!','"Run!" shouted Leif "The bridge is falling!"','Run! shouted Leif. The bridge is falling!'],
+   ["My sister's friends brought three cakes.","My sisters friends brought three cakes.","My sister's friend's brought three cakes.","My sister's friends, brought three cakes."],
+   ['The children, who were tired, went to bed early.','The children who were tired, went to bed early.','The children, who were tired went to bed early.','The children who, were tired, went to bed early.'],
+   ['Are you ready to begin?','Are you ready to begin.','are you ready to begin?','Are you ready, to begin?'],
+   ['Amy said, "I\'ve lost my gloves."','Amy said, "Ive lost my gloves."','Amy said, "I\'ve lost my gloves".','Amy said "I\'ve lost my gloves."'],
+   ['After the storm, the fishermen mended their nets.','After the storm the fishermen, mended their nets.','after the storm, the fishermen mended their nets.','After the storm, the fishermen mended their nets'],
+   ['There were twelve eggs; only three were cracked.','There were twelve eggs, only three were cracked.','There were twelve eggs: only, three were cracked.','There were twelve eggs; Only three were cracked.']];
+  const EN_HOMO=[
+   ['___ going to the beach tomorrow.',"They're",['Their','There']],['The dragon guarded ___ treasure.','its',["it's","its'"]],['Put the books over ___.','there',['their',"they're"]],
+   ['She wanted ___ ride the horse.','to',['too','two']],['It was ___ cold to swim.','too',['to','two']],['I have ___ brothers.','two',['to','too']],
+   ['We ___ late for school.','were',['where','wear']],['___ did you leave your coat?','Where',['Were','Wear']],['I will ___ my warm hat.','wear',['where','were']],
+   ['___ boots are these?','Whose',["Who's","Whos'"]],['___ my best friend.',"You're",['Your','Youre']],['Is this ___ pencil?','your',["you're",'youre']],
+   ['She ran faster ___ him.','than',['then','thin']],['First we ate, ___ we slept.','then',['than','them']],["Don't ___ the window.",'break',['brake','brack']],
+   ['The rain will ___ the match.','affect',['effect','afect']],['We ___ the castle on the hill.','passed',['past','pasted']]];
+  const EN_POS=[
+   [['The','det'],['brave','adj'],['knight','noun'],['carried','verb'],['a','det'],['heavy','adj'],['shield','noun']],
+   [['Dragons','noun'],['sleep','verb'],['soundly','adverb'],['beneath','prep'],['the','det'],['mountains','noun']],
+   [['The','det'],['tired','adj'],['sailors','noun'],['quickly','adverb'],['lowered','verb'],['the','det'],['sails','noun']],
+   [['A','det'],['tiny','adj'],['mouse','noun'],['nibbled','verb'],['the','det'],['golden','adj'],['cheese','noun']],
+   [['She','pron'],['whispered','verb'],['softly','adverb'],['and','conj'],['the','det'],['dragon','noun'],['listened','verb']],
+   [['Heavy','adj'],['rain','noun'],['fell','verb'],['on','prep'],['the','det'],['old','adj'],['village','noun']],
+   [['The','det'],['clever','adj'],['fox','noun'],['slipped','verb'],['silently','adverb'],['through','prep'],['the','det'],['dark','adj'],['forest','noun']],
+   [['Brave','adj'],['warriors','noun'],['sang','verb'],['loudly','adverb'],['and','conj'],['marched','verb'],['proudly','adverb']],
+   [['The','det'],['young','adj'],['girl','noun'],['opened','verb'],['the','det'],['creaking','adj'],['door','noun'],['slowly','adverb']],
+   [['Their','det'],['enormous','adj'],['ship','noun'],['sailed','verb'],['across','prep'],['the','det'],['icy','adj'],['sea','noun']],
+   [['Thunder','noun'],['rumbled','verb'],['and','conj'],['lightning','noun'],['flashed','verb'],['above','prep'],['the','det'],['hills','noun']],
+   [['The','det'],['baker','noun'],['kneaded','verb'],['the','det'],['sticky','adj'],['dough','noun'],['carefully','adverb']],
+   [['Gentle','adj'],['waves','noun'],['washed','verb'],['over','prep'],['the','det'],['smooth','adj'],['stones','noun']],
+   [['We','pron'],['eagerly','adverb'],['climbed','verb'],['the','det'],['steep','adj'],['grassy','adj'],['hill','noun']]];
+  const EN_POSNAME={noun:'nouns',verb:'verbs',adj:'adjectives',adverb:'adverbs'},EN_POSHELP={noun:'A noun names a person, place or thing.',verb:'A verb is an action or a state: something that is done or happens.',adj:'An adjective describes a noun.',adverb:'An adverb tells you how, when or where something is done.'};
+  const EN_PASS=[
+   {t:'The Lighthouse Keeper',s:['Old Mara had kept the lighthouse on Gull Rock for forty winters.','Every evening, whatever the weather, she climbed the one hundred and twelve steps to light the great lamp.','Tonight the wind howled like a hungry wolf and the sea threw itself against the rocks.','Her knees ached, but she did not stop, for she knew that somewhere out in the dark a ship was looking for her light.','At the top she trimmed the wick with steady hands and the lamp flared into life.','Far below, a small fishing boat turned its bow towards the glow and found the safe way home.'],
+    ev:[{q:'Which <b>two</b> sentences show that Mara is determined?',show:[1,2,3,4,5],ok:[1,3],expl:'She climbs the steps whatever the weather, and she carries on even though her knees ache.'},{q:'Which <b>two</b> sentences show that Mara\'s work matters to other people?',show:[0,2,3,4,5],ok:[3,5],expl:'A ship is looking for her light, and a boat uses it to find the way home.'}],
+    cp:[{q:'What does <b>trimmed the wick</b> most likely mean?',ok:'cut the burning thread of the lamp so it burns well',wrong:['painted the wick a bright colour','lit the lamp with a match','washed the glass of the lamp'],expl:'The wick is the thread that burns in a lamp. Trimming it means cutting it to the right length.'},{q:'Why does the writer say the wind howled <b>like a hungry wolf</b>?',ok:'to show the wind was fierce and frightening',wrong:['to show that wolves lived on the rock','to show that Mara was hungry','to show that the wind was quiet'],expl:'A howling wolf sounds wild and fierce, so the comparison makes the wind sound fierce too.'}]},
+   {t:'The Plank',s:['Bjorn ran his thumb along the curved plank and frowned.','It was smooth enough, but the grain twisted like a river bend, and a twisted plank would not last one winter at sea.','His father, Arne, had taught him to listen to the wood before he cut it.','"Wood tells the truth," Arne would say, "but only to those who are patient."','So Bjorn set the plank aside, fetched a fresh log from the pile and began again.','By dusk his arms trembled, yet the new plank lay beside the keel as straight as a spear.'],
+    ev:[{q:'Which <b>two</b> sentences show that Bjorn takes care over his work?',show:[1,2,3,4,5],ok:[1,4],expl:'He spots that the grain is twisted and would not last, and he starts again with fresh wood.'}],
+    cp:[{q:'What does <b>the grain twisted like a river bend</b> tell us?',ok:'the lines in the wood curved and were uneven, so it would be weak',wrong:['the plank was wet from the river','the plank was too short for the boat','Bjorn had cut the plank in a curve on purpose'],expl:'The grain is the pattern of lines in the wood. Twisting lines make the plank weak.'},{q:'What does <b>patient</b> mean as Arne uses it?',ok:'willing to wait calmly and take your time',wrong:['good at running fast','very strong','often in a bad mood'],expl:'Arne says the wood only tells the truth to people who wait and listen.'}]},
+   {t:'The Dragon in the Cellar',s:['Nobody in the village of Hollow Hill had seen a dragon for a hundred years, so when Tilda heard scratching in the cellar she assumed it was rats.','She crept down the creaking steps with a candle trembling in her hand.','The scratching stopped.','Two amber eyes, each as large as a dinner plate, blinked at her from the shadows.','Tilda should have screamed, but curiosity was stronger than fear.','"You are rather small for a dragon," she whispered.','The creature huffed a tiny curl of smoke, which she took to mean that it agreed.'],
+    ev:[{q:'Which <b>two</b> sentences show that Tilda is curious rather than frightened?',show:[0,1,4,5,6],ok:[4,5],expl:'Curiosity is stronger than her fear, and she speaks to the creature as if it were an ordinary visitor.'}],
+    cp:[{q:'Why did Tilda first think the scratching was <b>rats</b>?',ok:'nobody had seen a dragon in the village for a hundred years',wrong:['rats had eaten the candle','the creature was as small as a rat','her mother had told her about rats'],expl:'The first sentence says no dragon had been seen for a hundred years, so a dragon was the last thing she expected.'},{q:'What does <b>assumed</b> mean?',ok:'supposed something without checking',wrong:['was told for certain','was frightened by','looked at carefully'],expl:'She supposed it was rats, but she had not looked yet.'}]},
+   {t:'A Storm Coming',s:['The morning broke cold and grey upon the wide Atlantic, and the little brig tossed and pitched like a cork upon the swell.','Old Captain Harding stood at the helm, his weather-beaten face turned towards the horizon, where a bank of dark cloud was slowly rising.','"We shall have a storm before nightfall, lads," said he, in a voice that was calm and grave.','The men looked at one another in silence, for they knew well that the captain was seldom wrong.','Without a word of complaint they went about their tasks, reefing the sails and lashing the barrels fast to the deck.'],
+    ev:[{q:'Which <b>two</b> sentences show that the crew trusted the captain?',show:[0,1,2,3,4],ok:[3,4],expl:'They know he is seldom wrong, and they get on with their work without complaining.'}],
+    cp:[{q:'What does <b>seldom</b> mean?',ok:'not often',wrong:['very often','never ever','almost always'],expl:'"Seldom wrong" means he was not often wrong.'},{q:'What does <b>tossed and pitched like a cork</b> tell us about the brig?',ok:'it was bobbing about on the waves',wrong:['it was made of cork','it was sailing smoothly','it was sinking fast'],expl:'A cork floats and bobs about on the water, so the ship was being thrown about by the sea.'}]},
+   {t:'How Bees Make Honey',s:['A honeybee visits hundreds of flowers each day, sipping a sugary liquid called nectar.','She stores the nectar in a special stomach and carries it back to the hive.','There, worker bees pass the nectar from mouth to mouth until it thickens.','The bees then spread it into wax cells and fan it with their wings to dry it out.','Once the honey is ready, the cells are sealed with wax to keep it fresh.','A single bee makes only about one twelfth of a teaspoon of honey in her whole life.'],
+    ev:[{q:'Which <b>two</b> sentences explain how the nectar becomes thicker?',show:[0,1,2,3,4],ok:[2,3],expl:'Passing it from bee to bee thickens it, and fanning it with wings dries it out.'}],
+    cp:[{q:'What does the last sentence suggest about making honey?',ok:'it takes the work of a very large number of bees',wrong:['it is very easy for one bee to do','bees only make honey in summer','honey is not worth collecting'],expl:'One bee makes a tiny amount, so a jar of honey needs the work of very many bees.'},{q:'Why do the bees <b>fan</b> the wax cells with their wings?',ok:'to help the honey dry out',wrong:['to keep themselves cool','to scare away other insects','to make the wax melt'],expl:'The passage says they fan it "to dry it out".'}]},
+   {t:'The Trip',s:['Ruby had waited all term for the school trip, and now it was raining so hard that she could barely see the minibus through the window.','"It will be cancelled," she muttered, sliding down in her chair.','Mr Okafor, however, was already pulling on his wellington boots.','"A little water never hurt anyone," he said with a grin, handing round waterproofs.','Ruby sighed, but she took one, and by the time they reached the gate she was surprised to find herself smiling.'],
+    ev:[{q:'Which <b>two</b> sentences show that Mr Okafor is cheerful and positive?',show:[0,1,2,3,4],ok:[2,3],expl:'He is already getting ready, and he grins and jokes about the rain.'}],
+    cp:[{q:'What does the word <b>however</b> do in the third sentence?',ok:'it shows that Mr Okafor feels differently from Ruby',wrong:['it shows that the rain had stopped','it shows that Ruby agrees with him','it tells us the trip was cancelled'],expl:'"However" signals a contrast: Ruby is gloomy but Mr Okafor is getting ready.'},{q:'How do Ruby\'s feelings change in the passage?',ok:'she goes from disappointed to cheerful',wrong:['she goes from excited to bored','she stays angry all the way through','she goes from cheerful to frightened'],expl:'She starts out sure the trip is spoilt, and ends up smiling.'}]}];
+  const enPass=(p,extra)=>`<div class="th-pass"><b>${esc(p.t)}</b>${p.s.map((x,i)=>`<p><span class="th-sn">${i+1}</span> ${esc(x)}</p>`).join('')}</div>${extra}`;
+  const ENGLISH=[
+   {id:'vocab',name:'Word meanings',first:'Read the sentence. Put each meaning in place of the word. Which one still makes sense?',
+    gen(lv){const w=pick(EN_WORDS),others=shuffle(EN_WORDS.filter(x=>x!==w)).slice(0,3);
+      const o=[{v:w[1],t:w[1],ok:true,why:''}].concat(others.map(x=>({v:x[1],t:x[1],ok:false,why:`That is what "${x[0]}" means.`})));
+      return {html:`<div class="th-pass"><p>${esc(w[2]).replace(new RegExp('('+w[0]+'\\w*)','i'),'<b>$1</b>')}</p></div>What does the word in <b>bold</b> mean?`,opts:shuffle(o),expl:`"${w[0]}" means ${w[1]}.`}}},
+   {id:'punct',name:'Punctuation',first:'Read each one out loud. Look at capital letters, commas, speech marks and full stops.',
+    gen(lv){const it=pick(EN_PUNCT),o=it.map((s,i)=>({v:s,t:esc(s),ok:i===0,why:i===0?'':'Something is missing or in the wrong place.'}));
+      return {html:'Which sentence is punctuated <b>correctly</b>?',opts:shuffle(o),expl:`Correct: ${esc(it[0])}`}}},
+   {id:'homo',name:'Choose the right word',first:'Say the sentence with each word. Which one is spelt for this job?',
+    gen(lv){const it=pick(EN_HOMO),o=[it[1]].concat(it[2]).map((v,i)=>({v,t:esc(v),ok:i===0,why:i===0?'':`"${esc(v)}" is a different word with a different job.`}));
+      return {html:`Choose the word that fits the gap.<div class="th-pass"><p>${esc(it[0]).replace('___','<b>_____</b>')}</p></div>`,opts:shuffle(o),expl:`"${it[1]}" fits: ${it[0].replace('___',it[1])}`}}},
+   {id:'pos',name:'Types of word',first:'Say what each word does in the sentence. Is it a name, an action, a describing word?',
+    gen(lv){const sent=pick(EN_POS);let kind,pool,g=0;
+      do{kind=pick(['noun','verb','adj','adverb']);pool=sent.filter(w=>w[1]===kind);g++}while(pool.length<2&&g<40);
+      const right=shuffle(pool).slice(0,2),other=shuffle(sent.filter((w,i,arr)=>w[1]!==kind&&arr.findIndex(x=>x[0]===w[0])===i)).slice(0,3);
+      const txt=sent.map(w=>w[0]).join(' ').replace(/^(.)/,c=>c)+'.',o=right.map(w=>({v:w[0],t:w[0],ok:true,why:''})).concat(other.map(w=>({v:w[0],t:w[0],ok:false,why:`"${esc(w[0])}" is not ${kind==='adj'?'an adjective':'a'+(kind==='adverb'?'n adverb':' '+kind)}.`})));
+      return {html:`<div class="th-pass"><p>${esc(txt)}</p></div>Choose the <b>two ${EN_POSNAME[kind]}</b> in this sentence.<br><small>${EN_POSHELP[kind]}</small>`,kind:'multi',n:2,opts:shuffle(o),expl:`The ${EN_POSNAME[kind]} here are ${right.map(w=>'"'+w[0]+'"').join(' and ')}.`}}},
+   {id:'evid',name:'Finding evidence',first:'Read the whole passage once. Then go back and find the sentences that prove it.',
+    gen(lv){const p=pick(EN_PASS),e=pick(p.ev),o=e.show.map(i=>({v:i,t:esc(p.s[i]),ok:e.ok.includes(i),why:e.ok.includes(i)?'':'This sentence does not prove it.'}));
+      return {html:enPass(p,e.q),kind:'multi',n:2,opts:shuffle(o),expl:e.expl}}},
+   {id:'comp',name:'Reading closely',first:'Find the part of the passage the question is about. Read the sentences around it.',
+    gen(lv){const p=pick(EN_PASS),c=pick(p.cp),o=[{v:c.ok,t:esc(c.ok),ok:true,why:''}].concat(c.wrong.map(w=>({v:w,t:esc(w),ok:false,why:'That does not fit what the passage says.'})));
+      return {html:enPass(p,c.q),opts:shuffle(o),expl:c.expl}}}];
+  const POOLS={maths:MATHS,reason:VERBAL,english:ENGLISH,mixed:MATHS.concat(VERBAL,ENGLISH)};
   const poolFor=sec=>POOLS[sec]||MATHS;
 
   /* ---------- the session ---------- */
@@ -309,7 +405,7 @@ const Trial=(function(){
   function newS(){return {sel:[],typed:'',t0:Date.now(),chipDone:false,chipOpen:false,msg:'',checked:false,res:null}}
   function makeQ(){
     const pool=poolFor(T.key);let fam,g=0;
-    const wk=(S.settings&&S.settings.weekTopic)||'',wf=wk==='negatives'?'neg':wk==='bidmas'?'bidmas':'';
+    const wk=(S.settings&&S.settings.weekTopic)||'',wf=wk==='negatives'?'neg':wk==='bidmas'?'bidmas':wk==='fractions'?pick(['impr','fracof']):'';
     if(wf&&(T.key==='maths'||T.key==='mixed')&&Math.random()<.4&&!T.recent.includes(wf)){const f=pool.find(x=>x.id===wf);if(f){T.recent.unshift(f.id);T.recent=T.recent.slice(0,3);const q=f.gen(T.lv);q.fam=f.id;q.famName=f.name;q.first=f.first;q.lv=T.lv;return q}}
     do{fam=pick(pool);g++}while((T.recent.includes(fam.id)||(T.recent.length>1&&T.recent[0]===fam.id))&&g<20);
     T.recent.unshift(fam.id);T.recent=T.recent.slice(0,3);
@@ -457,5 +553,5 @@ const Trial=(function(){
       <tr><th>Parked</th><td class="num">${n.park}</td></tr><tr><th>Answered in under 2 seconds</th><td class="num">${n.fast}</td></tr><tr><th>Named the type right</th><td class="num">${pc(n.tyOk,n.tyOk+n.tyMiss)}</td></tr>
       <tr><th>Buildings standing in Your Town</th><td class="num">${((S.yard&&S.yard.town)||[]).length}</td></tr><tr><th>Surveyor questions right (about the child's own buildings)</th><td class="num">${S.yard&&S.yard.surv?S.yard.surv.ok+' of '+S.yard.surv.q:'–'}</td></tr></table>
       <table><tr><th>Question type</th><th>Done</th><th>Right</th></tr>${fams}</table><table><tr><th>Question level</th><th>Done</th><th>Right</th></tr>${lvs}</table>`:'<p class="note">Off for this player. It is on by default for Ruan.</p>'}</div>`}
-  return {enabled,todays,doneToday,gateOK,pill,lamps,commission,pending,migrate,start,card,box,state:st,gen:{MATHS,VERBAL,POOLS},opts,_t:()=>T,_render:()=>render()};
+  return {enabled,todays,doneToday,gateOK,pill,lamps,commission,pending,migrate,start,card,box,state:st,gen:{MATHS,VERBAL,ENGLISH,POOLS,EN_PASS,EN_POS,EN_WORDS,EN_PUNCT,EN_HOMO},opts,_t:()=>T,_render:()=>render()};
 })();

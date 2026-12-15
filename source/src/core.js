@@ -89,7 +89,7 @@ function saveState(){
   if(SAVE_LOCKED){ storageOK=false; return; }
   if(S.log.length>1600) S.log=S.log.slice(-1200);
   if(S.sessions.length>400) S.sessions=S.sessions.slice(-300);
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));storageOK=true;}catch(e){storageOK=false;}
+  try{S.savedAt=Date.now();localStorage.setItem(SAVE_KEY,JSON.stringify(S));storageOK=true;}catch(e){storageOK=false;}
 }
 function rollDay(){ try{ if(typeof Trial!=='undefined') Trial.migrate(); }catch(e){}
   if(S.day.date!==today()){ S.day={date:today(),trained:false,dashDone:false,fed:false,extra:0}; S.care.pets=0; S.care.petDate=today(); } }

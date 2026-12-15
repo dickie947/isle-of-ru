@@ -126,11 +126,16 @@ function ydIconURL(id){ydSprites();return ydIcon[id]||(ydIcon[id]=SPR.yp[id].toD
 /* neighbours that join up: walls, doors and windows form one wall; fences join fences and gates; roofs, towers, hulls, sails and floors join their own kind */
 const YD_WALLISH=['wallW','wallS','window','door','gate','shield'],YD_ROOFISH=['roof','mead'];
 const ydJoin=(a,b)=>!!a&&!!b&&(a===b||(YD_WALLISH.includes(a)&&YD_WALLISH.includes(b))||(a==='fence'&&b==='gate')||(a==='gate'&&b==='fence')||(YD_ROOFISH.includes(a)&&YD_ROOFISH.includes(b)));
-function ydMask(p,i,j,id){const g=(x,y)=>ydJoin(id,p[x+','+y]);return (g(i-1,j)?1:0)|(g(i+1,j)?2:0)|(id==='floor'?((g(i,j-1)?4:0)|(g(i,j+1)?8:0)):0)}
-function ydSpr(id,m){ydSprites();if(!m)return SPR.yp[id];const k=id+':'+m;return SPR.ypv[k]||(SPR.ypv[k]=mk(40,YP_BY[id].h,c=>YDR[id](c,YP_BY[id].h,!!(m&1),!!(m&2),!!(m&4),!!(m&8))))}
+function ydMask(p,i,j,id,R){const f=R?(R[i+','+j]|0)&3:0;if(f&&id!=='floor')return f<<4;const g=(x,y)=>ydJoin(id,p[x+','+y]);return (g(i-1,j)?1:0)|(g(i+1,j)?2:0)|(id==='floor'?((g(i,j-1)?4:0)|(g(i,j+1)?8:0)):0)}
+/* a piece that is turned: 1 right (seen edge-on), 2 back (mirrored, a little shaded), 3 left (edge-on the other way) */
+function ydFaceSpr(id,f){const base=SPR.yp[id],h=YP_BY[id].h;
+  return mk(40,h,c=>{
+    if(f===2){c.save();c.translate(40,0);c.scale(-1,1);c.drawImage(base,0,0,40,h);c.restore();c.globalCompositeOperation='source-atop';c.fillStyle='rgba(40,30,70,.22)';c.fillRect(0,0,40,h)}
+    else{c.save();c.translate(20,0);c.scale(f===1?.56:-.56,1);c.translate(-20,0);c.drawImage(base,0,0,40,h);c.restore();c.globalCompositeOperation='source-atop';c.fillStyle=f===1?'rgba(0,0,0,.16)':'rgba(255,255,255,.1)';c.fillRect(0,0,40,h)}})}
+function ydSpr(id,m){ydSprites();if(!m)return SPR.yp[id];const k=id+':'+m;return SPR.ypv[k]||(SPR.ypv[k]=(m&48)?ydFaceSpr(id,(m>>4)&3):mk(40,YP_BY[id].h,c=>YDR[id](c,YP_BY[id].h,!!(m&1),!!(m&2),!!(m&4),!!(m&8))))}
 
 /* ---------- state ---------- */
-function yd(){const y=S.yard=S.yard||{};y.stock=y.stock||Object.assign({},YD_START);y.p=y.p||{};y.crate=y.crate||'';y.name=y.name||'';y.town=y.town||[];
+function yd(){const y=S.yard=S.yard||{};y.stock=y.stock||Object.assign({},YD_START);y.p=y.p||{};y.crate=y.crate||'';y.name=y.name||'';y.town=y.town||[];y.rot=y.rot||{};
   if(y.size===undefined)y.size=Object.keys(y.p).length?'hall':'';   /* a build made before v2.9.0 is a great hall */
   return y}
 const ydCost=id=>(YP_BY[id]||{cost:{}}).cost;
@@ -149,9 +154,9 @@ ISLES.splice(1,0,BUILDER);
 
 const YD_SPOTS={crate:[16.8,22.8],sign:[24,21.4],board:[31.2,22.8]};
 /* put a set of pieces into the world: ox,oy is where the plot's top-left cell lands */
-function ydWorldPieces(p,ox,oy){
+function ydWorldPieces(p,ox,oy,R){
   Object.keys(p).forEach(k=>{const [px,py]=k.split(',').map(Number),id=p[k],def=YP_BY[id];if(!def)return;const wx=ox+px,wy=oy+py;
-    const spr=ydSpr(id,ydMask(p,px,py,id));
+    const spr=ydSpr(id,ydMask(p,px,py,id,R));
     if(id==='floor')addObj(spr,wx,wy,0,0,{});
     else addObj(spr,wx+.5,wy+1,20,def.h-1,{});
     if(def.solid)block([[wx,wy]],null,null)})}
@@ -163,7 +168,7 @@ function yardBuild(){
   const lit=typeof Trial!=='undefined'&&Trial.enabled()&&Trial.gateOK();
   if(lit)prop(SPR.ydSignLit,YD_SPOTS.sign[0],YD_SPOTS.sign[1],45,108,'yard:build');else prop(SPR.ydSign,YD_SPOTS.sign[0],YD_SPOTS.sign[1],25,72,'yard:build');
   prop(SPR.ydBoard,YD_SPOTS.board[0],YD_SPOTS.board[1],30,80,'yard:gallery');
-  ydWorldPieces(y.p,ox,oy)}
+  ydWorldPieces(y.p,ox,oy,y.rot)}
 
 /* ---------- acts: crate, build sign, gallery board, and (town.js) the town ---------- */
 function yardAct(a){
@@ -178,7 +183,7 @@ function yardAct(a){
   if(a==='edit')return ydEditAsk();
   if(a.startsWith('enter:'))return ydEnter(+a.slice(6));
 }
-function ydBuildTap(){const y=yd();if(y.size||Object.keys(y.p).length)return ydOpen('plot');ydSizeChoice()}
+function ydBuildTap(){const y=yd();if(!ltOK()){ltOut(true);return}if(y.size||Object.keys(y.p).length)return ydOpen('plot');ydSizeChoice()}
 function ydSizeChoice(){
   const y=yd(),n=y.town.length;
   openSheet(`<div class="row spread"><h2>What will you build?</h2><button class="btn btn-ghost btn-sm" data-yd="gclose">${ic('close',18)} Close</button></div>
@@ -205,25 +210,28 @@ function ydIntro(){
 let YE=null;   /* {sel, undo:[], stroke:null, name, msg, down, tgt:'plot'|index in town, pop} */
 const ydRec=()=>YE&&YE.tgt!=='plot'?yd().town[YE.tgt]:null;
 const ydP=()=>{const r=ydRec();return r?r.p:yd().p};
-const ydSetP=o=>{const r=ydRec();if(r)r.p=o;else yd().p=o};
+const ydSetP=o=>{const r=ydRec();if(r)r.p=o;else yd().p=o;ydSetR({})};
+const ydR=()=>{const r=ydRec();if(r)return r.rot||(r.rot={});const y=yd();return y.rot||(y.rot={})};
+const ydSetR=o=>{const r=ydRec();if(r)r.rot=o;else yd().rot=o};
+const YD_FACES=['Front','Right','Back','Left'];
 const ydCD=()=>{const r=ydRec();if(r)return {c:r.c,r:r.r};const d=ydDim(yd().size||'hall');return {c:d.c,r:d.r}};
 const ydTL=c=>c>=20?48:c>=10?60:72;   /* canvas pixels per square: bigger squares for smaller plots */
 /* the pieces, back to front. dx,dy: top-left pixel of cell (i0,j0). pop: {i,j,k} settles a piece just placed */
-function ydPieces(ctx,p,tile,dx,dy,i0,j0,pop){
+function ydPieces(ctx,p,tile,dx,dy,i0,j0,pop,R){
   const f=tile/40;
   Object.keys(p).map(k=>k.split(',').map(Number).concat(p[k])).filter(a=>YP_BY[a[2]]).sort((a,b)=>(a[2]==='floor'?-1:0)-(b[2]==='floor'?-1:0)||a[1]-b[1]||a[0]-b[0])
-   .forEach(([i,j,id])=>{const spr=ydSpr(id,ydMask(p,i,j,id)),h=YP_BY[id].h,x=dx+(i-i0)*tile,y=dy+(j-j0+1)*tile;
+   .forEach(([i,j,id])=>{const spr=ydSpr(id,ydMask(p,i,j,id,R)),h=YP_BY[id].h,x=dx+(i-i0)*tile,y=dy+(j-j0+1)*tile;
     const pp=pop&&pop.i===i&&pop.j===j;
     if(pp){ctx.save();ctx.translate(x+tile/2,y);ctx.scale(1+.18*pop.k,1-.14*pop.k);ctx.translate(-tile/2,0)}
     if(id==='floor')ctx.drawImage(spr,pp?0:x,pp?-tile:y-tile,tile,tile);
     else ctx.drawImage(spr,pp?0:x,pp?-h*f:y-h*f,40*f,h*f);
     if(pp)ctx.restore()})}
-function ydDraw(ctx,p,tile,grid,cols,rows,pop){
+function ydDraw(ctx,p,tile,grid,cols,rows,pop,R){
   ydSprites();cols=cols||YD.cols;rows=rows||YD.rows;const W_=cols*tile,Hh=rows*tile;ctx.clearRect(0,0,W_,Hh);
   if(grid){ctx.fillStyle='#8fbf5a';ctx.fillRect(0,0,W_,Hh);ctx.fillStyle='rgba(255,255,255,.07)';for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)if((i+j)%2)ctx.fillRect(i*tile,j*tile,tile,tile);
     ctx.strokeStyle='rgba(60,90,30,.35)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<=cols;i++){ctx.moveTo(i*tile+.5,0);ctx.lineTo(i*tile+.5,Hh)}for(let j=0;j<=rows;j++){ctx.moveTo(0,j*tile+.5);ctx.lineTo(W_,j*tile+.5)}ctx.stroke()}
-  ydPieces(ctx,p,tile,0,0,0,0,pop)}
-function ydRedraw(){const cv=document.getElementById('ydcv');if(!cv||!YE)return;const d=ydCD();ydDraw(cv.getContext('2d'),ydP(),ydTL(d.c),true,d.c,d.r,YE.pop)}
+  ydPieces(ctx,p,tile,0,0,0,0,pop,R)}
+function ydRedraw(){const cv=document.getElementById('ydcv');if(!cv||!YE)return;const d=ydCD();ydDraw(cv.getContext('2d'),ydP(),ydTL(d.c),true,d.c,d.r,YE.pop,ydR())}
 function ydPopLoop(){
   if(!YE||!YE.pop)return;const a=(performance.now()-YE.pop.t0)/1000;
   if(a>=.2){YE.pop=null;ydRedraw();return}
@@ -234,10 +242,12 @@ function ydRefreshBits(){const s=document.getElementById('ydstock');if(s)s.inner
   const u=document.getElementById('ydundo');if(u)u.disabled=!YE||!YE.undo.length;
   document.querySelectorAll('.yd-p').forEach(b=>{const id=b.dataset.id;b.classList.toggle('sel',YE&&YE.sel===id);const c=ydCost(id);if(id!=='erase')b.classList.toggle('yd-no',!ydCan(yd().stock,c))})}
 function ydOpen(tgt){
-  const y=yd();tgt=(tgt===undefined||tgt===null||typeof tgt==='object')?'plot':tgt;const rec=tgt==='plot'?null:y.town[tgt];if(tgt!=='plot'&&!rec)return;
-  YE={sel:'wallW',undo:[],stroke:null,name:(rec?rec.n:y.name)||'',msg:'',down:false,tgt,pop:null};
+  if(!ltOK()){ltOut(true);return}
+  LT.lock=false;const y=yd();tgt=(tgt===undefined||tgt===null||typeof tgt==='object')?'plot':tgt;const rec=tgt==='plot'?null:y.town[tgt];if(tgt!=='plot'&&!rec)return;
+  YE={sel:'wallW',face:0,undo:[],stroke:null,name:(rec?rec.n:y.name)||'',msg:'',down:false,tgt,pop:null};
   const dm=ydCD(),TL=ydTL(dm.c),wpct=Math.min(100,Math.round(dm.c/16*100));
   const earned=y.earned||[],tray=YP.filter(p=>!p.earn||earned.includes(p.id)).map(p=>`<button class="yd-p" data-yd="sel" data-id="${p.id}"><img src="${ydIconURL(p.id)}" alt=""><span class="yd-n">${p.name}</span><span class="yd-c">${YD_MATS.filter(([m])=>p.cost[m]).map(([m,nm,em])=>p.cost[m]+em).join(' ')}</span></button>`).join('')
+    +`<button class="yd-p" data-yd="sel" data-id="turn"><span class="yd-x">⟳</span><span class="yd-n">Turn</span><span class="yd-c">tap a piece</span></button>`
     +`<button class="yd-p" data-yd="sel" data-id="erase"><span class="yd-x">↩</span><span class="yd-n">Take down</span><span class="yd-c">gives it back</span></button>`;
   const chips=YD_NAMES.map(n=>`<button class="btn btn-sm yd-chip${YE.name===n?' sel':''}" data-yd="name" data-n="${n}">${n}</button>`).join('');
   const sz=rec?ydDim(rec.s):ydDim(y.size||'hall'),empty=!rec&&!Object.keys(y.p).length;
@@ -247,7 +257,7 @@ function ydOpen(tgt){
     <canvas id="ydcv" width="${dm.c*TL}" height="${dm.r*TL}" style="width:${wpct}%;margin:6px auto" aria-label="Your building plot"></canvas>
     <div id="ydmsg" class="yd-msg">${rec?'Change your building. Pick a piece, then tap or drag on the plan.':'Pick a piece, then tap or drag on the plot. Tap <b>Take down</b> to put a piece back in your stock. <b>Tip:</b> put a <b>Door</b> in a wall so you can walk in.'}</div>
     <div class="yd-tray">${tray}</div>
-    <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn btn-sm" id="ydundo" data-yd="undo" disabled>Undo</button><button class="btn btn-sm btn-ghost" data-yd="clear">Put everything back</button>${empty?'<button class="btn btn-sm btn-ghost" data-yd="resize">A different size</button>':''}</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn btn-sm" id="ydundo" data-yd="undo" disabled>Undo</button><button class="btn btn-sm" id="ydface" data-yd="face" title="Which way the next piece faces">Faces: Front</button><button class="btn btn-sm btn-ghost" data-yd="clear">Put everything back</button>${empty?'<button class="btn btn-sm btn-ghost" data-yd="resize">A different size</button>':''}</div>
     <p class="note" style="margin:6px 0 2px"><b>Name your build</b></p><div class="yd-chips">${chips}</div>
     <div style="margin:6px 0"><input id="ydname" class="yd-in" maxlength="18" placeholder="or type your own name" value="${esc(YE.name&&!YD_NAMES.includes(YE.name)?YE.name:'')}" aria-label="Name your build"></div>
     <div class="row" style="margin-top:8px;gap:10px;flex-wrap:wrap">${rec?'':'<button class="btn btn-ember" data-yd="raise">Raise it in Your Town</button>'}<button class="btn" data-yd="show">Show my build to the family</button></div>`,{wide:true});
@@ -262,9 +272,13 @@ function ydOpen(tgt){
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 }
 function ydApply(c){
+  if(!ltOK()){ltOut(false);return}
   const y=yd(),P_=ydP(),k=c[0]+','+c[1];if(YE.last===k)return;YE.last=k;
-  const old=P_[k]||null,sel=YE.sel,nw=sel==='erase'?null:sel;
-  if(old===nw)return;
+  const R_=ydR(),old=P_[k]||null,sel=YE.sel,ro=R_[k]|0;
+  if(sel==='turn'){if(!old||old==='floor'){return}const rn=(ro+1)%4;if(rn)R_[k]=rn;else delete R_[k];YE.stroke.push({k,old,nw:old,ro,rn});
+    try{Audio_.fx('tap')}catch(_){}ydMsg(`${YP_BY[old].name} now faces ${YD_FACES[rn].toLowerCase()}.`);YE.pop={i:c[0],j:c[1],k:1,t0:performance.now()};ydPopLoop();return}
+  const nw=sel==='erase'?null:sel,rn0=nw&&nw!=='floor'?(YE.face|0):0;
+  if(old===nw){if(!nw||ro===rn0)return;if(rn0)R_[k]=rn0;else delete R_[k];YE.stroke.push({k,old,nw,ro,rn:rn0});try{Audio_.fx('tap')}catch(_){}YE.pop={i:c[0],j:c[1],k:1,t0:performance.now()};ydPopLoop();return}
   const addC=nw?ydCost(nw):null,remC=old?ydCost(old):null;
   if(!ydCan(y.stock,addC,remC)){
     const def=YP_BY[nw],lack=YD_MATS.filter(([m])=>(y.stock[m]||0)-(def.cost[m]||0)+((remC&&remC[m])||0)<0)[0];
@@ -272,7 +286,8 @@ function ydApply(c){
     ydMsg(`A ${def.name.toLowerCase()} needs ${need} ${lack[1]} ${lack[2]}. You have ${have}. You need ${need-have} more.<br>${ydCounters(need,lack[2])} needed, ${ydCounters(have,lack[2])} in stock<br>Buy more at the crate with embers.`);return}
   YD_MATS.forEach(([m])=>{y.stock[m]=(y.stock[m]||0)-((addC&&addC[m])||0)+((remC&&remC[m])||0)});
   if(nw)P_[k]=nw;else delete P_[k];
-  YE.stroke.push({k,old,nw});
+  if(rn0)R_[k]=rn0;else delete R_[k];
+  YE.stroke.push({k,old,nw,ro,rn:rn0});
   const now=performance.now();if(!YE.snd||now-YE.snd>55){YE.snd=now;try{Audio_.fx(nw?'tap':'pop')}catch(_){}}
   ydMsg('');const s=document.getElementById('ydstock');if(s)s.innerHTML=ydStockHtml();
   if(nw){YE.pop={i:c[0],j:c[1],k:1,t0:now};ydPopLoop()}else{YE.pop=null;ydRedraw()}}
@@ -280,14 +295,14 @@ function ydUndo(){
   if(!YE||!YE.undo.length)return;const y=yd(),P_=ydP(),st=YE.undo.pop();
   for(let i=st.length-1;i>=0;i--){const a=st[i],addC=a.old?ydCost(a.old):null,remC=a.nw?ydCost(a.nw):null;
     YD_MATS.forEach(([m])=>{y.stock[m]=(y.stock[m]||0)-((addC&&addC[m])||0)+((remC&&remC[m])||0)});
-    if(a.old)P_[a.k]=a.old;else delete P_[a.k]}
+    if(a.old)P_[a.k]=a.old;else delete P_[a.k];{const R_=ydR();if(a.ro)R_[a.k]=a.ro;else delete R_[a.k]}}
   saveState();ydMsg('Undone.');ydRefreshBits()}
 function ydClear(){
   const P_=ydP(),n=Object.keys(P_).length;if(!n){ydMsg('The plot is already empty.');return}
   openSheet(`<div class="center" style="padding:10px"><h2>Put everything back?</h2><p class="sub">All ${n} pieces go back into your stock, and nothing is lost. You can build again straight away.</p>
     <div class="row" style="justify-content:center;gap:10px"><button class="btn btn-ember" data-yd="clear-yes">Put it all back</button><button class="btn btn-ghost" data-yd="clear-no">Keep building</button></div></div>`)}
 function ydClearYes(){
-  const y=yd(),P_=ydP(),tgt=YE?YE.tgt:'plot';Object.keys(P_).forEach(k=>{const c=ydCost(P_[k]);YD_MATS.forEach(([m])=>{y.stock[m]=(y.stock[m]||0)+((c&&c[m])||0)})});ydSetP({});saveState();ydOpen(tgt);ydMsg('Everything is back in your stock.')}
+  const y=yd(),P_=ydP(),tgt=YE?YE.tgt:'plot';Object.keys(P_).forEach(k=>{const c=ydCost(P_[k]);YD_MATS.forEach(([m])=>{y.stock[m]=(y.stock[m]||0)+((c&&c[m])||0)})});ydSetP({});ydSetR({});saveState();ydOpen(tgt);ydMsg('Everything is back in your stock.')}
 function ydClose(){
   const tgt=YE?YE.tgt:'plot';YE=null;closeSheet();
   if(tgt!=='plot'){ydReenter();return}
@@ -311,7 +326,7 @@ function ydShow(){
   if(!n){ydMsg('Build something first, then show it to the family.');return}
   const f=Fam.get();f.builds=f.builds||{};const old=f.builds[SAVE_KEY]||{};
   f.names[SAVE_KEY]=f.names[SAVE_KEY]||(S.hero&&S.hero.name)||'Someone';
-  f.builds[SAVE_KEY]={n:(YE&&YE.name)||(rec?rec.n:y.name)||'My build',p:Object.assign({},P_),c:dm.c,r:dm.r,ts:today(),react:old.react||{}};
+  f.builds[SAVE_KEY]={n:(YE&&YE.name)||(rec?rec.n:y.name)||'My build',p:Object.assign({},P_),rot:Object.assign({},ydR()),c:dm.c,r:dm.r,ts:today(),react:old.react||{}};
   Fam.put(f);if(!rec)y.name=(YE&&YE.name)||y.name;y.shown=today();saveState();
   ydMsg(`Shown! Your brother or sister can see "${f.builds[SAVE_KEY].n}" on the gallery board in the Builder's Yard.`)}
 function ydGallery(){
@@ -323,7 +338,7 @@ function ydGallery(){
     const stick=own?'':`<div class="yd-st">${YD_STICKERS.map(s=>`<button class="btn btn-sm${react[mine]===s?' sel':''}" data-yd="react" data-k="${k}" data-s="${s}">${s}</button>`).join('')}</div>`;
     return `<div class="card yd-card"><canvas class="yd-th" data-k="${k}" width="320" height="160"></canvas><b>${esc(ydWho(f,k))}'s ${esc(e.n||'build')}</b>${own?'<small>This is yours</small>':''}${got?`<small>${got}</small>`:''}${stick}${own?'':`<button class="btn btn-sm btn-ember" data-yd="copy" data-k="${k}">Build this too</button>`}</div>`}).join('');
   openSheet(`<div class="row spread"><h2>The Gallery</h2><button class="btn btn-ghost btn-sm" data-yd="gclose">${ic('close',18)} Close</button></div><p class="sub">Look, enjoy, and leave a kind sticker. Nobody can change anyone else's build.</p><div class="shop">${cards}</div>`,{wide:true});
-  document.querySelectorAll('.yd-th').forEach(cv=>{const e=b[cv.dataset.k];if(!e)return;const c=e.c||24,r=e.r||12,tl=Math.max(8,Math.floor(Math.min(320/c,160/r)));cv.width=c*tl;cv.height=r*tl;cv.style.width=Math.max(40,Math.round(c/24*100))+'%';ydDraw(cv.getContext('2d'),e.p,tl,true,c,r)});
+  document.querySelectorAll('.yd-th').forEach(cv=>{const e=b[cv.dataset.k];if(!e)return;const c=e.c||24,r=e.r||12,tl=Math.max(8,Math.floor(Math.min(320/c,160/r)));cv.width=c*tl;cv.height=r*tl;cv.style.width=Math.max(40,Math.round(c/24*100))+'%';ydDraw(cv.getContext('2d'),e.p,tl,true,c,r,null,e.rot)});
 }
 function ydReact(k,s){const f=Fam.get();if(!f.builds||!f.builds[k])return;const r=f.builds[k].react=f.builds[k].react||{};r[SAVE_KEY]=r[SAVE_KEY]===s?'':s;Fam.put(f);ydGallery()}
 function ydCopy(k){
@@ -339,11 +354,11 @@ function ydCopy(k){
     <button class="btn btn-ember" data-yd="copy-go" data-k="${k}" data-all="${can?1:0}">${can?'Build it':'Build as much as I can'}</button><button class="btn btn-ghost" data-yd="copy-no">Not now</button></div></div>`)}
 function ydCopyGo(k){
   const f=Fam.get(),e=f.builds&&f.builds[k];if(!e)return;const y=yd();
-  Object.keys(y.p).forEach(q=>{const c=ydCost(y.p[q]);YD_MATS.forEach(([m])=>{y.stock[m]=(y.stock[m]||0)+((c&&c[m])||0)})});y.p={};
+  Object.keys(y.p).forEach(q=>{const c=ydCost(y.p[q]);YD_MATS.forEach(([m])=>{y.stock[m]=(y.stock[m]||0)+((c&&c[m])||0)})});y.p={};y.rot={};
   const ec=e.c||24,er=e.r||12;y.size=(ec<=8&&er<=6)?'hut':(ec<=12&&er<=8)?'house':'hall';
   let placed=0,skipped=0;
   Object.keys(e.p).sort((a,b)=>{const A=a.split(',').map(Number),B=b.split(',').map(Number);return(e.p[a]==='floor'?-1:0)-(e.p[b]==='floor'?-1:0)||A[1]-B[1]||A[0]-B[0]}).forEach(q=>{
-    const id=e.p[q];if(!YP_BY[id])return;const c=ydCost(id);if(ydCan(y.stock,c,null)){YD_MATS.forEach(([m])=>{y.stock[m]-=(c[m]||0)});y.p[q]=id;placed++}else skipped++});
+    const id=e.p[q];if(!YP_BY[id])return;const c=ydCost(id);if(ydCan(y.stock,c,null)){YD_MATS.forEach(([m])=>{y.stock[m]-=(c[m]||0)});y.p[q]=id;if(e.rot&&e.rot[q]&&id!=='floor')y.rot[q]=e.rot[q];placed++}else skipped++});
   y.name=e.n||y.name;saveState();Village.refresh&&Village.refresh();
   vsay(skipped?`Built ${placed} pieces. ${skipped} more need materials you do not have yet. Buy more at the crate and add them in the Build screen.`:`Built! All ${placed} pieces are in your yard. Tap the Build sign to change anything.`)}
 
@@ -355,7 +370,8 @@ document.addEventListener('click',e=>{
   if(a==='size'){const y=yd();y.size=el.dataset.k;saveState();closeSheet();Village.refresh&&Village.refresh();ydOpen('plot');return}
   if(a==='resize'){YE=null;closeSheet();ydSizeChoice();return}
   if(a==='raise'){ydRaise();return}
-  if(a==='sel'&&YE){YE.sel=el.dataset.id;ydRefreshBits();const d=YE.sel==='erase'?'Tap a piece on the plot to take it down. Its materials come back to you.':`${YP_BY[YE.sel].name}: tap or drag on the plot to place it.`;ydMsg(d);return}
+  if(a==='face'&&YE){YE.face=(YE.face+1)%4;el.textContent='Faces: '+YD_FACES[YE.face];ydMsg(`The next pieces you place face ${YD_FACES[YE.face].toLowerCase()}. Tap Turn, then a piece, to turn one you have already placed.`);return}
+  if(a==='sel'&&YE){YE.sel=el.dataset.id;ydRefreshBits();const d=YE.sel==='erase'?'Tap a piece on the plot to take it down. Its materials come back to you.':YE.sel==='turn'?'Tap a piece to turn it a quarter. Front, right, back, left.':`${YP_BY[YE.sel].name}: tap or drag on the plot to place it. It faces ${YD_FACES[YE.face||0].toLowerCase()}.`;ydMsg(d);return}
   if(a==='undo'){ydUndo();return}
   if(a==='clear'){ydClear();return}
   if(a==='clear-yes'){ydClearYes();return}

@@ -65,7 +65,7 @@ function twUseSay(){
 function twShare(){
   try{const y=yd(),f=Fam.get();f.names[SAVE_KEY]=f.names[SAVE_KEY]||(S.hero&&S.hero.name)||'Someone';f.towns=f.towns||{};
     const old=(f.towns[SAVE_KEY]&&f.towns[SAVE_KEY].b)||[];
-    f.towns[SAVE_KEY]={b:y.town.map(b=>{const o=old.find(q=>q.id===b.id);return {id:b.id,n:b.n,s:b.s,c:b.c,r:b.r,p:b.p,door:b.door,use:b.use||'',res:b.res||'',storm:b.storm||0,dad:b.dad||null,react:(o&&o.react)||{}}})};
+    f.towns[SAVE_KEY]={b:y.town.map(b=>{const o=old.find(q=>q.id===b.id);return {id:b.id,n:b.n,s:b.s,c:b.c,r:b.r,p:b.p,rot:b.rot||{},door:b.door,use:b.use||'',res:b.res||'',storm:b.storm||0,dad:b.dad||null,react:(o&&o.react)||{}}})};
     Fam.put(f)}catch(_){}}
 const twOthers=()=>{const f=Fam.get(),t=f.towns||{};return Object.keys(t).filter(k=>k!==SAVE_KEY&&t[k]&&t[k].b&&t[k].b.length)};
 function twVisitList(){
@@ -75,7 +75,7 @@ function twVisitList(){
     <div class="yd-st">${YD_STICKERS.map(s=>`<button class="btn btn-sm${got===s?' sel':''}" data-yd="vt-react" data-k="${k}" data-i="${i}" data-s="${s}">${s}</button>`).join('')}</div>
     <button class="btn btn-sm btn-ember" data-yd="vt-in" data-k="${k}" data-i="${i}">Visit inside</button></div>`}).join('')).join('');
   openSheet(`<div class="row spread"><h2>Visit a town</h2><button class="btn btn-ghost btn-sm" data-yd="gclose">${ic('close',18)} Close</button></div><p class="sub">You can walk inside, look around and leave a kind sticker. Nobody can change anyone else's building.</p><div class="shop">${cards}</div>`,{wide:true});
-  document.querySelectorAll('.yd-vt').forEach(cv=>{const b=f.towns[cv.dataset.k].b[+cv.dataset.i];if(!b)return;const c=b.c||24,r=b.r||12,tl=Math.max(8,Math.floor(Math.min(236/c,146/r)));cv.width=c*tl;cv.height=r*tl;cv.style.width=Math.max(40,Math.round(c/24*100))+'%';ydDraw(cv.getContext('2d'),b.p,tl,true,c,r)})}
+  document.querySelectorAll('.yd-vt').forEach(cv=>{const b=f.towns[cv.dataset.k].b[+cv.dataset.i];if(!b)return;const c=b.c||24,r=b.r||12,tl=Math.max(8,Math.floor(Math.min(236/c,146/r)));cv.width=c*tl;cv.height=r*tl;cv.style.width=Math.max(40,Math.round(c/24*100))+'%';ydDraw(cv.getContext('2d'),b.p,tl,true,c,r,null,b.rot)})}
 async function twVisitIn(k,i){
   const f=Fam.get(),b=f.towns&&f.towns[k]&&f.towns[k].b[i];if(!b||VS.traveling)return;
   TW.vis={k,i};TW.visRec=b;TW.cur=null;closeSheetSafe();
@@ -134,7 +134,7 @@ function twStorm(n){
      :r.floors<4?`<p class="yd-q">There are not enough floor squares to test. Add some floor inside.</p>`
      :`<p class="yd-q">The wind blew in. ${r.wet.length} of ${r.floors} floor squares got wet.</p><p class="sub">${r.floors} − ${r.wet.length} = ${dry} squares stayed dry. The blue squares are where the rain got in. Close the gaps with walls, then test again.</p>`}
     <div class="row" style="justify-content:center;gap:10px"><button class="btn btn-ghost" data-yd="gclose">Close</button></div></div>`);
-  const cv=document.getElementById('twstorm');if(cv){const c=b.c||24,rr=b.r||12,tl=Math.max(8,Math.floor(Math.min(320/c,200/rr)));cv.width=c*tl;cv.height=rr*tl;const g=cv.getContext('2d');ydDraw(g,b.p,tl,true,c,rr);
+  const cv=document.getElementById('twstorm');if(cv){const c=b.c||24,rr=b.r||12,tl=Math.max(8,Math.floor(Math.min(320/c,200/rr)));cv.width=c*tl;cv.height=rr*tl;const g=cv.getContext('2d');ydDraw(g,b.p,tl,true,c,rr,null,b.rot);
     g.fillStyle='rgba(50,130,255,.6)';r.wet.forEach(k=>{const [i,j]=k.split(',').map(Number);g.fillRect(i*tl,j*tl,tl,tl)})}
   try{Audio_.fx(pass?'good':'soft')}catch(_){}}
 
@@ -177,6 +177,8 @@ function town2Click(a,el){
   if(a==='bk-storm'){twStorm(n);return true}
   if(a==='use-set'){const b=y.town[n];if(b&&TW_USE_BY[el.dataset.u]&&twDays()>=TW_USE_BY[el.dataset.u].d){b.use=b.use===el.dataset.u?'':el.dataset.u;saveState();twShare();twUseSheet(n);vtoast(b.use?'Chosen!':'Cleared.',1400)}return true}
   if(a==='res-set'){const b=y.town[n];if(b){const r=el.dataset.r;if(r)y.town.forEach(q=>{if(q.res===r)q.res=''});b.res=r;saveState();twShare();twUseSheet(n);if(Z===TOWNZ){buildObjects();hud()}}return true}
+  if(a==='lt-relight'){ltRelightGo();return true}
+  if(a==='lt-grown'){const l=ltState();l.left+=ltRel()*60;saveState();ltPaint();try{openGrownups('progress')}catch(_){}return true}
   if(a==='ch-open'){twChalSheet();return true}
   if(a==='ch-set'){const f=Fam.get();f.chal=f.chal||{};f.names[SAVE_KEY]=f.names[SAVE_KEY]||(S.hero&&S.hero.name)||'Someone';f.chal[SAVE_KEY]={id:el.dataset.id,ts:today(),done:{}};Fam.put(f);closeSheetSafe();vtoast('Challenge set! The family will see it in their Town Book.',3000);return true}
   if(a==='lego-done'){y.lego=y.lego||{};y.lego[twWeek()]=today();saveState();try{Audio_.fx('fanfare')}catch(_){}townBook();return true}

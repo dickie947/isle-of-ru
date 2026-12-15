@@ -23,7 +23,7 @@ function townSprites(){
     c.fillStyle='#f4e7c2';c.fillRect(11,11,38,22);c.fillStyle='#a8862a';c.beginPath();c.moveTo(18,22);c.lineTo(30,13);c.lineTo(42,22);c.closePath();c.fill();
     c.fillStyle='#b07a42';c.fillRect(21,22,18,9);c.fillStyle='#4a3020';c.fillRect(28,25,5,6);c.fillStyle='#d9342b';c.fillRect(40,8,10,3)});
 }
-const twSig=p=>Object.keys(p).sort().map(k=>k+p[k]).join('|');
+const twSig=(p,R)=>Object.keys(p).sort().map(k=>k+p[k]+((R&&R[k])||'')).join('|');
 function twBBox(p){
   let i0=1e9,j0=1e9,i1=-1,j1=-1;
   for(const k in p){if(!YP_BY[p[k]])continue;const [i,j]=k.split(',').map(Number);if(i<i0)i0=i;if(j<j0)j0=j;if(i>i1)i1=i;if(j>j1)j1=j}
@@ -31,12 +31,12 @@ function twBBox(p){
   return {i0,j0,i1,j1,w:i1-i0+1,h:j1-j0+1}}
 /* the small outside picture of a building, made from its own pieces. 2.5 squares of the plan are 1 tile of the town */
 function twExterior(rec){
-  const sig=twSig(rec.p),c=TW.ext[rec.id];if(c&&c.sig===sig)return c;
+  const sig=twSig(rec.p,rec.rot),c=TW.ext[rec.id];if(c&&c.sig===sig)return c;
   ydSprites();const bb=twBBox(rec.p),K=TW.K,H0=TW.HEAD,fw=Math.max(1,Math.ceil(bb.w*K/40)),fh=Math.max(1,Math.ceil(bb.h*K/40)),Wd=fw*40,Ht=H0+fh*40;
   const offX=(Wd-bb.w*K)/2,offY=fh*40-bb.h*K;
   const spr=mk(Wd,Ht,c=>{c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
     c.fillStyle='rgba(20,34,18,.2)';c.beginPath();c.ellipse(Wd/2,H0+offY+bb.h*K-1,bb.w*K/2+5,Math.max(5,bb.h*K*.3),0,0,6.3);c.fill();
-    ydPieces(c,rec.p,K,offX,H0+offY,bb.i0,bb.j0)});
+    ydPieces(c,rec.p,K,offX,H0+offY,bb.i0,bb.j0,null,rec.rot)});
   const out={sig,spr,fw,fh,ax:Wd/2,ay:Ht,bb,offX,offY};TW.ext[rec.id]=out;return out}
 
 /* ---------- the town's own ground rules: where a building may stand ---------- */
@@ -75,7 +75,7 @@ function twDraft(){
   const y=yd(),p=y.p,keys=Object.keys(p);if(keys.length<6)return null;
   const doors=keys.filter(k=>p[k]==='door').map(k=>k.split(',').map(Number));if(!doors.length)return null;
   doors.sort((a,b)=>b[1]-a[1]||a[0]-b[0]);const d=ydDim(y.size||'hall');
-  return {n:y.name||d.n,s:y.size||'hall',c:d.c,r:d.r,p:Object.assign({},p),door:doors[0]}}
+  return {n:y.name||d.n,s:y.size||'hall',c:d.c,r:d.r,p:Object.assign({},p),rot:Object.assign({},yd().rot||{}),door:doors[0]}}
 async function townBegin(){
   if(!twDraft())return;
   zoneState('town').visited=true;   /* the placement bar is the welcome */
@@ -120,8 +120,8 @@ function townPlaceCommit(){
   const pl=VS.place;if(!pl)return;
   if(!pl.ok){vtoast('It does not fit there. Move it to a green spot.',2200);return}
   const y=yd(),d=TW.TP.d,before=ydRank(y.town.length);
-  const rec={id:'b'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),n:d.n,s:d.s,c:d.c,r:d.r,p:d.p,x:pl.gx,y:pl.gy,fw:pl.fw,fh:pl.fh,ts:today(),door:d.door,warm:0};
-  y.town.push(rec);y.p={};y.name='';y.size='';saveState();twShare();twChalCheck();
+  const rec={id:'b'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),n:d.n,s:d.s,c:d.c,r:d.r,p:d.p,rot:d.rot||{},x:pl.gx,y:pl.gy,fw:pl.fw,fh:pl.fh,ts:today(),door:d.door,warm:0};
+  y.town.push(rec);y.p={};y.rot={};y.name='';y.size='';saveState();twShare();twChalCheck();
   TW.pop={id:rec.id,t:G.t+.04};townPlaceCancel(true);VS.focus={x:rec.x+rec.fw/2,y:rec.y+rec.fh/2};buildObjects();hud();
   for(let k=0;k<16;k++)parts.push({t:'dust',x:(rec.x+rec.fw*(.1+.8*Math.random()))*T,y:(rec.y+rec.fh)*T+(Math.random()-.5)*8,vx:(Math.random()-.5)*70,vy:-8-Math.random()*22,age:0,life:.9});
   try{Audio_.fx('pop');setTimeout(()=>Audio_.fx('good'),160)}catch(_){}
@@ -203,7 +203,7 @@ function twRoomZone(b){
   return z}
 function roomBuild(z){
   ydSprites();townSprites();const b=z.rec,p=b.p;
-  ydWorldPieces(p,z.ox,z.oy);
+  ydWorldPieces(p,z.ox,z.oy,b.rot);
   Object.keys(p).forEach(k=>{if(p[k]!=='door')return;const [i,j]=k.split(',').map(Number);trig.set(key(z.ox+i,z.oy+j),'yard:exit')});
   const sx=2.5,sy=z.H-2.2,i=Math.floor(sx),j=Math.floor(sy-.3);
   if(!z.visit){addObj(SPR.ydSign,sx,sy,25,72,{});block([[i,j]],null,'yard:edit');hitArea(i,j,[[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1]])}
@@ -261,4 +261,4 @@ function townClick(a,el){
   if(a==='bk-down-yes'){twTakeDown(+el.dataset.n);return}
   if(a==='bk-place'){closeSheetSafe();townBegin();return}
 }
-const YardApi={gbox:()=>twGrownBox(),share:()=>twShare(),land:()=>({level:twLevel(),cap:twCap(),open:twOpen}),uses:()=>TW_USES,wet:(b)=>twWet(b),storm:(n)=>twStorm(n),useSheet:(n)=>twUseSheet(n),visitList:()=>twVisitList(),visitIn:(k,i)=>twVisitIn(k,i),chal:()=>TW_CH,chalCheck:()=>twChalCheck(),lego:()=>twLegoText(),week:()=>twWeek(),roomExtras:(z)=>twRoomExtras(z),y:()=>yd(),dims:ydDim,enter:ydEnter,exit:ydExit,begin:townBegin,commit:townPlaceCommit,cancel:townPlaceCancel,fits:townFits,find:twFind,ext:twExterior,bbox:twBBox,TW,place:()=>VS.place,zone:()=>TOWNZ,rooms:ROOMS,survey:townSurvey,questions:twQuestions,tap:townPlaceTap,tick:townPlaceTick,book:townBook,rank:ydRank,roomZone:twRoomZone,ydOpen,ydApply:(c)=>ydApply(c),editor:()=>YE};
+const YardApi={lbox:()=>ltGrownBox(),face:(id,f)=>ydFaceSpr(id,f),lantern:()=>({on:ltOn(),left:ltState().left,relit:ltState().relit,ok:ltOK(),frac:ltFrac()}),ltTick:()=>ltTick(),ltOut:()=>ltOut(true),gbox:()=>twGrownBox(),share:()=>twShare(),land:()=>({level:twLevel(),cap:twCap(),open:twOpen}),uses:()=>TW_USES,wet:(b)=>twWet(b),storm:(n)=>twStorm(n),useSheet:(n)=>twUseSheet(n),visitList:()=>twVisitList(),visitIn:(k,i)=>twVisitIn(k,i),chal:()=>TW_CH,chalCheck:()=>twChalCheck(),lego:()=>twLegoText(),week:()=>twWeek(),roomExtras:(z)=>twRoomExtras(z),y:()=>yd(),dims:ydDim,enter:ydEnter,exit:ydExit,begin:townBegin,commit:townPlaceCommit,cancel:townPlaceCancel,fits:townFits,find:twFind,ext:twExterior,bbox:twBBox,TW,place:()=>VS.place,zone:()=>TOWNZ,rooms:ROOMS,survey:townSurvey,questions:twQuestions,tap:townPlaceTap,tick:townPlaceTick,book:townBook,rank:ydRank,roomZone:twRoomZone,ydOpen,ydApply:(c)=>ydApply(c),editor:()=>YE};

@@ -17,10 +17,15 @@ const ST_TYPES={
   mixneg:{name:'Longer negative sums',first:'Go one step at a time, left to right. Picture the number line and say the answer after each step.'},
   bidm1:{name:'Times before adding',first:'Find the times. Do it first and write the answer. Then add or take away.'},
   bidm2:{name:'Brackets first',first:'Find the brackets. Work out what is inside them first. Then do the rest.'},
-  bidm3:{name:'BIDMAS with negatives',first:'Use the checklist: brackets, then times, then add and take away from left to right. Keep the minus signs with their numbers.'}};
-const ST_RUNGS=[['read','cold'],['across','up'],['subneg','addneg'],['mulneg','sqneg'],['mixneg'],['bidm1'],['bidm2'],['bidm3']];   /* N1 to N5, B1 to B3 (6a, v2.8.0) */
-const ST_TOPIC={negatives:[0,1,2,3,4],bidmas:[5,6,7]};   /* "This week at school": that topic's rungs open at once and lead the mix */
-const ST_TOPIC_NAMES={negatives:'Negative numbers',bidmas:'BIDMAS'};
+  bidm3:{name:'BIDMAS with negatives',first:'Use the checklist: brackets, then times, then add and take away from left to right. Keep the minus signs with their numbers.'},
+  fread:{name:'Fractions on a line',first:'Count how many equal parts there are in each whole. That is the bottom number. Count the parts along to the dragon. That is the top number.'},
+  feq:{name:'Equal fractions',first:'Look at the bottom numbers. What did you multiply by to get from one to the other? Do the same to the top number.'},
+  fadd:{name:'Adding and taking away fractions',first:'The bottom numbers match, so they stay the same. Only the top numbers add or take away.'},
+  fdiff:{name:'Fractions with different bottoms',first:'Make the bottom numbers match first. Change the smaller bottom number into the bigger one, and do the same to its top number. Then add or take away the tops.'}};
+const ST_FRAC=['fread','feq','fadd','fdiff'];
+const ST_RUNGS=[['read','cold'],['across','up'],['subneg','addneg'],['mulneg','sqneg'],['mixneg'],['bidm1'],['bidm2'],['bidm3'],['fread'],['feq'],['fadd'],['fdiff']];   /* N1 to N5, B1 to B3 (6a, v2.8.0), F2 to F5 (7a, v2.10.0) */
+const ST_TOPIC={negatives:[0,1,2,3,4],bidmas:[5,6,7],fractions:[8,9,10,11]};   /* "This week at school": that topic's rungs open at once and lead the mix */
+const ST_TOPIC_NAMES={negatives:'Negative numbers',bidmas:'BIDMAS',fractions:'Fractions'};
 const ST_UNLOCK_AFTER=6;     /* a rung joins the mix after 6 tries on the one before, whatever the score */
 const ST_EMBER_CAP=3;        /* embers a day for trying stretch questions */
 
@@ -60,6 +65,7 @@ const Stretch=(function(){
       else{const bb=a+rr(1,6);ans=(bb-a)*c;text=`(${sgn(-a)} + ${bb}) × ${c} = ?`;wr=[-a+bb*c,-(bb-a)*c,(bb+a)*c];expl=`Brackets first: ${sgn(-a)} + ${bb} = ${bb-a}. Then ${bb-a} × ${c} = ${ans}.`}}
     const q={text,ans,ch:uniqN(ans,wr,rr(1,2)),line:null,demo:[],expl};q.t=type;q.rung=ST_RUNGS.findIndex(r=>r.includes(type));return q}
   function make(type){
+    if(ST_FRAC.includes(type))return makeFrac(type);
     if(ST_TYPES[type]&&!['read','cold','across','up','subneg','addneg'].includes(type))return makeNoLine(type);
     let q;
     if(type==='read'){let p;do{p=rr(-9,9)}while(p===0);
@@ -77,6 +83,44 @@ const Stretch=(function(){
     q.t=type;q.rung=ST_RUNGS.findIndex(r=>r.includes(type));q.line.start=q.line.pos;
     if(q.line.hi-q.line.lo>24)q.line.lo=q.line.hi-24;
     return q;}
+  /* ---------- fractions (7a): the answer is always a whole number (a top number), so the same buttons and checks work ---------- */
+  const stFr=(n,d)=>`<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+  const stStrip=(total,cls)=>`<span class="fstrip">${Array.from({length:total},(_,i)=>`<i class="${cls(i)||''}"></i>`).join('')}</span>`;
+  function threeNums(ans,wrongs,min){const out=[ans];for(const w of wrongs){if(out.length>=3)break;if(Number.isInteger(w)&&w>=(min||0)&&w!==ans&&!out.includes(w))out.push(w)}let k=1;while(out.length<3){for(const w of [ans+k,ans-k]){if(out.length<3&&w>=(min||0)&&!out.includes(w))out.push(w)}k++}return shuffle(out)}
+  function makeFrac(type){
+    let text,ans,wr,expl,fline=null,lab=null;
+    if(type==='fread'){const d=pick([2,3,4,5,6,8,10]),max=Math.random()<.35?2:1;let n;do{n=rr(1,max*d)}while(n%d===0&&Math.random()<.9);
+      ans=n;fline={d,max,pos:n};lab={};text=`The dragon is on the line. What fraction is it?`;
+      wr=[n+1,n-1,d,max*d-n,d-n];expl=max===1?`Each part is ${stFr(1,d)}. The dragon is ${n} parts along, so it is on ${stFr(n,d)}.`:`Each whole is cut into ${d} parts, so each part is ${stFr(1,d)}. The dragon is ${n} parts along, so it is on ${stFr(n,d)}.`;
+      const ch=threeNums(ans,wr,1);lab={};ch.forEach(c=>lab[c]=stFr(c,d));
+      return {text,ans,ch,line:null,fline,lab,demo:[],expl,t:type,rung:ST_RUNGS.findIndex(r=>r.includes(type))}}
+    if(type==='feq'){const b=pick([2,3,4,5]),k=rr(2,4),a=rr(1,b-1),c=b*k;ans=a*k;
+      text=`${stFr(a,b)} = ${stFr('?',c)}<div class="fstrips">${stStrip(b,i=>i<a?'a':'')}${stStrip(c,()=> '')}</div>`;
+      wr=[a+k,a*b,ans+1,ans-1,c-a];expl=`The bottom number went from ${b} to ${c}. That is × ${k}. Do the same to the top: ${a} × ${k} = ${ans}. So ${stFr(a,b)} = ${stFr(ans,c)}.`;
+      return {text,ans,ch:threeNums(ans,wr,1),line:null,demo:[],expl,t:type,rung:ST_RUNGS.findIndex(r=>r.includes(type))}}
+    if(type==='fadd'){const d=pick([3,4,5,6,7,8,9,10,12]),sub_=Math.random()<.4;let a,b;
+      if(sub_){a=rr(2,d);b=rr(1,a-1);ans=a-b;text=`${stFr(a,d)} − ${stFr(b,d)} = ${stFr('?',d)}<div class="fstrips">${stStrip(d,i=>i<a-b?'a':i<a?'x':'')}</div>`;wr=[a+b,ans+1,ans-1,a,b];
+        expl=`The bottom numbers are the same, so the bottom stays ${d}. Take away the tops: ${a} − ${b} = ${ans}. So the answer is ${stFr(ans,d)}.`}
+      else{a=rr(1,d-1);b=rr(1,d-a);ans=a+b;text=`${stFr(a,d)} + ${stFr(b,d)} = ${stFr('?',d)}<div class="fstrips">${stStrip(d,i=>i<a?'a':i<a+b?'b':'')}</div>`;wr=[a*b,ans+1,ans-1,d,Math.abs(a-b)];
+        expl=`The bottom numbers are the same, so the bottom stays ${d}. Add the tops: ${a} + ${b} = ${ans}. So the answer is ${stFr(ans,d)}.`}
+      return {text,ans,ch:threeNums(ans,wr,1),line:null,demo:[],expl,t:type,rung:ST_RUNGS.findIndex(r=>r.includes(type))}}
+    /* fdiff */
+    const pr=pick([[2,4],[4,2],[3,6],[6,3],[5,10],[10,5],[2,8],[8,2],[4,8],[8,4]]),[b,d]=pr,D=Math.max(b,d),mb=D/b,md=D/d,sub_=Math.random()<.35;
+    let a,c;
+    if(sub_){do{a=rr(1,b-1);c=rr(1,d-1)}while(a*mb<=c*md);ans=a*mb-c*md;
+      text=`${stFr(a,b)} − ${stFr(c,d)} = ${stFr('?',D)}<div class="fstrips">${stStrip(b,i=>i<a?'a':'')}${stStrip(d,i=>i<c?'x':'')}</div>`;
+      wr=[a-c,a*mb+c*md,ans+1,ans-1,a*mb];expl=`Make the bottoms match: both become ${D}. ${stFr(a,b)} = ${stFr(a*mb,D)} and ${stFr(c,d)} = ${stFr(c*md,D)}. Take away the tops: ${a*mb} − ${c*md} = ${ans}. So the answer is ${stFr(ans,D)}.`}
+    else{do{a=rr(1,b-1);c=rr(1,d-1)}while(a*mb+c*md>D);ans=a*mb+c*md;
+      text=`${stFr(a,b)} + ${stFr(c,d)} = ${stFr('?',D)}<div class="fstrips">${stStrip(b,i=>i<a?'a':'')}${stStrip(d,i=>i<c?'b':'')}</div>`;
+      wr=[a+c,a*mb*c*md,ans+1,ans-1,a*mb];expl=`Make the bottoms match: both become ${D}. ${stFr(a,b)} = ${stFr(a*mb,D)} and ${stFr(c,d)} = ${stFr(c*md,D)}. Add the tops: ${a*mb} + ${c*md} = ${ans}. So the answer is ${stFr(ans,D)}.`}
+    return {text,ans,ch:threeNums(ans,wr,1),line:null,demo:[],expl,t:type,rung:ST_RUNGS.findIndex(r=>r.includes(type))}}
+  function fracLineSVG(q){
+    const F=q.fline,W=780,x0=30,Y=150,N=F.d*F.max,X_=i=>x0+i*W/N;
+    let o=`<div class="line-wrap"><svg viewBox="0 0 840 230" role="img" aria-label="A number line from 0 to ${F.max} cut into ${F.d} equal parts in each whole"><line x1="${X_(0)}" y1="${Y}" x2="${X_(N)}" y2="${Y}" stroke="var(--ink2)" stroke-width="4" stroke-linecap="round"/>`;
+    for(let i=0;i<=N;i++){const whole=i%F.d===0;o+=`<line class="${whole?'nl-ten':'nl-tick'}" x1="${X_(i)}" x2="${X_(i)}" y1="${Y-(whole?24:13)}" y2="${Y+(whole?24:13)}"/>`;if(whole)o+=`<text class="nl-lab ten" x="${X_(i)}" y="${Y+56}">${i/F.d}</text>`}
+    const b=(S.dragon&&S.dragon.body)||'#2a9d8f',x=X_(F.pos);
+    o+=`<g transform="translate(${x},0)"><path d="M-8 ${Y-26} h16 l-8 11z" fill="${b}"/><circle cx="0" cy="${Y-42}" r="18" fill="${b}"/><circle cx="-6" cy="${Y-45}" r="3" fill="#fff"/><circle cx="6" cy="${Y-45}" r="3" fill="#fff"/><circle cx="-6" cy="${Y-45}" r="1.4" fill="#222"/><circle cx="6" cy="${Y-45}" r="1.4" fill="#222"/></g>`;
+    return o+`</svg></div>`}
   let lastType=null;
   function nextType(){const open=rungsOpen(),list=openRungList(),tr=topicRungs();let r;
     if(tr.length&&Math.random()<.65)r=pick(tr);else r=(open>1&&Math.random()<.55)?open-1:pick(list);
@@ -114,11 +158,11 @@ const Stretch=(function(){
       :`<button class="btn btn-ghost btn-sm" data-sx="stuck">${s.stuck?'Hide help':'Stuck? Tap here'}</button>${s.stuck?`<div class="sx-banner"><b>${D()}:</b> ${banner}</div>`:''}`;
     const chipHtml=askType&&!s.typed?`<p class="sx-step"><b>Name the type.</b> What kind of question is this?</p><div class="sx-chips">${chips.map(t=>`<button class="btn" data-sx="type" data-t="${t}">${ST_TYPES[t].name}</button>`).join('')}</div>`:'';
     const note=s.msg?`<div class="sx-msg">${s.msg}</div>`:(s.typed||s.usedFirst?`<div class="sx-msg"><b>One small step:</b> ${ST_TYPES[q.t].first}</div>`:'');
-    const ansHtml=showAns&&!s.done?`<div class="sx-ans">${q.ch.map(c=>`<button class="btn btn-big${s.gone.includes(c)?' sx-gone':''}" data-sx="pick" data-v="${c}" ${s.gone.includes(c)?'disabled':''}>${q.deg?sgn(c)+'°':sgn(c)}</button>`).join('')}</div>`:'';
+    const ansHtml=showAns&&!s.done?`<div class="sx-ans">${q.ch.map(c=>`<button class="btn btn-big${s.gone.includes(c)?' sx-gone':''}" data-sx="pick" data-v="${c}" ${s.gone.includes(c)?'disabled':''}>${q.lab?q.lab[c]:q.deg?sgn(c)+'°':sgn(c)}</button>`).join('')}</div>`:'';
     const foot=s.done?`<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">${s.usedFirst&&X.mode==='set'?`<button class="btn" data-sx="same">Same again, new numbers</button>`:''}<button class="btn btn-ember btn-big" data-sx="next">${X.cur>=X.queue.length-1?'Finish':'Next'}</button></div>`
       :`<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn" data-sx="first">Show me the first step</button><button class="btn btn-ghost" data-sx="park">${X.mode==='puzzle'?'Not today':'Park it'}</button></div>`;
     const prog=X.mode==='set'?`<span class="sx-prog">Question ${Math.min(X.done+1,X.count)} of ${X.count}${X.parks?` · ${X.parks} parked`:''}</span>`:'';
-    const line=!q.line?'':q.t==='cold'?lineSVG(Object.assign({},q,{line:Object.assign({},q.line,{marks:(s.typed||s.usedFirst||s.done)?q.showMarks:[]})}),s):lineSVG(q,s);
+    const line=q.fline?fracLineSVG(q):!q.line?'':q.t==='cold'?lineSVG(Object.assign({},q,{line:Object.assign({},q.line,{marks:(s.typed||s.usedFirst||s.done)?q.showMarks:[]})}),s):lineSVG(q,s);
     openSheet(`<div class="row spread"><h2>${X.mode==='puzzle'?"The dragon's puzzle":'Stretch questions'}</h2><button class="btn btn-ghost btn-sm" data-sx="close">${ic('close',18)} Not now</button></div>
       ${prog}${supHtml}<div class="sx-q" role="heading" aria-level="3">${q.text}</div>${chipHtml}${line}${note}${ansHtml}${foot}`,{wide:true});
     s.anim=false}
@@ -208,8 +252,9 @@ const Stretch=(function(){
       ${on?`<table><tr><th>Questions done</th><td class="num">${n.done}</td></tr><tr><th>Right at the first try</th><td class="num">${pc(n.ok1,n.done)}</td></tr>
       <tr><th>Used "Show me the first step"</th><td class="num">${n.first}</td></tr><tr><th>Parked</th><td class="num">${n.park}</td></tr>
       <tr><th>Named the type right</th><td class="num">${pc(n.tyOk,n.tyOk+n.tyMiss)}</td></tr><tr><th>Start routine now shows</th><td>${sup}</td></tr>
-      <tr><th>Rungs open</th><td class="num">${rungsOpen()} of ${ST_RUNGS.length} (negatives, then BIDMAS)</td></tr></table>
+      <tr><th>Rungs open</th><td class="num">${rungsOpen()} of ${ST_RUNGS.length} (negatives, BIDMAS, then fractions)</td></tr></table>
       <p class="note" style="margin-top:10px"><b>This week at school.</b> Pick the topic his class is on. Its stretch questions open at once and come up more often (in the Trial Hall Maths day too).</p>
-      <div class="row" style="gap:6px;flex-wrap:wrap">${[['','Not set'],['negatives','Negative numbers'],['bidmas','BIDMAS']].map(([k,n])=>`<button class="btn btn-sm" data-sx="week" data-t="${k}" aria-pressed="${((S.settings&&S.settings.weekTopic)||'')===k}">${n}</button>`).join('')}</div>`:'<p class="note">Off for this player. It is on by default for Ruan.</p>'}</div>`}
-  return {enabled,open,box,puzzleCard,make,state:st,rungsOpen,support,openSet:()=>open(5,'set'),_x:()=>X};
+      <div class="row" style="gap:6px;flex-wrap:wrap">${[['','Not set'],['negatives','Negative numbers'],['bidmas','BIDMAS'],['fractions','Fractions']].map(([k,n])=>`<button class="btn btn-sm" data-sx="week" data-t="${k}" aria-pressed="${((S.settings&&S.settings.weekTopic)||'')===k}">${n}</button>`).join('')}</div>`:'<p class="note">Off for this player. It is on by default for Ruan.</p>'}</div>`}
+  function openFor(count,cb){if(!open(count,'set'))return false;const x=X;x.after=()=>cb(x.done);return true}
+  return {enabled,open,openFor,box,puzzleCard,make,state:st,rungsOpen,support,openSet:()=>open(5,'set'),_x:()=>X};
 })();

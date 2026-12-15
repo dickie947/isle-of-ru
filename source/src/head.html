@@ -504,3 +504,23 @@ button.hero-dragon{display:block;background:none;border:0}
 @keyframes ydrain{to{transform:translateY(240px)}}
 @media (prefers-reduced-motion:reduce){.yd-rain span{animation:none;top:20px}}
 </style>
+<style>
+#vlantern{position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:9000;display:flex;align-items:center;gap:6px;background:rgba(30,26,20,.72);padding:4px 10px 4px 6px;border-radius:999px;border:2px solid rgba(255,255,255,.3);pointer-events:none}
+#vlantern[hidden]{display:none}
+#vlantern i{display:block;height:6px;background:#ffc94a;border-radius:3px;min-width:0;max-width:70px;transition:width .6s}
+#vlantern.low svg{animation:ltflick .5s steps(2) infinite}
+@keyframes ltflick{50%{opacity:.6}}
+@media (prefers-reduced-motion:reduce){#vlantern.low svg{animation:none}}
+</style>
+<style>
+.th-pass{background:#fbf3dc;border:2px solid #e3d3a3;border-radius:12px;padding:10px 14px;margin:6px 0 10px;font-family:Georgia,'Times New Roman',serif;line-height:1.55}
+.th-pass p{margin:4px 0}
+.th-sn{display:inline-block;min-width:1.3em;font:700 .75em Inter,system-ui,sans-serif;color:#8a6a2a;vertical-align:.15em}
+</style>
+<style>
+.fstrips{display:flex;flex-direction:column;gap:6px;margin-top:8px;align-items:flex-start}
+.fstrip{display:flex;width:min(300px,80vw);height:26px;border:2px solid var(--ink2,#3a3226);border-radius:6px;overflow:hidden;background:#fff}
+.fstrip i{flex:1;border-left:1.5px solid var(--ink2,#3a3226);background:#fff}.fstrip i:first-child{border-left:0}
+.fstrip i.a{background:#f2a65a}.fstrip i.b{background:#6fb7d8}
+.fstrip i.x{background:repeating-linear-gradient(45deg,#f2a65a,#f2a65a 4px,#fff 4px,#fff 8px)}
+</style>

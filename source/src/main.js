@@ -382,6 +382,24 @@ function weekSummary(){
     <div class="box"><h3>Calm check-up for ${esc((S.hero&&S.hero.name)||S.dragon.name)}</h3><p class="note">About 8 questions mixed from facts already practised. It is not marked in front of them, gives no embers and changes nothing in their practice. The result appears above. Best done when they are relaxed, not tired. Needs about 6 facts met first (${seenN} so far).</p>
     <div class="row"><button class="btn btn-primary" data-act="checkup-go" ${seenN<6?'disabled':''}>Start a calm check-up</button></div></div>`;
 }
+/* Save check (Grown-ups): is this player's save really stored, and what does the stored copy say? For screenshots when something "did not save". */
+function saveBox(){
+  let canWrite=false,stored=null,match=null,size=0,err='';
+  try{const k='isleru_check';localStorage.setItem(k,'1');canWrite=localStorage.getItem(k)==='1';localStorage.removeItem(k)}catch(e){err=String(e&&e.name||e)}
+  try{const raw=localStorage.getItem(SAVE_KEY);if(raw){size=raw.length;stored=JSON.parse(raw)}}catch(e){err=err||'unreadable'}
+  const d=S.dragon||{},sk=ABILITIES.map(a=>{const m=(d.skills&&d.skills[a.id])||null,t=stored&&stored.dragon&&stored.dragon.skills&&stored.dragon.skills[a.id]||null;
+    return {a,mem:m,sto:t}});
+  const same=stored?(JSON.stringify((stored.dragon&&stored.dragon.skills)||{})===JSON.stringify(d.skills||{})&&(stored.days||[]).length===(S.days||[]).length&&(stored.embers===S.embers)):false;
+  const when=S.savedAt?new Date(S.savedAt).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'not recorded yet';
+  const cell=m=>!m?'not started':m.done?'learned':`${m.prog||0} of that many days`;
+  const row=({a,mem,sto})=>{const s=m=>!m?'not started':m.done?'Learned':`${m.prog||0} of ${a.days} days`;return `<tr><th>${esc(a.name)}</th><td>${s(mem)}</td><td>${s(sto)}</td></tr>`};
+  return `<div class="box"><h3>Save check</h3><p class="note">For ${esc((S.hero&&S.hero.name)||'this player')}. If something did not save, take a screenshot of this box and send it.</p>
+    <table><tr><th>This browser can store saves</th><td class="num">${canWrite&&storageOK&&!SAVE_LOCKED?'Yes':'<b>No</b> '+esc(err)}</td></tr>
+    <tr><th>Last saved</th><td class="num">${when}</td></tr><tr><th>Practice days recorded</th><td class="num">${(S.days||[]).length}</td></tr>
+    <tr><th>Stored copy matches the game now</th><td class="num">${same?'Yes':'<b>No</b>'}</td></tr><tr><th>Size of the save</th><td class="num">${Math.round(size/1024)} KB</td></tr>
+    <tr><th>Training right now</th><td class="num">${d.training?esc((ABILITIES.find(a=>a.id===d.training)||{}).name||d.training):'none'}</td></tr></table>
+    <table style="margin-top:8px"><tr><th>Dragon skill</th><th>In the game</th><th>In the stored copy</th></tr>${sk.map(row).join('')}</table>
+    <div class="row" style="margin-top:8px;gap:8px"><button class="btn btn-sm" data-act="savecheck">Save and check again</button></div></div>`}
 function openGrownups(tab){
   tab=tab||'progress';
   const ss=S.sessions.filter(s=>!s.partial&&!s.bonus), last=ss.slice(-10);
@@ -431,7 +449,7 @@ function openGrownups(tab){
     <textarea readonly id="bk" aria-label="Backup code">${backup}</textarea><div class="row"><button class="btn btn-sm" data-act="copy-bk">Copy save code</button></div>
     <textarea id="rs" aria-label="Paste a backup code to restore" placeholder="Paste a backup code here"></textarea><div class="row"><button class="btn btn-sm" data-act="restore">Restore from code</button><button class="btn btn-sm btn-ghost" data-act="reset-all" id="rsall">Erase this player</button></div></div>`;
   const tabs=[['progress','Progress'],['week','This week'],['facts','Facts'],['settings','Settings']];
-  const body=tab==='progress'?`<div class="grid2">${calm}${hard}${ret}${tools}${Stretch.box()}${Trial.box()}${(Village.yard&&Village.yard.gbox)?Village.yard.gbox():''}</div>${tips}${soon}`:tab==='week'?weekSummary():tab==='facts'?`${legend}<div class="grid2">${facts}</div>`:`<div class="grid2">${settings}${bk}</div>`;
+  const body=tab==='progress'?`<div class="grid2">${calm}${hard}${ret}${tools}${Stretch.box()}${Trial.box()}${(Village.yard&&Village.yard.gbox)?Village.yard.gbox():''}${(Village.yard&&Village.yard.lbox)?Village.yard.lbox():''}${saveBox()}</div>${tips}${soon}`:tab==='week'?weekSummary():tab==='facts'?`${legend}<div class="grid2">${facts}</div>`:`<div class="grid2">${settings}${bk}</div>`;
   openSheet(`<div class="row spread"><h2>Grown-ups</h2><button class="btn btn-ghost btn-sm" data-act="close">${ic('close',18)} Close</button></div>
     <p class="sub">${esc((S.hero&&S.hero.name)||S.dragon.name)} has trained ${S.days.length} day${S.days.length===1?'':'s'} and played ${S.dash.plays.length} Dash${S.dash.plays.length===1?'':'es'}. ${storageOK?'':'<span class="warn">Saving is blocked in this browser, so use the backup code.</span>'}</p>
     <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button class="tab" role="tab" data-act="gtab" data-k="${k}" aria-selected="${tab===k}">${l}</button>`).join('')}</div><div class="gu">${body}</div>`,{wide:true});
@@ -441,6 +459,7 @@ function applySetting(k,v){
   if(k==='vol'){ s.vol=v/100; Audio_.setVol(s.vol); }
   else if(k==='startSkill'){ S.startSkill=+v; }
   else if(k==='dashMode'){ s.dashMode=v; }
+  else if(k==='lantern'){ if(v==='on') s.lantern=true; else if(v==='off') s.lantern=false; else delete s.lantern; }
   else s[k]=+v;
   saveState();
 }
@@ -530,6 +549,7 @@ document.addEventListener('click',e=>{
     case 'breathe-next': showBreather('close-next'); break;
     case 'close-next': closeSheet(); nextQuestion(); break;
     case 'gtab': openGrownups(el.dataset.k); break;
+    case 'savecheck': saveState(); openGrownups('progress'); break;
     case 'gset': { const k=el.dataset.k; S.settings[k]=!S.settings[k]; saveState(); if(k==='music') Audio_.syncMusic(); openGrownups('settings'); break; }
     case 'copy-bk': { const t=$('#bk'); t.select(); let ok=false; try{ navigator.clipboard.writeText(t.value).then(()=>toast('Backup code copied.'),()=>{try{document.execCommand('copy');toast('Backup code copied.');}catch(_){toast('Select the text and copy it.');}}); ok=true; }catch(_){} if(!ok){try{document.execCommand('copy');toast('Backup code copied.');}catch(_){toast('Select the text and copy it.');}} break; }
     case 'restore': { const t=$('#rs').value.trim(); try{ const o=JSON.parse(decodeURIComponent(escape(atob(t)))); if(!o||o.v!==1||!o.dragon) throw new Error('bad'); if((o.ver||1)>SCHEMA){toast('That backup is from a newer version of the app. Update this one first.');break;} S=migrate(Object.assign(freshState(),o,{ver:o.ver||1})); SAVE_LOCKED=false; saveState(); toast('Restored.'); closeSheet(); goHome(); }catch(_){ toast('That code did not work. Check you pasted all of it.'); } break; }
