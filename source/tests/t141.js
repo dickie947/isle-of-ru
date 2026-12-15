@@ -1,0 +1,10 @@
+const {open,create,sleep}=require('./th.js');
+(async()=>{const h=await open({viewport:{width:1024,height:768},pin:'2026-12-15T12:00:00'});const pg=h.page;await pg.emulateMedia({colorScheme:'dark'});await pg.waitForFunction(()=>window.EmberIsle);await create(pg);
+ await pg.evaluate(()=>{const S=EmberIsle.state();S.day.trained=true;S.settings.stretch=true});
+ await pg.evaluate(()=>EmberIsle.Trial.start());await sleep(300);await pg.click('[data-th="begin"]');await sleep(300);
+ await pg.evaluate(()=>{const T=EmberIsle.Trial._t();const f=EmberIsle.Trial.gen.ENGLISH.find(x=>x.id==='evid');T.q=Object.assign({fam:'evid'},f.gen(2));T.q.sel=[];EmberIsle.Trial._render()});await sleep(400);
+ await pg.screenshot({path:'pshots/dk_evid.png'});
+ await pg.evaluate(()=>{EmberIsle.Trial._t().fin=true;document.querySelector('[data-th="close"]')&&document.querySelector('[data-th="close"]').click()});
+ await pg.evaluate(()=>{EmberIsle.Stretch.open(3,'set');const x=EmberIsle.Stretch._x();x.queue[x.cur]=EmberIsle.Stretch.make('fadd')});await sleep(300);
+ await pg.evaluate(()=>{const x=EmberIsle.Stretch._x();x.queue[x.cur]=EmberIsle.Stretch.make('fdiff');EmberIsle.Stretch._render?EmberIsle.Stretch._render():0});
+ await pg.screenshot({path:'pshots/dk_frac.png'});await h.b.close()})();

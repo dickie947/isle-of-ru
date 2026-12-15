@@ -1,0 +1,10 @@
+const {open,create,sleep}=require('./th.js');
+(async()=>{for(const sc of ['dark','light']){const h=await open({viewport:{width:1024,height:768}});const pg=h.page;await pg.emulateMedia({colorScheme:sc});await pg.waitForFunction(()=>window.EmberIsle);await create(pg);
+ await pg.evaluate(()=>{const S=EmberIsle.state();S.dragon.hatched=true;S.day.trained=true;S.day.trial=true;S.day.trialDone=true;S.days=['a'];S.embers=50;S.settings.stretch=true;S.yard={stock:{plank:90,stone:20,straw:20,rope:5,cloth:5},p:{},crate:'',name:'',intro:true,size:'hut',town:[]};EmberIsle.Village.travelTo('yard')});await pg.waitForFunction(()=>EmberIsle.Village.zone().id==='yard'&&EmberIsle.Village.state.VS.ready,null,{timeout:60000});
+ await pg.evaluate(()=>{EmberIsle.Stretch.open(3,'set')});await sleep(300);await pg.screenshot({path:`pshots/pp_${sc}_sx.png`});
+ await pg.evaluate(()=>{document.querySelector('[data-sx="close"]')&&document.querySelector('[data-sx="close"]').click()});await sleep(300);
+ await pg.evaluate(()=>{EmberIsle.Village.runAct('yard:crate')});await sleep(300);
+ await pg.screenshot({path:`pshots/pp_${sc}_shop.png`});await pg.evaluate(()=>{document.querySelector('[data-yd="gclose"]')&&document.querySelector('[data-yd="gclose"]').click()});await sleep(300);
+ await pg.evaluate(()=>EmberIsle.Village.runAct('yard:build'));await sleep(300);await pg.evaluate(()=>{const e=document.querySelector('[data-yd="size"][data-k="hut"]');e&&e.click()});await sleep(600);await pg.screenshot({path:`pshots/pp_${sc}_ed.png`});
+ console.log(sc,await pg.evaluate(()=>Object.keys(EmberIsle.Village.yard||{}).join(',')).catch(e=>e.message));
+ await h.b.close()}})();

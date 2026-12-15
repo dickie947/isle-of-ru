@@ -5,6 +5,7 @@
 /* Layout concept: one calm full-height stage. Home is an island scene with a few big buttons.
    Training is a two-column desk: tools on the left, the question and keypad on the right. */
 :root{
+  --paper:#fffaf0; --muted:#6b5d49;
   --bg:#c9d2cf; --bg2:#b7c4c1; --surface:#f6ecd5; --surface2:#ecdfc0; --ink:#2a2118; --ink2:#5b4d3b; --line:#b79d6c;
   --wood:#6a4a28; --wood2:#8d6a3d; --iron:#3a4650;
   --tide:#2c6a72; --tide2:#22545b; --tide-ink:#ffffff; --ember:#d9531e; --gold:#e8a935; --moss:#4a7c3f; --plum:#6f4a8e;
@@ -25,7 +26,7 @@
     --good:#8fd6a0; --good-bg:#1a3a28; --soft:#ffc766; --soft-bg:#3d2f10; --info-bg:#17303a;
     --sky1:#0f1a2c; --sky2:#6a4e62; --sea1:#1e4b60; --sea2:#0d2a3a; --grass:#4a7a46; --grass2:#38603a; --rock:#4f5c63; --rock2:#3b464c; --sand:#7d6f4f;
     --sun-op:0; --moon-op:1; --star-op:1; --cloud:#6f6f92; --mist:#8d93ad;
-    --shadow:0 6px 22px rgba(0,0,0,.5);
+    --shadow:0 6px 22px rgba(0,0,0,.5); --paper:#222d32; --muted:#b9ae98;
     color-scheme:dark;
   }
 }
@@ -38,7 +39,7 @@
   --sun-op:0; --moon-op:1; --star-op:1; --cloud:#6f6f92; --mist:#8d93ad;
   --shadow:0 6px 22px rgba(0,0,0,.5);
     color-scheme:dark;
-}
+ --paper:#222d32; --muted:#b9ae98;}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{background:radial-gradient(120% 80% at 50% 0%,var(--bg2),var(--bg));color:var(--ink);font-family:var(--font-body);font-size:18px;line-height:1.45;margin:0;
@@ -498,7 +499,7 @@ button.hero-dragon{display:block;background:none;border:0}
 .skip-hop{font-size:.85rem;color:var(--muted)}
 </style>
 <style>
-.yd-rainbox{position:relative;overflow:hidden;border-radius:12px;background:#dfe9f4;margin:8px auto;max-width:340px;padding:6px}
+.yd-rainbox{color:#2a2118;position:relative;overflow:hidden;border-radius:12px;background:#dfe9f4;margin:8px auto;max-width:340px;padding:6px}
 .yd-rain{position:absolute;inset:0;pointer-events:none}
 .yd-rain span{position:absolute;top:-24px;font-size:16px;opacity:.7;animation:ydrain 1.4s linear infinite}
 @keyframes ydrain{to{transform:translateY(240px)}}
@@ -513,9 +514,9 @@ button.hero-dragon{display:block;background:none;border:0}
 @media (prefers-reduced-motion:reduce){#vlantern.low svg{animation:none}}
 </style>
 <style>
-.th-pass{background:#fbf3dc;border:2px solid #e3d3a3;border-radius:12px;padding:10px 14px;margin:6px 0 10px;font-family:Georgia,'Times New Roman',serif;line-height:1.55}
+.th-pass{color:#2a2118;background:#fbf3dc;border:2px solid #e3d3a3;border-radius:12px;padding:10px 14px;margin:6px 0 10px;font-family:Georgia,'Times New Roman',serif;line-height:1.55}
 .th-pass p{margin:4px 0}
-.th-sn{display:inline-block;min-width:1.3em;font:700 .75em Inter,system-ui,sans-serif;color:#8a6a2a;vertical-align:.15em}
+.th-sn{display:inline-block;min-width:1.3em;font:700 .75em Inter,system-ui,sans-serif;color:#6b4e16;vertical-align:.15em}
 </style>
 <style>
 .fstrips{display:flex;flex-direction:column;gap:6px;margin-top:8px;align-items:flex-start}
@@ -524,12 +525,16 @@ button.hero-dragon{display:block;background:none;border:0}
 .fstrip i.a{background:#f2a65a}.fstrip i.b{background:#6fb7d8}
 .fstrip i.x{background:repeating-linear-gradient(45deg,#f2a65a,#f2a65a 4px,#fff 4px,#fff 8px)}
 </style>
+
+<style>.th-pass b{color:#2a2118}.th-pass small{color:#5b4d3b}.fstrips,.fstrip{color:#2a2118}</style>
+
+<style>.sx-banner,.sx-msg,.yd-msg{color:var(--ink)}</style>
 <div id="app"></div>
 <div id="overlay"></div>
 <script>
 (function(){
 'use strict';
-const BUILD={v:'2.10.0',d:'15 Dec 2026, 10:55 UTC'};
+const BUILD={v:'2.10.1',d:'15 Dec 2026, 16:58 UTC'};
 /* ================= art: colours, icons, dragon, egg, island ================= */
 function hex2rgb(h){h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.substr(i,2),16));}
 function rgb2hex(r,g,b){return '#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');}
