@@ -254,13 +254,13 @@ function ydOpen(tgt){
   LT.lock=false;const y=yd();tgt=(tgt===undefined||tgt===null||typeof tgt==='object')?'plot':tgt;const rec=tgt==='plot'?null:y.town[tgt];if(tgt!=='plot'&&!rec)return;
   YE={sel:'wallW',face:0,undo:[],stroke:null,name:(rec?rec.n:y.name)||'',msg:'',down:false,tgt,pop:null};
   const dm=ydCD(),TL=ydTL(dm.c),wpct=Math.min(100,Math.round(dm.c/16*100));
-  const earned=y.earned||[],tray=YP.filter(p=>!p.earn||earned.includes(p.id)).map(p=>`<button class="yd-p" data-yd="sel" data-id="${p.id}"><img src="${ydIconURL(p.id)}" alt=""><span class="yd-n">${p.name}</span><span class="yd-c">${YD_MATS.filter(([m])=>p.cost[m]).map(([m,nm,em])=>p.cost[m]+em).join(' ')}</span></button>`).join('')
+  const earned=y.earned||[],noTrial=!(typeof Trial!=='undefined'&&Trial.enabled()),tray=YP.filter(p=>!p.earn||noTrial||earned.includes(p.id)).map(p=>`<button class="yd-p" data-yd="sel" data-id="${p.id}"><img src="${ydIconURL(p.id)}" alt=""><span class="yd-n">${p.name}</span><span class="yd-c">${YD_MATS.filter(([m])=>p.cost[m]).map(([m,nm,em])=>p.cost[m]+em).join(' ')}</span></button>`).join('')
     +`<button class="yd-p" data-yd="sel" data-id="turn"><span class="yd-x">⟳</span><span class="yd-n">Turn</span><span class="yd-c">tap a piece</span></button>`
     +`<button class="yd-p" data-yd="sel" data-id="erase"><span class="yd-x">↩</span><span class="yd-n">Take down</span><span class="yd-c">gives it back</span></button>`;
   const chips=YD_NAMES.map(n=>`<button class="btn btn-sm yd-chip${YE.name===n?' sel':''}" data-yd="name" data-n="${n}">${n}</button>`).join('');
   const sz=rec?ydDim(rec.s):ydDim(y.size||'hall'),empty=!rec&&!Object.keys(y.p).length;
   openSheet(`<div class="row spread"><h2>${rec?'Change '+esc(rec.n):'Build a '+sz.n.toLowerCase()}</h2><button class="btn btn-ghost btn-sm" data-yd="close">${ic('close',18)} Done</button></div>
-    ${(!rec&&typeof Trial!=='undefined'&&Trial.enabled())?`<div class="yd-msg" style="min-height:0;margin:0 0 6px"><b>Today's commission:</b> ${esc(Trial.commission(0).t)}</div>`:''}
+    ${(!rec&&typeof Trial!=='undefined')?`<div class="yd-msg" style="min-height:0;margin:0 0 6px"><b>Today's commission:</b> ${esc(Trial.commission(0).t)}</div>`:''}
     <div id="ydstock" class="yd-stock">${ydStockHtml()}</div>
     <canvas id="ydcv" width="${dm.c*TL}" height="${dm.r*TL}" style="width:${wpct}%;margin:6px auto" aria-label="Your building plot"></canvas>
     <div id="ydmsg" class="yd-msg">${rec?'Change your building. Pick a piece, then tap or drag on the plan.':'Pick a piece, then tap or drag on the plot. Tap <b>Take down</b> to put a piece back in your stock. <b>Tip:</b> put a <b>Door</b> in a wall so you can walk in.'}</div>

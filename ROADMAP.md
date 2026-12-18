@@ -494,3 +494,4 @@ To ask Ruan: what he would most like to build, and what is missing from the Yard
 - Roof and mead-hall-roof pieces that touch fade together as one roof (to about 28%) whenever Ruan, his dragon or another player is standing where the roof would hide them. They fade back when he steps out. Works in the yard, in Your Town rooms and when walking inside a building.
 - Editor: "Lift the roof" button hides roof pieces on the plan so you can see and edit inside. Nothing is deleted; the roof comes back on "Put the roof back" or when you pick the roof tool.
 - Next: 4d (about 12 furniture items).
+- 4c addendum (Fri 18 Dec): Merryn parity. Players with no Trial Hall (Merryn) now have the four Norse pieces (rune stone, shield wall, dragon prow, mead hall roof) from the start, and everyone sees "Today's commission" in the editor. Ruan still earns the pieces through the Trial Hall. The build lantern stays Ruan-only.

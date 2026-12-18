@@ -11,7 +11,7 @@ const TH_NAMES={maths:'Maths',english:'English',reason:'Verbal and Non-Verbal Re
 const TH_BY_DAY={1:'maths',2:'english',3:'reason',4:'puzzles',5:'cc',6:'mixed',0:null};   /* getDay(): 0 is Sunday */
 const TH_BUILT=['maths','reason','english'];      /* sections that have questions so far; a day whose section is not built yet uses Maths */
 const TH_COUNT=8, TH_EMBERS=3;
-/* Norse pieces for the Builder's Yard, earned by finishing a section's Trial Hall day (the ember shop is unchanged: a piece still costs ordinary materials) */
+/* Norse pieces for the Builder's Yard, earned by finishing a section's Trial Hall day (players with no Trial Hall have them all from the start, and everyone sees the daily commission) (the ember shop is unchanged: a piece still costs ordinary materials) */
 const TH_PIECES={maths:['rune','Rune stone'],reason:['shield','Shield wall'],english:['prow','Dragon prow'],puzzles:['mead','Mead hall roof']};
 /* one building brief a day, shown after the Trial Hall with a teaser for tomorrow (index = getDay()) */
 const TH_COMM=[
