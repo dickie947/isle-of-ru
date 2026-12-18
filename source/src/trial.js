@@ -7,7 +7,7 @@
    right answers. The Builder's Yard opens only after the daily practice AND the day's Trial Hall (Sunday is a rest day).
    Ruan only by default (Grown-ups can switch it on for anyone). All questions are original; they copy the STYLE of the Abingdon
    familiarisation test, never its wording. */
-const TH_NAMES={maths:'Maths',english:'English',reason:'Verbal Reasoning',puzzles:'Puzzles and Problem Solving',cc:'Creative Comprehension',mixed:'Mixed sitting'};
+const TH_NAMES={maths:'Maths',english:'English',reason:'Verbal and Non-Verbal Reasoning',puzzles:'Puzzles and Problem Solving',cc:'Creative Comprehension',mixed:'Mixed sitting'};
 const TH_BY_DAY={1:'maths',2:'english',3:'reason',4:'puzzles',5:'cc',6:'mixed',0:null};   /* getDay(): 0 is Sunday */
 const TH_BUILT=['maths','reason','english'];      /* sections that have questions so far; a day whose section is not built yet uses Maths */
 const TH_COUNT=8, TH_EMBERS=3;
@@ -413,7 +413,7 @@ const Trial=(function(){
   const nvLabel=(kind,fill)=>`${NV_FILLN[fill]} ${nvNames[kind]}`;
   /* one tile with a single shape */
   const nvTile=(kind,fill,rot,size)=>{const p=nvPat();return nvSvg(100,100,nvShape(kind,50,50,size||30,fill,rot||0,p.id),p.def)};
-  const nvOpts=(items,correctIdx,whyFn)=>shuffle(items.map((t,i)=>({v:i,t,ok:i===correctIdx,why:i===correctIdx?'':whyFn(i)})));
+  const nvOpts=(items,correctIdx,whyFn,desc)=>shuffle(items.map((t,i)=>({v:i,t,ok:i===correctIdx,why:i===correctIdx?'':whyFn(i),_d:desc?desc[i]:null})));
   const nvKey=o=>JSON.stringify(o);
 
   /* 1. odd one out */
@@ -423,7 +423,7 @@ const Trial=(function(){
     if(mode==='shape'){const sim=lv>=3?{pentagon:'hexagon',hexagon:'pentagon',circle:'hexagon',square:'pentagon',triangle:'square',star:'pentagon'}[kind]:pick(NV_SHAPES.filter(s=>s!==kind));oddK=sim;how=`Four are ${nvLabel(kind,fill)}. This one is a ${oddK}.`}
     else{oddF=pick(NV_FILLS.filter(f=>f!==fill));how=`Four are ${nvLabel(kind,fill)}. This one is ${NV_FILLN[oddF]}.`}
     const items=[];for(let i=0;i<5;i++)items.push(nvTile(kind,fill,rr(0,359)));const oi=rr(0,4);items[oi]=nvTile(oddK,oddF,rr(0,359));
-    return {html:'Four of these shapes belong together. <b>Which one is the odd one out?</b><span class="note" style="display:block">Turning a shape round does not change it.</span>',kind:'single',opts:items.map((t,i)=>({v:i,t,ok:i===oi,why:i===oi?'':`This one fits with the others. ${how.split('.')[0]}.`})),expl:how,chk:{type:'odd',kind,fill,oddK,oddF,oi}}}
+    return {html:'Four of these shapes belong together. <b>Which one is the odd one out?</b><span class="note" style="display:block">Turning a shape round does not change it.</span>',kind:'single',opts:items.map((t,i)=>({v:i,t,ok:i===oi,why:i===oi?'':`This one fits with the others. ${how.split('.')[0]}.`,_d:i===oi?{k:oddK,f:oddF}:{k:kind,f:fill}})),expl:how,chk:{type:'odd',kind,fill,oddK,oddF,oi}}}
 
   /* 2. what comes next */
   const nvArrow=(ang,cx,cy,s)=>`<g transform="rotate(${ang} ${cx} ${cy})"><line x1="${cx}" y1="${cy+s}" x2="${cx}" y2="${cy-s}" stroke="${NV_INK}" stroke-width="5" stroke-linecap="round"/><polygon points="${cx},${cy-s-8} ${cx-12},${cy-s+10} ${cx+12},${cy-s+10}" fill="${NV_FILL}" stroke="${NV_INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="${cx}" cy="${cy+s}" r="6" fill="#d9531e" stroke="${NV_INK}" stroke-width="2"/></g>`;
@@ -438,17 +438,17 @@ const Trial=(function(){
       const step=pick([45,90,135]),dir=Math.random()<.5?1:-1,a0=pick([0,45,90,135,180,225,270,315]);const ang=i=>((a0+dir*step*i)%360+360)%360;
       const tiles=[0,1,2,3].map(i=>nvArrow(ang(i),50,50,22)).concat([nvQ]);const right=ang(4);
       const cand=[right];for(const k of [ang(3),ang(5),ang(4)+180,ang(2),ang(4)+90,ang(4)+45,ang(6)]){const v=((k%360)+360)%360;if(!cand.includes(v)&&cand.length<5)cand.push(v)}
-      return {html:'Look at the pattern. <b>Which picture comes next?</b>',diag:nvStrip(tiles),kind:'single',opts:nvOpts(cand.map(a=>nvOptTile(nvArrow(a,50,50,22))),0,i=>`The arrow turns ${step}° each time ${dir>0?'clockwise':'anticlockwise'}. This one does not point the right way.`),expl:`The arrow turns ${step}° ${dir>0?'clockwise':'anticlockwise'} every step, so the next one points ${right}° round from straight up.`,chk:{type:'seq-turn',a0,step,dir,right}}}
+      return {html:'Look at the pattern. <b>Which picture comes next?</b>',diag:nvStrip(tiles),kind:'single',opts:nvOpts(cand.map(a=>nvOptTile(nvArrow(a,50,50,22))),0,i=>`The arrow turns ${step}° each time ${dir>0?'clockwise':'anticlockwise'}. This one does not point the right way.`,cand),expl:`The arrow turns ${step}° ${dir>0?'clockwise':'anticlockwise'} every step, so the next one points ${right}° round from straight up.`,chk:{type:'seq-turn',a0,step,dir,right}}}
     if(t==='count'){
-      const step=pick([1,1,2]),s=rr(1,step===2?2:3);const cnt=i=>s+step*i;const right=cnt(4);
+      const step=pick([1,1,2]),s=step===2?1:rr(1,5);const cnt=i=>s+step*i;const right=cnt(4);
       const tiles=[0,1,2,3].map(i=>nvDots(cnt(i))).concat([nvQ]);
       const cand=[right];for(const k of [right-1,right+1,right-step*2,right+step,right+2]){if(k>=1&&k<=9&&!cand.includes(k)&&cand.length<5)cand.push(k)}let g=2;while(cand.length<5){if(!cand.includes(g)&&g<=9)cand.push(g);g++}
-      return {html:'Look at the pattern. <b>Which picture comes next?</b>',diag:nvStrip(tiles),kind:'single',opts:nvOpts(cand.map(n=>nvOptTile(nvDots(n))),0,()=>`The dots go up by ${step} each time. This one has the wrong number.`),expl:`There ${cnt(0)===1?'is':'are'} ${cnt(0)}, ${cnt(1)}, ${cnt(2)}, ${cnt(3)} dots, going up by ${step} each time. Next is ${right}.`,chk:{type:'seq-count',s,step,right}}}
+      return {html:'Look at the pattern. <b>Which picture comes next?</b>',diag:nvStrip(tiles),kind:'single',opts:nvOpts(cand.map(n=>nvOptTile(nvDots(n))),0,()=>`The dots go up by ${step} each time. This one has the wrong number.`,cand),expl:`There ${cnt(0)===1?'is':'are'} ${cnt(0)}, ${cnt(1)}, ${cnt(2)}, ${cnt(3)} dots, going up by ${step} each time. Next is ${right}.`,chk:{type:'seq-count',s,step,right}}}
     const kind=pick(NV_SHAPES),order=shuffle(NV_FILLS),p=nvPat();
     const fi=i=>order[i%3];const tile=(f,k)=>nvShape(k||kind,50,50,30,f,0,p.id);
     const tiles=[0,1,2,3].map(i=>tile(fi(i))).concat([nvQ]),right=fi(4);
     const cand=[[kind,right]];for(const f of NV_FILLS.filter(x=>x!==right))cand.push([kind,f]);const other=pick(NV_SHAPES.filter(s=>s!==kind));cand.push([other,right]);cand.push([other,fi(3)]);
-    return {html:'Look at the pattern. <b>Which picture comes next?</b>',diag:nvStrip(tiles).replace('</svg>',p.def+'</svg>'),kind:'single',opts:nvOpts(cand.map(c=>nvOptTile(nvShape(c[0],50,50,30,c[1],0,p.id)).replace('</svg>',p.def+'</svg>')),0,i=>`The shape stays the same and its fill follows a repeating pattern. This one breaks it.`),expl:`The fill goes ${order.map(f=>NV_FILLN[f]).join(', ')}, then starts again. So the next one is ${NV_FILLN[right]}.`,chk:{type:'seq-fill',order,right,kind}}}
+    return {html:'Look at the pattern. <b>Which picture comes next?</b>',diag:nvStrip(tiles).replace('</svg>',p.def+'</svg>'),kind:'single',opts:nvOpts(cand.map(c=>nvOptTile(nvShape(c[0],50,50,30,c[1],0,p.id)).replace('</svg>',p.def+'</svg>')),0,i=>`The shape stays the same and its fill follows a repeating pattern. This one breaks it.`,cand.map(c=>({k:c[0],f:c[1]}))),expl:`The fill goes ${order.map(f=>NV_FILLN[f]).join(', ')}, then starts again. So the next one is ${NV_FILLN[right]}.`,chk:{type:'seq-fill',order,right,kind}}}
 
   /* 3. matrix (3 by 3 grid with one missing) */
   function nvMatrix(lv){
@@ -458,7 +458,7 @@ const Trial=(function(){
     const right=cell(2,2),cand=[right];const tryAdd=x=>{if(cand.length<5&&!cand.some(y=>y.k===x.k&&y.f===x.f))cand.push(x)};
     tryAdd({k:right.k,f:pick(NV_FILLS.filter(f=>f!==right.f))});tryAdd({k:pick(shapes.filter(s=>s!==right.k)),f:right.f});tryAdd({k:pick(NV_SHAPES.filter(s=>!shapes.includes(s))),f:right.f});
     let guard=0;while(cand.length<5&&guard++<50)tryAdd({k:pick(NV_SHAPES),f:pick(NV_FILLS)});
-    return {html:'Each row and column follows a rule. <b>Which picture goes in the empty square?</b>',diag:nvSvg(260,260,g,p.def),kind:'single',opts:nvOpts(cand.map(x=>nvTile(x.k,x.f,0,30)),0,()=>'Check the row and the column. This one does not fit both.'),expl:latin?`Each row uses all three shapes and each row has its own fill. The missing one is a ${NV_FILLN[right.f]} ${right.k}.`:`Along a row the shape stays the same, and down a column the fill stays the same. So the missing one is a ${NV_FILLN[right.f]} ${right.k}.`,chk:{type:'matrix',latin,shapes,fills,right}}}
+    return {html:'Each row and column follows a rule. <b>Which picture goes in the empty square?</b>',diag:nvSvg(260,260,g,p.def),kind:'single',opts:nvOpts(cand.map(x=>nvTile(x.k,x.f,0,30)),0,()=>'Check the row and the column. This one does not fit both.',cand),expl:latin?`Each row uses all three shapes and each row has its own fill. The missing one is a ${NV_FILLN[right.f]} ${right.k}.`:`Along a row the shape stays the same, and down a column the fill stays the same. So the missing one is a ${NV_FILLN[right.f]} ${right.k}.`,chk:{type:'matrix',latin,shapes,fills,right}}}
 
   /* grid shapes (polyominoes) for turning and flipping */
   const pnNorm=cs=>{let mx=Math.min(...cs.map(c=>c[0])),my=Math.min(...cs.map(c=>c[1]));return cs.map(c=>[c[0]-mx,c[1]-my]).sort((a,b)=>a[0]-b[0]||a[1]-b[1])};
@@ -467,7 +467,7 @@ const Trial=(function(){
   const pnFlipX=cs=>pnNorm(cs.map(([x,y])=>[-x,y]));
   const pnFlipY=cs=>pnNorm(cs.map(([x,y])=>[x,-y]));
   const pnRotN=(cs,n)=>{let c=cs;for(let i=0;i<n;i++)c=pnRot(c);return c};
-  const pnChiral=cs=>{const m=pnFlipX(cs),k=pnKey(m);for(let i=0;i<4;i++)if(pnKey(pnRotN(cs,i))===k)return false;return true};
+  const pnChiral=cs=>{const m=pnFlipX(cs),k=pnKey(m);for(let i=0;i<4;i++)if(pnKey(pnRotN(cs,i))===k)return false;return new Set([0,1,2,3].map(i=>pnKey(pnRotN(cs,i)))).size===4};
   function pnRandom(n){for(let t=0;t<500;t++){let cs=[[1,1]];while(cs.length<n){const [x,y]=pick(cs),d=pick([[1,0],[-1,0],[0,1],[0,-1]]),nx=x+d[0],ny=y+d[1];if(nx<0||ny<0||nx>3||ny>3)continue;if(!cs.some(c=>c[0]===nx&&c[1]===ny))cs.push([nx,ny])}cs=pnNorm(cs);const w=Math.max(...cs.map(c=>c[0]))+1,h=Math.max(...cs.map(c=>c[1]))+1;if(w>4||h>4)continue;if(pnChiral(cs)&&w>1&&h>1)return cs}return pnNorm([[0,0],[0,1],[0,2],[1,2],[1,0]].slice(0,4).concat([[2,2]]))}
   function pnDraw(cs,box,opt){box=box||100;const w=Math.max(...cs.map(c=>c[0]))+1,h=Math.max(...cs.map(c=>c[1]))+1,u=Math.min(18,(box-16)/Math.max(w,h)),ox=(box-w*u)/2,oy=(box-h*u)/2;
     return cs.map(([x,y])=>`<rect x="${(ox+x*u).toFixed(1)}" y="${(oy+y*u).toFixed(1)}" width="${u}" height="${u}" fill="${NV_FILL}" stroke="${NV_BG}" stroke-width="2"/>`).join('')+`<rect x="${ox}" y="${oy}" width="${w*u}" height="${h*u}" fill="none" stroke="#c9b98f" stroke-width="0"/>`}
@@ -481,7 +481,7 @@ const Trial=(function(){
     else{right=pnFlipX(cs);label='flipped over, as if in a mirror standing to the right of it'}
     const wrongs=[];const all=[['cw',pnRot(cs)],['ccw',pnRotN(cs,3)],['half',pnRotN(cs,2)],['flipx',pnFlipX(cs)],['flipy',pnFlipY(cs)],['same',cs],['flipdiag',pnRot(pnFlipX(cs))],['flipdiag2',pnRotN(pnFlipX(cs),3)]];
     const rk=pnKey(right);const seen=new Set([rk]);const cand=[right];for(const [n,x] of shuffle(all)){const k=pnKey(x);if(!seen.has(k)&&cand.length<5){seen.add(k);cand.push(x)}}
-    return {html:`Here is a shape. <b>Which picture shows it ${label}?</b>`,diag:pnTile(cs).replace('class="nvr"','class="nvr nvr-sm"'),kind:'single',opts:nvOpts(cand.map(pnTile),0,()=>'Check this one against the shape cell by cell. It is turned or flipped the wrong way.'),expl:`Imagine picking the shape up and ${mode==='flip'?'flipping it over':mode==='cw'?'turning it clockwise':'turning it anticlockwise'}. Only one picture matches every square.`,chk:{type:'turn',cs,mode,right}}}
+    return {html:`Here is a shape. <b>Which picture shows it ${label}?</b>`,diag:pnTile(cs).replace('class="nvr"','class="nvr nvr-sm"'),kind:'single',opts:nvOpts(cand.map(pnTile),0,()=>'Check this one against the shape cell by cell. It is turned or flipped the wrong way.',cand),expl:`Imagine picking the shape up and ${mode==='flip'?'flipping it over':mode==='cw'?'turning it clockwise':'turning it anticlockwise'}. Only one picture matches every square.`,chk:{type:'turn',cs,mode,right}}}
 
   /* 4. cubes (isometric stacks): how many cubes make this? */
   function nvCubeSvg(h){
@@ -497,7 +497,7 @@ const Trial=(function(){
     const cand=[tot];for(const k of [tot-1,tot+1,tot-2,tot+2,tot-3,tot+3]){if(k>0&&!cand.includes(k)&&cand.length<5)cand.push(k)}
     const visible=(()=>{let v=0;for(let y=0;y<3;y++)for(let x=0;x<3;x++){const n=h[y][x];if(n===0)continue;for(let z=0;z<n;z++){/* top face visible if nothing above; side faces visible if front neighbour lower */let vis=z===n-1||(x+1>2||h[y][x+1]<=z)||(y+1>2||h[y+1][x]<=z);if(vis)v++}}return v})();
     if(cand.length<5)cand.push(tot+4);
-    return {html:'This is a stack of cubes. Every tower is solid, with no gaps underneath, even where you cannot see. <b>How many cubes are there altogether?</b>',diag:nvCubeSvg(h),kind:'single',opts:nvOpts(cand.map(n=>`<span class="th-num">${n}</span>`),0,()=>`Count each tower, including the cubes hidden behind the taller ones. The tower heights add up to ${tot}.`),expl:`Add up the heights of the nine towers: ${h.flat().join(' + ')} = ${tot}. Some cubes are hidden behind others, but they are still there.`,chk:{type:'cubes',h,tot,visible}}}
+    return {html:'This is a stack of cubes. Every tower is solid, with no gaps underneath, even where you cannot see. <b>How many cubes are there altogether?</b>',diag:nvCubeSvg(h),kind:'single',opts:nvOpts(cand.map(n=>`<span class="th-num">${n}</span>`),0,()=>`Count each tower, including the cubes hidden behind the taller ones. The tower heights add up to ${tot}.`,cand),expl:`Add up the heights of the nine towers: ${h.flat().join(' + ')} = ${tot}. Some cubes are hidden behind others, but they are still there.`,chk:{type:'cubes',h,tot,visible}}}
 
   /* 5. paper folded and cut */
   function nvHole(kind,x,y,dir,s){
@@ -523,7 +523,7 @@ const Trial=(function(){
     const tile=hs=>nvSvg(128,128,nvSheet(hs.map(h=>Object.assign([h[0],h[1],h[2]],{kind})),100,50).replace(/<line [^>]*stroke-dasharray[^>]*\/>/,'')+'');
     const stem=`<svg class="nvr nvr-fold" viewBox="0 0 180 130" role="img" aria-label="Folded paper with a hole cut out"><rect x="1" y="1" width="178" height="128" rx="10" fill="${NV_BG}" stroke="#c9b98f" stroke-width="2"/><g transform="translate(20,0)">${folded}</g><text x="136" y="70" text-anchor="middle" font-size="12" fill="#5b4d3b">folded in</text><text x="136" y="86" text-anchor="middle" font-size="12" fill="#5b4d3b">half</text></svg>`;
     const tileSvg=hs=>nvSvg(128,128,nvSheet(hs.map(h=>Object.assign([h[0],h[1],h[2]],{kind})),100,0));
-    return {html:`A square piece of paper is folded in half along the dashed line. A ${kind==='circle'?'round':'triangle'} hole is cut out, then the paper is opened out flat again. <b>What does it look like?</b>`,diag:stem,kind:'single',opts:nvOpts(cand.map(tileSvg),0,()=>`Unfold it in your head. The hole is cut through both layers, so it appears on both sides of the fold, as a mirror picture.`),expl:`The fold is a mirror. The hole is the same distance from the fold on both sides and at the same height${kind==='tri'?', and the triangle flips to point the other way':''}.`,chk:{type:'fold',kind,d,y,right}}}
+    return {html:`A square piece of paper is folded in half along the dashed line. A ${kind==='circle'?'round':'triangle'} hole is cut out, then the paper is opened out flat again. <b>What does it look like?</b>`,diag:stem,kind:'single',opts:nvOpts(cand.map(tileSvg),0,()=>`Unfold it in your head. The hole is cut through both layers, so it appears on both sides of the fold, as a mirror picture.`,cand),expl:`The fold is a mirror. The hole is the same distance from the fold on both sides and at the same height${kind==='tri'?', and the triangle flips to point the other way':''}.`,chk:{type:'fold',kind,d,y,right}}}
 
   /* 6. hidden shape: which picture has the pattern inside it (same way up) */
   const NV_E=(()=>{const e=[];for(let y=0;y<4;y++)for(let x=0;x<4;x++){if(x<3)e.push([x,y,x+1,y]);if(y<3)e.push([x,y,x,y+1])}return e})();   /* 24 edges of a 4 by 4 dot grid */
@@ -548,7 +548,7 @@ const Trial=(function(){
    {id:'nvcube',name:'Counting cubes',first:'Count the towers one at a time, front to back. Remember the cubes hidden behind.',gen:nvCubes},
    {id:'nvfold',name:'Fold and cut',first:'Unfold it in your head. The fold is like a mirror. Where will the hole appear on the other side?',gen:nvFold},
    {id:'nvhid',name:'Hidden pattern',first:'Trace the pattern with your finger, one line at a time. Which picture has every line?',gen:nvHidden}];
-  const NVR_LIVE=false;   /* Drop 4a: switched on once the picture questions are tested */
+  const NVR_LIVE=true;   /* Drop 4a: switched on once the picture questions are tested */
   const REASON=NVR_LIVE?VERBAL.concat(NVR):VERBAL;
   const POOLS={maths:MATHS,reason:REASON,english:ENGLISH,mixed:MATHS.concat(VERBAL,ENGLISH,NVR_LIVE?NVR:[])};
   const poolFor=sec=>POOLS[sec]||MATHS;
@@ -702,7 +702,7 @@ const Trial=(function(){
     const on=enabled(),n=st().n,pc=(a,b)=>b?Math.round(a/b*100)+'%':'–',td=todays();
     const fams=poolFor('mixed').map(f=>{const r=st().fam[f.id]||{a:0,ok:0};return `<tr><th>${esc(f.name)}</th><td class="num">${r.a}</td><td class="num">${pc(r.ok,r.a)}</td></tr>`}).join('');
     const lvs=[1,2,3,4].map(l=>{const r=st().lv[l]||{a:0,ok:0};return `<tr><th>Level ${l}</th><td class="num">${r.a}</td><td class="num">${pc(r.ok,r.a)}</td></tr>`}).join('');
-    return `<div class="box"><h3>Trial Hall</h3><p class="note">A second daily session for the Abingdon assessment on 9 Jan: ${TH_COUNT} questions in the real test styles, one section a day (Mon Maths, Tue English, Wed Reasoning, Thu Puzzles, Fri Creative Comprehension, Sat mixed, Sun rest). No timer and no score shown to the child. The Builder's Yard opens once the daily practice and the Trial Hall are both done.</p>
+    return `<div class="box"><h3>Trial Hall</h3><p class="note">A second daily session for the Abingdon assessment on 9 Jan: ${TH_COUNT} questions in the real test styles, one section a day (Mon Maths, Tue English, Wed Verbal and Non-Verbal Reasoning, Thu Puzzles, Fri Creative Comprehension, Sat mixed, Sun rest). No timer and no score shown to the child. The Builder's Yard opens once the daily practice and the Trial Hall are both done.</p>
       <div class="setrow"><span>Trial Hall for this player</span><button class="btn btn-sm" data-th="toggle" aria-pressed="${on}">${on?'On':'Off'}</button></div>
       ${on?`<div class="setrow"><span>Real-test mode every day (no answers until the end)</span><button class="btn btn-sm" data-th="examtoggle" aria-pressed="${!!S.settings.trialExam}">${S.settings.trialExam?'On':'Off'}</button></div>
       <p class="note">Today: ${td.rest?'rest day':esc(td.name)}${td.fallback?' (stand-in until '+esc(TH_NAMES[td.want])+' is built)':''}. ${doneToday()?'Done.':td.rest?'':'Not done yet.'}</p>
@@ -711,5 +711,5 @@ const Trial=(function(){
       <tr><th>Parked</th><td class="num">${n.park}</td></tr><tr><th>Answered in under 2 seconds</th><td class="num">${n.fast}</td></tr><tr><th>Named the type right</th><td class="num">${pc(n.tyOk,n.tyOk+n.tyMiss)}</td></tr>
       <tr><th>Buildings standing in Your Town</th><td class="num">${((S.yard&&S.yard.town)||[]).length}</td></tr><tr><th>Surveyor questions right (about the child's own buildings)</th><td class="num">${S.yard&&S.yard.surv?S.yard.surv.ok+' of '+S.yard.surv.q:'–'}</td></tr></table>
       <table><tr><th>Question type</th><th>Done</th><th>Right</th></tr>${fams}</table><table><tr><th>Question level</th><th>Done</th><th>Right</th></tr>${lvs}</table>`:'<p class="note">Off for this player. It is on by default for Ruan.</p>'}</div>`}
-  return {enabled,todays,doneToday,gateOK,pill,lamps,commission,pending,migrate,start,card,box,state:st,gen:{MATHS,VERBAL,ENGLISH,POOLS,EN_PASS,EN_POS,EN_WORDS,EN_PUNCT,EN_HOMO},opts,_t:()=>T,_render:()=>render()};
+  return {enabled,todays,doneToday,gateOK,pill,lamps,commission,pending,migrate,start,card,box,state:st,gen:{MATHS,VERBAL,ENGLISH,NVR,POOLS,EN_PASS,EN_POS,EN_WORDS,EN_PUNCT,EN_HOMO},opts,_t:()=>T,_render:()=>render()};
 })();

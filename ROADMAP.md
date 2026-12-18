@@ -18,12 +18,18 @@ Eight weekly updates from 23 October 2026. Each has one new mini-game for after 
 | 8 | 26 Dec | Build-a-den challenge (now built on the Builder's Yard) | Drop 3 maths (more word problems) |
 | 9 | 2 Jan | Sibling riddles | Drop 3 finished; New Year content |
 
+## Part 4a: Non-Verbal Reasoning (v2.12.0, built Fri 18 Dec, waiting for Go)
+- Wednesday's Trial Hall is Verbal and Non-Verbal Reasoning: questions alternate verbal, picture, verbal, picture. Saturday's mixed sitting includes the picture questions too.
+- Seven original families, all drawn by code: odd one out (shape and fill), what comes next (turning arrow, counting dots, fill pattern), missing square in a 3 by 3 grid, turn or flip a shape (quarter turn either way, mirror), counting cubes in a stack, fold and cut paper, hidden pattern.
+- 7,280 generated questions pass independent checks (one right answer, no duplicate pictures, answers re-derived from the rules).
+- Still to do for the Quest style: which set of 3D blocks builds a shape, and rotation of 3D shapes, if time allows after parts 4b to 4d.
+
 ## Timed sessions (v2.11.0, built Fri 18 Dec, waiting for Go)
 - Ruan only (Grown-ups can switch it on for anyone): the daily practice and the Trial Hall each run the usual set, then bonus questions until a hidden clock reaches today's target. The clock only counts real working time (a tap in the last minute, screen showing) and never appears on screen.
 - Target starts at 5 minutes and grows 5% for every day he finishes a timed session, up to 10 minutes (reaches 10 on the 15th day). Settings and a Reset button are in Grown-ups, Progress.
 - Bonus questions are weakest-first review items in batches of three plus an easy closing question; when time is up part-way through a batch he skips to the easy one. Saturday's mixed sitting stays at a fixed length.
 - Build lantern relight is now 10 stretch questions (6 right) for 10 more minutes, instead of 3 questions for 5.
-- Non-Verbal Reasoning picture questions (odd one out, what comes next, missing square, turn or flip, counting cubes, fold and cut, hidden pattern) are written in trial.js but switched off (NVR_LIVE=false) until tested: that is part 4a, next.
+- Non-Verbal Reasoning picture questions: see v2.12.0 below.
 - Drop 4 is now four separate releases: 4a Non-Verbal Reasoning, 4b fog map, 4c see-through roofs, 4d furniture.
 
 ## Rules

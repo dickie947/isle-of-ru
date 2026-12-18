@@ -6,7 +6,7 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
  await ev(()=>{const S=EmberIsle.state();S.dragon.hatched=true;S.days=['a','b'];S.settings.stretch=false;EmberIsle.setToday('2026-11-18');S.day.trained=true;EmberIsle.save();EmberIsle.Village.refresh()});await sleep(1200);
  await ev(()=>document.querySelectorAll('#vdbtn button').forEach(b=>b.click()));
  ok(await ev(()=>EmberIsle.Trial.todays().key==='reason'&&!EmberIsle.Trial.todays().fallback),'Wednesday = Verbal Reasoning (not a stand-in)');
- ok(await ev(()=>EmberIsle.Trial.todays().name==='Verbal Reasoning'),'named Verbal Reasoning');
+ ok(await ev(()=>EmberIsle.Trial.todays().name==='Verbal and Non-Verbal Reasoning'),'named Verbal and Non-Verbal Reasoning');
  ok(await ev(()=>document.querySelectorAll('#vquest .lamp').length===3&&document.querySelectorAll('#vquest .lamp.on').length===1),'three lamps, only practice lit before the Trial Hall');
  await ev(()=>EmberIsle.Trial.start());await sleep(300);await page.click('[data-th="begin"]');await sleep(200);
  const fams=new Set();
