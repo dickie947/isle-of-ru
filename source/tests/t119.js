@@ -44,6 +44,7 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
    if(i===2)ok(/Not this time/.test(fb)&&/How it works/.test(fb),'wrong answer shows how it works'+(/tempting/.test(fb)?' and why it tempts':''));
    if(i===0)ok(/Yes/.test(fb),'right answer says yes');
    await page.click('[data-th="next"]');await sleep(150);}
+ for(let k=0;k<12&&!(await ev(()=>/Trial Hall done/.test(document.querySelector('.sheet').innerText)));k++){await answer(true);await sleep(150);await page.click('[data-th="next"]');await sleep(150);}
  console.log('  levels per question:',levels.join(' '));
  ok(levels[0]===2&&Math.max(...levels)>=3,'difficulty rose after right answers');
  ok(await ev(()=>/Trial Hall done/.test(document.querySelector('.sheet').innerText)),'finish screen');
@@ -54,7 +55,7 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
  await page.click('[data-th="done"]');await sleep(300);
  await ev(()=>EmberIsle.Village.travelTo('yard'));await sleep(7000);
  ok(await ev(()=>EmberIsle.Village.zone().id)==='yard','now the Yard opens');
- ok((await ev(()=>EmberIsle.state().trial.n.q))===8,'8 questions recorded');
+ ok((await ev(()=>EmberIsle.state().trial.n.q))>=8,'at least 8 questions recorded (repeats add more)');
  await ev(()=>document.querySelectorAll('#vdbtn button').forEach(b=>b.click()));
 
  // ---- parking and the second day (exam mode on Saturday)

@@ -487,3 +487,5 @@ Aim: building is what Ruan loves most, so make the path to it clear and make bui
 Safeguards: a Trial Hall session counts only when each question is answered; many answers under 2 seconds trigger a gentle slow replay of those questions and show in the Grown-ups report (Ruan sees no penalty); access is never removed as a punishment (it is "not yet", and it opens every day); embers stay the way to buy materials.
 Walk-in mode (go inside the build) was moved earlier on 12 Dec and is part of the Builder's Update.
 To ask Ruan: what he would most like to build, and what is missing from the Yard.
+
+- Part 4b addendum (Fri 18 Dec, Richard's feedback): in weekday Trial Hall sittings a wrong answer shows "Not this time" plus "How it works", then the same kind of question comes again with new numbers (up to three tries in all, "You used the method" when the repeat is right). Repeats add to the sitting length so they do not eat the planned questions. Saturday's mixed mock still hides answers until the end by design.

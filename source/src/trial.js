@@ -3,7 +3,7 @@
    not scores. He can do the maths but freezes when a question looks unfamiliar, so every question carries the same start routine
    (Read it. Name the type. Do one small step.), hard questions are explained as a good sign (the real test gets harder when you do well),
    and a wrong answer shows why it was tempting.
-   Rules: no timer, no score shown to Ruan, nothing is lost for asking for help, Park it is always there. Embers are for finishing, not for
+   Rules: no timer, no running score shown to Ruan; right/wrong and a worked solution after each weekday answer, nothing is lost for asking for help, Park it is always there. Embers are for finishing, not for
    right answers. The Builder's Yard opens only after the daily practice AND the day's Trial Hall (Sunday is a rest day).
    Ruan only by default (Grown-ups can switch it on for anyone). All questions are original; they copy the STYLE of the Abingdon
    familiarisation test, never its wording. */
@@ -584,7 +584,7 @@ const Trial=(function(){
     const sel=M.sel&&all.find(x=>x.f.id===M.sel),s=sel?mistStage(mistTries(sel.f.id)):null;
     const info=sel?`<div class="box" style="margin-top:8px"><b>${esc(sel.f.name)}</b> <span class="note">· ${sel.r.name} · ${MIST_WORDS[s]}</span><br>${MIST_SAY[s]}</div>`:`<p class="note" style="margin-top:8px">Tap a patch to see what it is.</p>`;
     openSheet(`<div class="row spread"><h2>The Mist Map</h2><button class="btn btn-ghost btn-sm" data-th="mistclose">${ic('close',18)} Close</button></div>
-      <p class="sub">Each patch is a kind of question. Mist clears each time you try one, whether you get it right or not. Hard ones are where the treasure is.</p>${mistSVG()}
+      <p class="sub">Each patch is a kind of question. Mist clears each time you try one. Getting one wrong and learning how it works counts too. Hard ones are where the treasure is.</p>${mistSVG()}
       <p style="margin:8px 0 0"><b>${clear}</b> of ${all.length} patches clear · <b>${thin}</b> clearing</p>${info}`,{wide:true})}
   function mistClose(){
     if(T&&T.intro&&!T.fin){render();return}
@@ -603,6 +603,11 @@ const Trial=(function(){
   function sup(){const q=st().n.q;return q<16?0:q<48?1:2}
   function newS(){return {sel:[],typed:'',t0:Date.now(),chipDone:false,chipOpen:false,msg:'',checked:false,res:null}}
   function makeQ(){
+    /* after a wrong answer: the same kind of question again with new numbers, up to three tries in all */
+    if(T.again&&!T.again.issued){const a=T.again,f=mistAll().map(x=>x.f).find(x=>x.id===a.fam);
+      if(f){let q,g=0;do{q=f.gen(a.lv||T.lv);g++}while(g<14&&(a.html||[]).includes(q.html+'|'+q.expl));
+        a.issued=true;q.fam=f.id;q.famName=f.name;q.first=f.first;q.lv=a.lv||T.lv;q.again=true;return q}
+      T.again=null}
     let pool=poolFor(T.key);let fam,g=0;
     if(T.key==='reason'&&NVR_LIVE)pool=(T.answered%2)?NVR:VERBAL;
     const wk=(S.settings&&S.settings.weekTopic)||'',wf=wk==='negatives'?'neg':wk==='bidmas'?'bidmas':wk==='fractions'?pick(['impr','fracof']):'';
@@ -628,7 +633,7 @@ const Trial=(function(){
     if(T.intro){
       openSheet(`<div class="center" style="padding:6px 6px 10px"><div class="hero-dragon" style="max-width:150px;margin:0 auto">${S.dragon.hatched?dragonSVG(S.dragon,{mood:'happy',stage:dragonStage(),wear:S.dragon.gear,uid:'th'}):eggSVG(S.dragon)}</div>
         <h2>The Trial Hall</h2><p class="sub" style="max-width:520px;margin:6px auto"><b>Today: ${esc(T.name)}.</b> ${T.tm?'A set of questions':TH_COUNT+' questions'}, just like the real test. ${T.exam?'This one is like the real thing: you will not see the answers until the end.':`${D()} will help you.`}</p>
-        <p style="max-width:520px;margin:6px auto">Some questions will get <b>harder when you do well</b>. That means you are winning. There is no timer on screen and no score. Every question has the same plan: <b>read it, name the type, do one small step.</b></p>
+        <p style="max-width:520px;margin:6px auto">Some questions will get <b>harder when you do well</b>. That means you are winning. There is no timer on screen. After each answer you will see whether it was right, and if not, how it works. Then you get the same kind of question again with new numbers. Every question has the same plan: <b>read it, name the type, do one small step.</b></p>
         ${todays().fallback?`<p class="note" style="max-width:520px;margin:6px auto">${esc(TH_NAMES[todays().want])} questions are coming soon. Maths today.</p>`:''}
         <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn btn-ember btn-big" data-th="begin">Begin</button><button class="btn" data-th="mist">The mist map</button><button class="btn btn-ghost" data-th="close">Not now</button></div></div>`);
       return}
@@ -674,9 +679,14 @@ const Trial=(function(){
       if(ok&&T.lv>was&&T.lv>=3&&!T.hardSaid){T.hardSaid=true;T.coach='That last one went well, so this one is harder. The real test does the same. <b>Harder means you are winning.</b>'}else if(ok&&T.lv>was&&T.lv>=3)T.coach='Harder again. Good sign.';else T.coach=''}
     s.checked=true;s.res=ok;
     if(T.exam&&!T.replay){s.msg='';Audio_.fx('tap');next();return}
-    if(ok){Audio_.fx('good');s.msg=`<b>Yes!</b> ${q.expl}`}
+    if(!T.replay){const ag=T.again;
+      if(!ok){const n=(ag&&ag.fam===q.fam?ag.n:0)+1;
+        if(n<3){T.again={fam:q.fam,n,lv:q.lv,html:((ag&&ag.fam===q.fam&&ag.html)||[]).concat([q.html+'|'+q.expl])};T.total++;T.coach='Same kind of question again, with new numbers. Use the method you have just seen.';s.again=true}
+        else T.again=null}
+      else T.again=null}
+    if(ok){Audio_.fx('good');s.msg=`<b>Yes!</b>${q.again?' You used the method.':''} ${q.expl}`}
     else{Audio_.fx('tap');let why='';if(q.kind!=='typed')why=s.sel.map(i=>q.opts[i]).filter(o=>!o.ok&&o.why).map(o=>`<br><b>Why it is tempting:</b> ${o.why}`).join('');
-      s.msg=`<b>Not this time.</b>${why}<br><b>How it works:</b> ${q.expl}`}
+      s.msg=`<b>Not this time.</b>${why}<br><b>How it works:</b> ${q.expl}${s.again?'<br><b>Next:</b> the same kind of question again with new numbers, so you can use the method.':''}`}
     render()}
   function next(){
     if(!T||!T.s.checked&&!T.exam)return;
@@ -751,7 +761,7 @@ const Trial=(function(){
     const on=enabled(),n=st().n,pc=(a,b)=>b?Math.round(a/b*100)+'%':'–',td=todays();
     const fams=poolFor('mixed').map(f=>{const r=st().fam[f.id]||{a:0,ok:0};return `<tr><th>${esc(f.name)}</th><td class="num">${r.a}</td><td class="num">${pc(r.ok,r.a)}</td></tr>`}).join('');
     const lvs=[1,2,3,4].map(l=>{const r=st().lv[l]||{a:0,ok:0};return `<tr><th>Level ${l}</th><td class="num">${r.a}</td><td class="num">${pc(r.ok,r.a)}</td></tr>`}).join('');
-    return `<div class="box"><h3>Trial Hall</h3><p class="note">A second daily session for the Abingdon assessment on 9 Jan: ${TH_COUNT} questions in the real test styles, one section a day (Mon Maths, Tue English, Wed Verbal and Non-Verbal Reasoning, Thu Puzzles, Fri Creative Comprehension, Sat mixed, Sun rest). No timer and no score shown to the child. The Builder's Yard opens once the daily practice and the Trial Hall are both done.</p>
+    return `<div class="box"><h3>Trial Hall</h3><p class="note">A second daily session for the Abingdon assessment on 9 Jan: ${TH_COUNT} questions in the real test styles, one section a day (Mon Maths, Tue English, Wed Verbal and Non-Verbal Reasoning, Thu Puzzles, Fri Creative Comprehension, Sat mixed, Sun rest). No timer or score on screen. After a wrong answer he sees how it works, then the same kind of question with new numbers (up to three tries). Saturday's mixed sitting shows no answers until the end. The Builder's Yard opens once the daily practice and the Trial Hall are both done.</p>
       <div class="setrow"><span>Trial Hall for this player</span><button class="btn btn-sm" data-th="toggle" aria-pressed="${on}">${on?'On':'Off'}</button></div>
       ${on?`<div class="setrow"><span>Real-test mode every day (no answers until the end)</span><button class="btn btn-sm" data-th="examtoggle" aria-pressed="${!!S.settings.trialExam}">${S.settings.trialExam?'On':'Off'}</button></div>
       <p class="note">Today: ${td.rest?'rest day':esc(td.name)}${td.fallback?' (stand-in until '+esc(TH_NAMES[td.want])+' is built)':''}. ${doneToday()?'Done.':td.rest?'':'Not done yet.'}</p>
