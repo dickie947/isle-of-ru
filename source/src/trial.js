@@ -395,7 +395,162 @@ const Trial=(function(){
    {id:'comp',name:'Reading closely',first:'Find the part of the passage the question is about. Read the sentences around it.',
     gen(lv){const p=pick(EN_PASS),c=pick(p.cp),o=[{v:c.ok,t:esc(c.ok),ok:true,why:''}].concat(c.wrong.map(w=>({v:w,t:esc(w),ok:false,why:'That does not fit what the passage says.'})));
       return {html:enPass(p,c.q),opts:shuffle(o),expl:c.expl}}}];
-  const POOLS={maths:MATHS,reason:VERBAL,english:ENGLISH,mixed:MATHS.concat(VERBAL,ENGLISH)};
+  /* ---------- NON-VERBAL REASONING (Drop 4a): original picture questions, all drawn by code ---------- */
+  let NV_ID=0;
+  const NV_INK='#2a2118',NV_FILL='#2c6a72',NV_BG='#fffaf0';
+  const nvSvg=(w,h,inner,defs)=>`<svg class="nvr" viewBox="0 0 ${w} ${h}" role="img" aria-label="A picture puzzle"><rect x="1" y="1" width="${w-2}" height="${h-2}" rx="10" fill="${NV_BG}" stroke="#c9b98f" stroke-width="2"/>${defs||''}${inner}</svg>`;
+  const nvPat=()=>{const id='nvh'+(++NV_ID);return {id,def:`<defs><pattern id="${id}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="${NV_BG}"/><line x1="0" y1="0" x2="0" y2="7" stroke="${NV_FILL}" stroke-width="3.2"/></pattern></defs>`}};
+  const NV_SHAPES=['circle','square','triangle','pentagon','hexagon','star'];
+  const NV_FILLS=['o','s','h'],NV_FILLN={o:'empty',s:'solid',h:'striped'};
+  const nvPoly=(n,cx,cy,r,rot,star)=>{const pts=[];const m=star?n*2:n;for(let i=0;i<m;i++){const a=(rot-90+i*360/m)*Math.PI/180,rr_=star&&i%2?r*.45:r;pts.push((cx+rr_*Math.cos(a)).toFixed(1)+','+(cy+rr_*Math.sin(a)).toFixed(1))}return pts.join(' ')};
+  function nvShape(kind,cx,cy,r,fill,rot,pid){
+    const f=fill==='o'?'none':fill==='s'?NV_FILL:`url(#${pid})`,st=`fill="${f}" stroke="${NV_INK}" stroke-width="3" stroke-linejoin="round"`;
+    if(kind==='circle')return `<circle cx="${cx}" cy="${cy}" r="${r}" ${st}/>`;
+    if(kind==='square')return `<rect x="${cx-r*.85}" y="${cy-r*.85}" width="${r*1.7}" height="${r*1.7}" ${st} transform="rotate(${rot} ${cx} ${cy})"/>`;
+    const n=kind==='triangle'?3:kind==='pentagon'?5:kind==='hexagon'?6:5;
+    return `<polygon points="${nvPoly(n,cx,cy,r,rot,kind==='star')}" ${st}/>`}
+  const nvNames={circle:'circles',square:'squares',triangle:'triangles',pentagon:'pentagons',hexagon:'hexagons',star:'stars'};
+  const nvLabel=(kind,fill)=>`${NV_FILLN[fill]} ${nvNames[kind]}`;
+  /* one tile with a single shape */
+  const nvTile=(kind,fill,rot,size)=>{const p=nvPat();return nvSvg(100,100,nvShape(kind,50,50,size||30,fill,rot||0,p.id),p.def)};
+  const nvOpts=(items,correctIdx,whyFn)=>shuffle(items.map((t,i)=>({v:i,t,ok:i===correctIdx,why:i===correctIdx?'':whyFn(i)})));
+  const nvKey=o=>JSON.stringify(o);
+
+  /* 1. odd one out */
+  function nvOdd(lv){
+    const kind=pick(NV_SHAPES),fill=pick(NV_FILLS);let oddK=kind,oddF=fill,how;
+    const mode=lv>=2&&Math.random()<.6?'fill':'shape';
+    if(mode==='shape'){const sim=lv>=3?{pentagon:'hexagon',hexagon:'pentagon',circle:'hexagon',square:'pentagon',triangle:'square',star:'pentagon'}[kind]:pick(NV_SHAPES.filter(s=>s!==kind));oddK=sim;how=`Four are ${nvLabel(kind,fill)}. This one is a ${oddK}.`}
+    else{oddF=pick(NV_FILLS.filter(f=>f!==fill));how=`Four are ${nvLabel(kind,fill)}. This one is ${NV_FILLN[oddF]}.`}
+    const items=[];for(let i=0;i<5;i++)items.push(nvTile(kind,fill,rr(0,359)));const oi=rr(0,4);items[oi]=nvTile(oddK,oddF,rr(0,359));
+    return {html:'Four of these shapes belong together. <b>Which one is the odd one out?</b><span class="note" style="display:block">Turning a shape round does not change it.</span>',kind:'single',opts:items.map((t,i)=>({v:i,t,ok:i===oi,why:i===oi?'':`This one fits with the others. ${how.split('.')[0]}.`})),expl:how,chk:{type:'odd',kind,fill,oddK,oddF,oi}}}
+
+  /* 2. what comes next */
+  const nvArrow=(ang,cx,cy,s)=>`<g transform="rotate(${ang} ${cx} ${cy})"><line x1="${cx}" y1="${cy+s}" x2="${cx}" y2="${cy-s}" stroke="${NV_INK}" stroke-width="5" stroke-linecap="round"/><polygon points="${cx},${cy-s-8} ${cx-12},${cy-s+10} ${cx+12},${cy-s+10}" fill="${NV_FILL}" stroke="${NV_INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="${cx}" cy="${cy+s}" r="6" fill="#d9531e" stroke="${NV_INK}" stroke-width="2"/></g>`;
+  const nvDots=(n,s)=>{const pos=[[28,28],[50,28],[72,28],[28,50],[50,50],[72,50],[28,72],[50,72],[72,72]];return pos.slice(0,n).map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="8" fill="${NV_FILL}" stroke="${NV_INK}" stroke-width="2.5"/>`).join('')};
+  function nvStrip(tiles){ /* tiles: array of svg-inner strings drawn in 100x100 boxes, last is the question mark */
+    const W=tiles.length*108+8;return `<svg class="nvr nvr-strip" viewBox="0 0 ${W} 116" role="img" aria-label="A row of pictures"><rect x="1" y="1" width="${W-2}" height="114" rx="10" fill="${NV_BG}" stroke="#c9b98f" stroke-width="2"/>${tiles.map((t,i)=>`<g transform="translate(${8+i*108},8)"><rect width="100" height="100" rx="8" fill="#fff" stroke="#d8cba8" stroke-width="2"/>${t}</g>`).join('')}</svg>`}
+  const nvQ='<text x="50" y="68" text-anchor="middle" font-size="56" font-weight="800" fill="#d9531e">?</text>';
+  const nvOptTile=inner=>nvSvg(100,100,inner);
+  function nvSeq(lv){
+    const t=pick(lv>=2?['turn','count','fill','turn']:['turn','count','fill']);
+    if(t==='turn'){
+      const step=pick([45,90,135]),dir=Math.random()<.5?1:-1,a0=pick([0,45,90,135,180,225,270,315]);const ang=i=>((a0+dir*step*i)%360+360)%360;
+      const tiles=[0,1,2,3].map(i=>nvArrow(ang(i),50,50,22)).concat([nvQ]);const right=ang(4);
+      const cand=[right];for(const k of [ang(3),ang(5),ang(4)+180,ang(2),ang(4)+90,ang(4)+45,ang(6)]){const v=((k%360)+360)%360;if(!cand.includes(v)&&cand.length<5)cand.push(v)}
+      return {html:'Look at the pattern. <b>Which picture comes next?</b>',diag:nvStrip(tiles),kind:'single',opts:nvOpts(cand.map(a=>nvOptTile(nvArrow(a,50,50,22))),0,i=>`The arrow turns ${step}° each time ${dir>0?'clockwise':'anticlockwise'}. This one does not point the right way.`),expl:`The arrow turns ${step}° ${dir>0?'clockwise':'anticlockwise'} every step, so the next one points ${right}° round from straight up.`,chk:{type:'seq-turn',a0,step,dir,right}}}
+    if(t==='count'){
+      const step=pick([1,1,2]),s=rr(1,step===2?2:3);const cnt=i=>s+step*i;const right=cnt(4);
+      const tiles=[0,1,2,3].map(i=>nvDots(cnt(i))).concat([nvQ]);
+      const cand=[right];for(const k of [right-1,right+1,right-step*2,right+step,right+2]){if(k>=1&&k<=9&&!cand.includes(k)&&cand.length<5)cand.push(k)}let g=2;while(cand.length<5){if(!cand.includes(g)&&g<=9)cand.push(g);g++}
+      return {html:'Look at the pattern. <b>Which picture comes next?</b>',diag:nvStrip(tiles),kind:'single',opts:nvOpts(cand.map(n=>nvOptTile(nvDots(n))),0,()=>`The dots go up by ${step} each time. This one has the wrong number.`),expl:`There ${cnt(0)===1?'is':'are'} ${cnt(0)}, ${cnt(1)}, ${cnt(2)}, ${cnt(3)} dots, going up by ${step} each time. Next is ${right}.`,chk:{type:'seq-count',s,step,right}}}
+    const kind=pick(NV_SHAPES),order=shuffle(NV_FILLS),p=nvPat();
+    const fi=i=>order[i%3];const tile=(f,k)=>nvShape(k||kind,50,50,30,f,0,p.id);
+    const tiles=[0,1,2,3].map(i=>tile(fi(i))).concat([nvQ]),right=fi(4);
+    const cand=[[kind,right]];for(const f of NV_FILLS.filter(x=>x!==right))cand.push([kind,f]);const other=pick(NV_SHAPES.filter(s=>s!==kind));cand.push([other,right]);cand.push([other,fi(3)]);
+    return {html:'Look at the pattern. <b>Which picture comes next?</b>',diag:nvStrip(tiles).replace('</svg>',p.def+'</svg>'),kind:'single',opts:nvOpts(cand.map(c=>nvOptTile(nvShape(c[0],50,50,30,c[1],0,p.id)).replace('</svg>',p.def+'</svg>')),0,i=>`The shape stays the same and its fill follows a repeating pattern. This one breaks it.`),expl:`The fill goes ${order.map(f=>NV_FILLN[f]).join(', ')}, then starts again. So the next one is ${NV_FILLN[right]}.`,chk:{type:'seq-fill',order,right,kind}}}
+
+  /* 3. matrix (3 by 3 grid with one missing) */
+  function nvMatrix(lv){
+    const shapes=shuffle(NV_SHAPES).slice(0,3),fills=shuffle(NV_FILLS),latin=lv>=2&&Math.random()<.7;
+    const cell=(r,c)=>latin?{k:shapes[(r+c)%3],f:fills[r]}:{k:shapes[r],f:fills[c]};
+    const p=nvPat();let g='';for(let r=0;r<3;r++)for(let c=0;c<3;c++){g+=`<g transform="translate(${8+c*84},${8+r*84})"><rect width="76" height="76" rx="8" fill="#fff" stroke="#d8cba8" stroke-width="2"/>`;if(r===2&&c===2)g+=`<text x="38" y="56" text-anchor="middle" font-size="46" font-weight="800" fill="#d9531e">?</text>`;else{const x=cell(r,c);g+=nvShape(x.k,38,38,22,x.f,0,p.id)}g+='</g>'}
+    const right=cell(2,2),cand=[right];const tryAdd=x=>{if(cand.length<5&&!cand.some(y=>y.k===x.k&&y.f===x.f))cand.push(x)};
+    tryAdd({k:right.k,f:pick(NV_FILLS.filter(f=>f!==right.f))});tryAdd({k:pick(shapes.filter(s=>s!==right.k)),f:right.f});tryAdd({k:pick(NV_SHAPES.filter(s=>!shapes.includes(s))),f:right.f});
+    let guard=0;while(cand.length<5&&guard++<50)tryAdd({k:pick(NV_SHAPES),f:pick(NV_FILLS)});
+    return {html:'Each row and column follows a rule. <b>Which picture goes in the empty square?</b>',diag:nvSvg(260,260,g,p.def),kind:'single',opts:nvOpts(cand.map(x=>nvTile(x.k,x.f,0,30)),0,()=>'Check the row and the column. This one does not fit both.'),expl:latin?`Each row uses all three shapes and each row has its own fill. The missing one is a ${NV_FILLN[right.f]} ${right.k}.`:`Along a row the shape stays the same, and down a column the fill stays the same. So the missing one is a ${NV_FILLN[right.f]} ${right.k}.`,chk:{type:'matrix',latin,shapes,fills,right}}}
+
+  /* grid shapes (polyominoes) for turning and flipping */
+  const pnNorm=cs=>{let mx=Math.min(...cs.map(c=>c[0])),my=Math.min(...cs.map(c=>c[1]));return cs.map(c=>[c[0]-mx,c[1]-my]).sort((a,b)=>a[0]-b[0]||a[1]-b[1])};
+  const pnKey=cs=>JSON.stringify(pnNorm(cs));
+  const pnRot=cs=>pnNorm(cs.map(([x,y])=>[-y,x]));      /* quarter turn clockwise (screen y points down) */
+  const pnFlipX=cs=>pnNorm(cs.map(([x,y])=>[-x,y]));
+  const pnFlipY=cs=>pnNorm(cs.map(([x,y])=>[x,-y]));
+  const pnRotN=(cs,n)=>{let c=cs;for(let i=0;i<n;i++)c=pnRot(c);return c};
+  const pnChiral=cs=>{const m=pnFlipX(cs),k=pnKey(m);for(let i=0;i<4;i++)if(pnKey(pnRotN(cs,i))===k)return false;return true};
+  function pnRandom(n){for(let t=0;t<500;t++){let cs=[[1,1]];while(cs.length<n){const [x,y]=pick(cs),d=pick([[1,0],[-1,0],[0,1],[0,-1]]),nx=x+d[0],ny=y+d[1];if(nx<0||ny<0||nx>3||ny>3)continue;if(!cs.some(c=>c[0]===nx&&c[1]===ny))cs.push([nx,ny])}cs=pnNorm(cs);const w=Math.max(...cs.map(c=>c[0]))+1,h=Math.max(...cs.map(c=>c[1]))+1;if(w>4||h>4)continue;if(pnChiral(cs)&&w>1&&h>1)return cs}return pnNorm([[0,0],[0,1],[0,2],[1,2],[1,0]].slice(0,4).concat([[2,2]]))}
+  function pnDraw(cs,box,opt){box=box||100;const w=Math.max(...cs.map(c=>c[0]))+1,h=Math.max(...cs.map(c=>c[1]))+1,u=Math.min(18,(box-16)/Math.max(w,h)),ox=(box-w*u)/2,oy=(box-h*u)/2;
+    return cs.map(([x,y])=>`<rect x="${(ox+x*u).toFixed(1)}" y="${(oy+y*u).toFixed(1)}" width="${u}" height="${u}" fill="${NV_FILL}" stroke="${NV_BG}" stroke-width="2"/>`).join('')+`<rect x="${ox}" y="${oy}" width="${w*u}" height="${h*u}" fill="none" stroke="#c9b98f" stroke-width="0"/>`}
+  /* a mark so children can tell which way round the shape is: the cell nearest the top-left corner gets a dot */
+  const pnTile=cs=>nvSvg(100,100,pnDraw(cs,100));
+  function nvTurn(lv){
+    const cs=pnRandom(lv>=3?6:5),mode=pick(['cw','flip','ccw']);
+    let right,label;
+    if(mode==='cw'){right=pnRot(cs);label='turned a quarter turn clockwise (like a clock hand moving from 12 to 3)'}
+    else if(mode==='ccw'){right=pnRotN(cs,3);label='turned a quarter turn anticlockwise (like a clock hand moving from 12 to 9)'}
+    else{right=pnFlipX(cs);label='flipped over, as if in a mirror standing to the right of it'}
+    const wrongs=[];const all=[['cw',pnRot(cs)],['ccw',pnRotN(cs,3)],['half',pnRotN(cs,2)],['flipx',pnFlipX(cs)],['flipy',pnFlipY(cs)],['same',cs],['flipdiag',pnRot(pnFlipX(cs))],['flipdiag2',pnRotN(pnFlipX(cs),3)]];
+    const rk=pnKey(right);const seen=new Set([rk]);const cand=[right];for(const [n,x] of shuffle(all)){const k=pnKey(x);if(!seen.has(k)&&cand.length<5){seen.add(k);cand.push(x)}}
+    return {html:`Here is a shape. <b>Which picture shows it ${label}?</b>`,diag:pnTile(cs).replace('class="nvr"','class="nvr nvr-sm"'),kind:'single',opts:nvOpts(cand.map(pnTile),0,()=>'Check this one against the shape cell by cell. It is turned or flipped the wrong way.'),expl:`Imagine picking the shape up and ${mode==='flip'?'flipping it over':mode==='cw'?'turning it clockwise':'turning it anticlockwise'}. Only one picture matches every square.`,chk:{type:'turn',cs,mode,right}}}
+
+  /* 4. cubes (isometric stacks): how many cubes make this? */
+  function nvCubeSvg(h){
+    const W=26,H=15,Z=17,ox=110,oy=40;let s='';const cells=[];for(let y=0;y<3;y++)for(let x=0;x<3;x++)cells.push([x,y,h[y][x]]);
+    cells.sort((a,b)=>(a[0]+a[1])-(b[0]+b[1]));
+    for(const [x,y,n] of cells)for(let z=0;z<n;z++){const cx=ox+(x-y)*W,cy=oy+(x+y)*H-z*Z;
+      s+=`<polygon points="${cx},${cy-H} ${cx+W},${cy} ${cx},${cy+H} ${cx-W},${cy}" fill="#8fd0d8" stroke="${NV_INK}" stroke-width="1.8" stroke-linejoin="round"/>`
+       +`<polygon points="${cx-W},${cy} ${cx},${cy+H} ${cx},${cy+H+Z} ${cx-W},${cy+Z}" fill="#2c6a72" stroke="${NV_INK}" stroke-width="1.8" stroke-linejoin="round"/>`
+       +`<polygon points="${cx+W},${cy} ${cx},${cy+H} ${cx},${cy+H+Z} ${cx+W},${cy+Z}" fill="#4aa0aa" stroke="${NV_INK}" stroke-width="1.8" stroke-linejoin="round"/>`}
+    return nvSvg(220,190,s)}
+  function nvCubes(lv){
+    let h,tot;do{h=[0,1,2].map(()=>[0,1,2].map(()=>Math.random()<.2?0:rr(1,lv>=3?4:3)));tot=h.flat().reduce((a,b)=>a+b,0)}while(tot<6||tot>(lv>=3?20:14)||h[2][2]===0&&h[2][1]===0);
+    const cand=[tot];for(const k of [tot-1,tot+1,tot-2,tot+2,tot-3,tot+3]){if(k>0&&!cand.includes(k)&&cand.length<5)cand.push(k)}
+    const visible=(()=>{let v=0;for(let y=0;y<3;y++)for(let x=0;x<3;x++){const n=h[y][x];if(n===0)continue;for(let z=0;z<n;z++){/* top face visible if nothing above; side faces visible if front neighbour lower */let vis=z===n-1||(x+1>2||h[y][x+1]<=z)||(y+1>2||h[y+1][x]<=z);if(vis)v++}}return v})();
+    if(cand.length<5)cand.push(tot+4);
+    return {html:'This is a stack of cubes. Every tower is solid, with no gaps underneath, even where you cannot see. <b>How many cubes are there altogether?</b>',diag:nvCubeSvg(h),kind:'single',opts:nvOpts(cand.map(n=>`<span class="th-num">${n}</span>`),0,()=>`Count each tower, including the cubes hidden behind the taller ones. The tower heights add up to ${tot}.`),expl:`Add up the heights of the nine towers: ${h.flat().join(' + ')} = ${tot}. Some cubes are hidden behind others, but they are still there.`,chk:{type:'cubes',h,tot,visible}}}
+
+  /* 5. paper folded and cut */
+  function nvHole(kind,x,y,dir,s){
+    const st=`fill="#fff" stroke="${NV_INK}" stroke-width="2.4" stroke-linejoin="round"`;
+    if(kind==='circle')return `<circle cx="${x}" cy="${y}" r="${s}" ${st}/>`;
+    return dir>0?`<polygon points="${x-s},${y-s} ${x+s},${y} ${x-s},${y+s}" ${st}/>`:`<polygon points="${x+s},${y-s} ${x-s},${y} ${x+s},${y+s}" ${st}/>`}
+  function nvSheet(holes,w,fold){ /* square sheet 100 wide drawn at scale, holes as [x,y,dir] centred coordinates */
+    let s=`<rect x="14" y="14" width="${w}" height="${w}" fill="#bfe3e7" stroke="${NV_INK}" stroke-width="3"/>`;
+    s+=holes.map(h=>nvHole(h.kind,14+h[0],14+h[1],h[2],8)).join('');
+    if(fold)s+=`<line x1="${14+fold}" y1="8" x2="${14+fold}" y2="${22+w}" stroke="#d9531e" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+    return s}
+  function nvFold(lv){
+    const kind=lv>=2&&Math.random()<.65?'tri':'circle';
+    const d=rr(14,34),y=rr(22,78);                    /* hole in the folded half: d from the fold (left edge of folded paper) */
+    const dir=1;                                      /* triangle points away from the fold */
+    const right=[[50+d,y,dir],[50-d,y,-dir]];        /* unfolded square 100 wide, fold at x=50 */
+    const mk=(a,b)=>[a,b].filter(Boolean).map(h=>Object.assign([h[0],h[1],h[2]],{kind}));
+    const folded=`<rect x="14" y="14" width="50" height="100" fill="#bfe3e7" stroke="${NV_INK}" stroke-width="3"/><line x1="14" y1="8" x2="14" y2="122" stroke="#d9531e" stroke-width="2.5" stroke-dasharray="6 4"/>`+nvHole(kind,14+d,14+y,dir,8);
+    const cand=[[[50+d,y,dir],[50-d,y,-dir]]],seen=new Set([JSON.stringify(cand[0])]);const norm=hs=>JSON.stringify(hs.map(h=>[h[0],h[1],kind==='circle'?0:h[2]]).sort());
+    const seenN=new Set([norm(cand[0])]);
+    const alts=[[[50+d,y,dir]],[[50-d,y,-dir]],[[50+d,y,dir],[50-d,y,dir]],[[50+d,y,dir],[50-d,100-y,-dir]],[[50+d,y,dir],[50-d+rr(8,14),y,-dir]],[[50+d,y,dir],[50-d,y,-dir],[50+d,100-y,dir]],[[50+d,y,dir],[50-(d+rr(6,12)),y,-dir]],[[50+d,y,dir],[50-d,y+rr(14,24),-dir]]];
+    for(const a of shuffle(alts)){const k=norm(a);if(!seenN.has(k)&&cand.length<5){seenN.add(k);cand.push(a)}}
+    const tile=hs=>nvSvg(128,128,nvSheet(hs.map(h=>Object.assign([h[0],h[1],h[2]],{kind})),100,50).replace(/<line [^>]*stroke-dasharray[^>]*\/>/,'')+'');
+    const stem=`<svg class="nvr nvr-fold" viewBox="0 0 180 130" role="img" aria-label="Folded paper with a hole cut out"><rect x="1" y="1" width="178" height="128" rx="10" fill="${NV_BG}" stroke="#c9b98f" stroke-width="2"/><g transform="translate(20,0)">${folded}</g><text x="136" y="70" text-anchor="middle" font-size="12" fill="#5b4d3b">folded in</text><text x="136" y="86" text-anchor="middle" font-size="12" fill="#5b4d3b">half</text></svg>`;
+    const tileSvg=hs=>nvSvg(128,128,nvSheet(hs.map(h=>Object.assign([h[0],h[1],h[2]],{kind})),100,0));
+    return {html:`A square piece of paper is folded in half along the dashed line. A ${kind==='circle'?'round':'triangle'} hole is cut out, then the paper is opened out flat again. <b>What does it look like?</b>`,diag:stem,kind:'single',opts:nvOpts(cand.map(tileSvg),0,()=>`Unfold it in your head. The hole is cut through both layers, so it appears on both sides of the fold, as a mirror picture.`),expl:`The fold is a mirror. The hole is the same distance from the fold on both sides and at the same height${kind==='tri'?', and the triangle flips to point the other way':''}.`,chk:{type:'fold',kind,d,y,right}}}
+
+  /* 6. hidden shape: which picture has the pattern inside it (same way up) */
+  const NV_E=(()=>{const e=[];for(let y=0;y<4;y++)for(let x=0;x<4;x++){if(x<3)e.push([x,y,x+1,y]);if(y<3)e.push([x,y,x,y+1])}return e})();   /* 24 edges of a 4 by 4 dot grid */
+  const nvEk=e=>e.join(',');
+  function nvEdges(set,col,sw,sc,ox,oy){return set.map(k=>{const [a,b,c,d]=k.split(',').map(Number);return `<line x1="${ox+a*sc}" y1="${oy+b*sc}" x2="${ox+c*sc}" y2="${oy+d*sc}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"/>`}).join('')+[0,1,2,3].flatMap(y=>[0,1,2,3].map(x=>`<circle cx="${ox+x*sc}" cy="${oy+y*sc}" r="2.6" fill="#a89a78"/>`)).join('')}
+  function nvTarget(len){for(let t=0;t<400;t++){let p=[rr(0,3),rr(0,3)],edges=[],seen=new Set(),turns=0,last=null;for(let i=0;i<len*4&&edges.length<len;i++){const nb=NV_E.filter(e=>(e[0]===p[0]&&e[1]===p[1])||(e[2]===p[0]&&e[3]===p[1])).filter(e=>!seen.has(nvEk(e)));if(!nb.length)break;const e=pick(nb);seen.add(nvEk(e));edges.push(nvEk(e));const nx=(e[0]===p[0]&&e[1]===p[1])?[e[2],e[3]]:[e[0],e[1]];const dir=(e[0]===e[2])?'v':'h';if(last&&last!==dir)turns++;last=dir;p=nx}if(edges.length===len&&turns>=2)return edges}return null}
+  function nvHidden(lv){
+    const len=lv>=3?6:5;let target=nvTarget(len);let g=0;while(!target&&g++<20)target=nvTarget(len);
+    const tset=new Set(target),others=NV_E.map(nvEk).filter(k=>!tset.has(k));
+    const figures=[];const subset=f=>target.every(k=>f.has(k));
+    const right=new Set(target.concat(shuffle(others).slice(0,rr(4,6))));figures.push({set:right,ok:true});
+    let guard=0;while(figures.length<5&&guard++<400){const drop=pick(target);const pool=others.filter(k=>k!==drop);const f=new Set(target.filter(k=>k!==drop).concat(shuffle(pool).slice(0,rr(5,7))));if(subset(f))continue;if(figures.some(x=>[...x.set].sort().join()===[...f].sort().join()))continue;figures.push({set:f,ok:false})}
+    const tile=f=>nvSvg(100,100,nvEdges([...f.set],NV_INK,3.4,22,17,17));
+    const stem=nvSvg(100,100,nvEdges(target,'#d9531e',4.2,22,17,17));
+    return {html:'Look at the orange pattern. <b>Which picture has this pattern hidden inside it?</b><span class="note" style="display:block">The pattern is not turned. It sits in the same way up.</span>',diag:stem.replace('class="nvr"','class="nvr nvr-sm"'),kind:'single',opts:shuffle(figures.map((f,i)=>({v:i,t:tile(f),ok:f.ok,why:f.ok?'':'Trace the pattern line by line. One piece of it is missing in this picture.',_set:[...f.set]}))),expl:'Trace the pattern one line at a time. Only one picture has every line of it.',chk:{type:'hidden',target}}}
+
+  const NVR=[
+   {id:'nvodd',name:'Odd one out (shapes)',first:'Look at the shapes one at a time. What is the same about four of them? Which one breaks it?',gen:nvOdd},
+   {id:'nvseq',name:'What comes next (pictures)',first:'Cover the question mark. Say what changes from one picture to the next. Then do it once more.',gen:nvSeq},
+   {id:'nvmat',name:'Missing square (grid)',first:'Look along one row, then down one column. What stays the same and what changes?',gen:nvMatrix},
+   {id:'nvturn',name:'Turn or flip a shape',first:'Pick one corner of the shape. Where does it end up after the turn or flip?',gen:nvTurn},
+   {id:'nvcube',name:'Counting cubes',first:'Count the towers one at a time, front to back. Remember the cubes hidden behind.',gen:nvCubes},
+   {id:'nvfold',name:'Fold and cut',first:'Unfold it in your head. The fold is like a mirror. Where will the hole appear on the other side?',gen:nvFold},
+   {id:'nvhid',name:'Hidden pattern',first:'Trace the pattern with your finger, one line at a time. Which picture has every line?',gen:nvHidden}];
+  const NVR_LIVE=false;   /* Drop 4a: switched on once the picture questions are tested */
+  const REASON=NVR_LIVE?VERBAL.concat(NVR):VERBAL;
+  const POOLS={maths:MATHS,reason:REASON,english:ENGLISH,mixed:MATHS.concat(VERBAL,ENGLISH,NVR_LIVE?NVR:[])};
   const poolFor=sec=>POOLS[sec]||MATHS;
 
   /* ---------- the session ---------- */
@@ -404,7 +559,8 @@ const Trial=(function(){
   function sup(){const q=st().n.q;return q<16?0:q<48?1:2}
   function newS(){return {sel:[],typed:'',t0:Date.now(),chipDone:false,chipOpen:false,msg:'',checked:false,res:null}}
   function makeQ(){
-    const pool=poolFor(T.key);let fam,g=0;
+    let pool=poolFor(T.key);let fam,g=0;
+    if(T.key==='reason'&&NVR_LIVE)pool=(T.answered%2)?NVR:VERBAL;
     const wk=(S.settings&&S.settings.weekTopic)||'',wf=wk==='negatives'?'neg':wk==='bidmas'?'bidmas':wk==='fractions'?pick(['impr','fracof']):'';
     if(wf&&(T.key==='maths'||T.key==='mixed')&&Math.random()<.4&&!T.recent.includes(wf)){const f=pool.find(x=>x.id===wf);if(f){T.recent.unshift(f.id);T.recent=T.recent.slice(0,3);const q=f.gen(T.lv);q.fam=f.id;q.famName=f.name;q.first=f.first;q.lv=T.lv;return q}}
     do{fam=pick(pool);g++}while((T.recent.includes(fam.id)||(T.recent.length>1&&T.recent[0]===fam.id))&&g<20);
@@ -412,14 +568,15 @@ const Trial=(function(){
     const q=fam.gen(T.lv);q.fam=fam.id;q.famName=fam.name;q.first=fam.first;q.lv=T.lv;return q}
   function nextQ(){
     if(T.replay)return T.queue[T.answered];
-    if(T.parked.length&&T.answered>=TH_COUNT-T.parked.length){const q=T.parked.shift();q.reserved=true;return q}
+    if(T.parked.length&&T.answered>=T.total-T.parked.length){const q=T.parked.shift();q.reserved=true;return q}
     return makeQ()}
   function start(){
     if(!enabled())return false;
     if(T&&T.day===today()&&!T.fin){render();return true}
     const td=todays();
     if(td.rest){openSheet(`<div class="center" style="padding:10px"><h2>Rest day</h2><p class="sub">There is no Trial Hall on Sundays. The Builder's Yard is open once practice is done.</p><button class="btn btn-ember btn-big" data-th="close">Okay</button></div>`);return true}
-    T={day:today(),key:td.key,name:td.name,exam:td.exam,lv:2,maxLv:2,recent:[],parked:[],answered:0,results:[],q:null,s:newS(),intro:true,coach:'',fin:false,hardSaid:false,replay:false,fastQs:[]};
+    T={day:today(),key:td.key,name:td.name,exam:td.exam,lv:2,maxLv:2,recent:[],day0:Date.now(),total:TH_COUNT,tm:tmOn()&&!td.exam,parked:[],answered:0,results:[],q:null,s:newS(),intro:true,coach:'',fin:false,hardSaid:false,replay:false,fastQs:[]};
+    if(T.tm){T.tmTarget=tmTarget();const me=T;T.clk=tmClock(()=>T===me&&!me.fin)}
     render();return true}
   function render(){
     if(!T)return;
@@ -431,7 +588,7 @@ const Trial=(function(){
         <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn btn-ember btn-big" data-th="begin">Begin</button><button class="btn btn-ghost" data-th="close">Not now</button></div></div>`);
       return}
     if(!T.q){T.q=nextQ();T.s=newS()}
-    const total=T.replay?T.count:TH_COUNT,q=T.q,s=T.s,idx=Math.min(T.answered+1,total),pct=Math.round(T.answered/total*100);
+    const total=T.replay?T.count:T.total,q=T.q,s=T.s,idx=Math.min(T.answered+1,total),pct=T.tm&&!T.replay?0:Math.round(T.answered/total*100),tmReached=T.tm&&!T.replay&&T.clk.ms>=T.tmTarget;
     const sp=sup();
     const types=shuffle([q.famName].concat(shuffle(poolFor(T.key).map(f=>f.name).filter(n=>n!==q.famName)).slice(0,2)));
     const showChips=!s.checked&&((sp===0)||(sp===1&&s.chipOpen)||(sp===2&&s.chipOpen));
@@ -441,14 +598,14 @@ const Trial=(function(){
     if(q.kind==='typed')ans=`<div class="th-typed"><input id="thty" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer" value="${esc(s.typed)}" ${s.checked?'disabled':''} aria-label="Your answer"></div>`;
     else ans=`<div class="th-opts th-n${q.opts.length}">${q.opts.map((o,i)=>{const on=s.sel.includes(i),cls=s.checked?(o.ok?' right':on?' wrong':''):'';return `<button class="th-opt${on?' on':''}${cls}" data-th="opt" data-i="${i}" aria-pressed="${on}" ${s.checked?'disabled':''}><b>${'ABCDEF'[i]}</b><span>${o.t}</span></button>`}).join('')}</div>`;
     const need=q.kind==='multi'?q.n:1,ready=q.kind==='typed'?s.typed.trim().length>0:s.sel.length>=need;
-    const isLast=T.answered>=total-1&&!T.parked.length;
+    const isLast=T.answered>=total-1&&!T.parked.length&&(!T.tm||T.replay||tmReached);
     const canPark=!q.reserved&&!s.checked&&T.parked.length<2&&!isLast&&!T.replay;
-    const foot=s.checked?`<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-ember btn-big" data-th="next">${T.answered>=total?'Finish':'Next'}</button></div>`
+    const foot=s.checked?`<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-ember btn-big" data-th="next">${(T.tm&&!T.replay?(T.answered>=total&&tmReached):T.answered>=total)?'Finish':'Next'}</button></div>`
       :`<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap;justify-content:space-between"><span>${canPark?`<button class="btn btn-ghost" data-th="park">Park it</button>`:''} ${chipBtn}</span><button class="btn btn-ember btn-big" data-th="check" ${ready?'':'disabled'}>${T.exam?(isLast?'Finish':'Next'):'Check'}</button></div>`;
     const fb=s.checked&&s.msg?`<div class="th-fb ${s.res?'good':'soft'}" role="status" aria-live="polite">${s.msg}</div>`:'';
     const coach=T.coach&&!s.checked?`<div class="sx-banner"><b>${D()}:</b> ${T.coach}</div>`:'';
-    openSheet(`<div class="row spread"><b>Trial Hall · ${esc(T.name)}</b><span class="note">${T.replay?'Looking again':`Question ${idx} of ${total}`}</span><button class="btn btn-ghost btn-sm" data-th="close">${ic('close',18)} Not now</button></div>
-      <div class="th-bar"><i style="width:${pct}%"></i></div>${coach}
+    openSheet(`<div class="row spread"><b>Trial Hall · ${esc(T.name)}</b><span class="note">${T.replay?'Looking again':T.tm?`Question ${idx}`:`Question ${idx} of ${total}`}</span><button class="btn btn-ghost btn-sm" data-th="close">${ic('close',18)} Not now</button></div>
+      <div class="th-bar"${T.tm&&!T.replay?' hidden':''}><i style="width:${pct}%"></i></div>${coach}
       <div class="th-q">${q.html}</div>${q.diag?`<div class="th-diag">${q.diag}</div>`:''}${q.kind==='multi'?`<p class="th-hint">Choose ${q.n}.</p>`:''}
       ${chipHtml}${s.msg&&!s.checked?`<div class="sx-msg">${s.msg}</div>`:''}${ans}${fb}${foot}`,{wide:true});
     if(q.kind==='typed'&&!s.checked){const i=document.getElementById('thty');if(i)try{i.focus({preventScroll:true})}catch(e){}}}
@@ -478,7 +635,8 @@ const Trial=(function(){
     render()}
   function next(){
     if(!T||!T.s.checked&&!T.exam)return;
-    if(T.answered>=(T.replay?T.count:TH_COUNT)){finish();return}
+    if(T.answered>=(T.replay?T.count:T.total)){
+      if(T.tm&&!T.replay&&T.clk.ms<T.tmTarget&&Date.now()-T.day0<(T.tmTarget/60000+8)*60000)T.total++;else{finish();return}}
     T.q=null;render()}
   function park(){
     const q=T.q;if(!q||q.reserved||T.parked.length>=2||T.s.checked)return;
@@ -486,7 +644,7 @@ const Trial=(function(){
   function finish(){
     const wasReplay=T.replay;
     if(!wasReplay){
-      S.day.trial='done';let em=0;
+      S.day.trial='done';if(T.tm)tmMarkDay();let em=0;
       if(!S.day.trialEmb){S.day.trialEmb=TH_EMBERS;S.embers+=TH_EMBERS;em=TH_EMBERS}
       const n=st().n;n.sessions++;if(!st().days.includes(today()))st().days.push(today());if(st().days.length>120)st().days=st().days.slice(-120);
       const pc=TH_PIECES[T.key];if(pc){const y=S.yard=S.yard||{};y.earned=y.earned||[];if(!y.earned.includes(pc[0])){y.earned.push(pc[0]);T.newPiece=pc[1]}}
@@ -504,7 +662,7 @@ const Trial=(function(){
     Audio_.fx('fanfare')}
   function replay(){
     const qs=(T.fastQs||[]).slice(0,6);if(!qs.length)return;
-    const keep=T;T={day:today(),key:keep.key,name:keep.name,exam:false,lv:2,maxLv:2,recent:[],parked:[],answered:0,results:[],q:null,s:newS(),intro:false,coach:'',fin:false,hardSaid:true,replay:true,fastQs:[]};
+    const keep=T;T={day:today(),key:keep.key,name:keep.name,exam:false,lv:2,maxLv:2,recent:[],day0:Date.now(),total:TH_COUNT,tm:false,parked:[],answered:0,results:[],q:null,s:newS(),intro:false,coach:'',fin:false,hardSaid:true,replay:true,fastQs:[]};
     T.queue=qs.map(q=>Object.assign({},q,{reserved:true}));T.count=T.queue.length;render()}
 
   /* ---------- events ---------- */

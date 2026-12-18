@@ -3,7 +3,7 @@
 const LT={idle:Date.now(),said:false,el:null,lock:false};
 ['pointerdown','keydown','pointermove','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{LT.idle=Date.now()},{passive:true}));
 function ltOn(){const s=(S&&S.settings)||{};if(s.lantern===true)return true;if(s.lantern===false)return false;return /^\s*ruan\s*$/i.test((S&&S.hero&&S.hero.name)||'')}
-const ltMin=()=>Math.max(1,+((S.settings||{}).lanternMin)||10),ltRel=()=>Math.max(1,+((S.settings||{}).lanternRelight)||5),LT_MAXRELIGHT=4;
+const ltMin=()=>Math.max(1,+((S.settings||{}).lanternMin)||10),ltRel=()=>Math.max(1,+((S.settings||{}).lanternRelight)||10),LT_MAXRELIGHT=4,LT_Q=10,LT_PASS=6;
 function ltState(){if(!S.lantern||S.lantern.date!==today())S.lantern={date:today(),left:ltMin()*60,relit:0};return S.lantern}
 const ltOK=()=>!ltOn()||ltState().left>0;
 function ltFrac(){const l=ltState(),tot=ltMin()*60+l.relit*ltRel()*60;return Math.max(0,Math.min(1,l.left/tot))}
@@ -35,9 +35,9 @@ function ltRelightBtn(){const m=document.getElementById('ydmsg');if(m&&!document
 function ltRelightGo(){
   const l=ltState();if(l.relit>=LT_MAXRELIGHT){vsay('The lantern has been lit four times today. That is plenty of building. See you tomorrow!');return}
   const was=YE?YE.tgt:null;YE=null;closeSheetSafe();const back=()=>{if(was!==null&&was!==undefined&&ltOK())ydOpen(was)};
-  const ok=Stretch.openFor&&Stretch.openFor(3,d=>{
-    if(d>=2){l.left+=ltRel()*60;l.relit++;LT.lock=false;LT.said=false;saveState();ltPaint();try{Audio_.fx('fanfare')}catch(_){}vtoast(`The lantern glows again! ${ltRel()} more minutes.`,3200);setTimeout(back,400)}
-    else vsay('Nearly! Two right answers relight the lantern. Try again whenever you like.',[{label:'Try again',fn:ltRelightGo},{label:'Not now',fn:()=>{}}])});
+  const ok=Stretch.openFor&&Stretch.openFor(LT_Q,d=>{
+    if(d>=LT_PASS){l.left+=ltRel()*60;l.relit++;LT.lock=false;LT.said=false;saveState();ltPaint();try{Audio_.fx('fanfare')}catch(_){}vtoast(`The lantern glows again! ${ltRel()} more minutes.`,3200);setTimeout(back,400)}
+    else vsay(`Nearly! ${LT_PASS} right answers out of ${LT_Q} relight the lantern. Try again whenever you like.`,[{label:'Try again',fn:ltRelightGo},{label:'Not now',fn:()=>{}}])});
   if(!ok){vsay('The practice puzzles are not open yet. A grown-up can relight the lantern in Grown-ups.');back()}}
 /* a grown-up can add light from Grown-ups */
 function ltGrownBox(){

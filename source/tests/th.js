@@ -16,7 +16,7 @@ async function open(opts={}){
 const ready=page=>page.waitForFunction(()=>window.EmberIsle&&EmberIsle.Village.state.VS.ready&&document.getElementById('vcv')&&!document.getElementById('vload').style.display.includes('block')&&document.getElementById('vload').style.display==='none',null,{timeout:90000});
 async function create(page,name='Ember',hero='Ruan'){
   if(await page.$('#hname')){await page.fill('#hname',hero);await page.click('[data-act=hero-go]');}
-  await page.waitForSelector('#dname',{timeout:20000});await page.fill('#dname',name);await page.click('[data-act=create-go]');await ready(page);await page.evaluate(()=>{const S=EmberIsle.state();S.evSeen=S.evSeen||{};S.evSeen['xmas'+(S.day.date||'').slice(0,4)]=1;S.yard=S.yard||{};S.yard.intro=true})}
+  await page.waitForSelector('#dname',{timeout:20000});await page.fill('#dname',name);await page.click('[data-act=create-go]');await ready(page);await page.evaluate(k=>{if(!k)EmberIsle.state().settings.timed=false},!!process.env.TIMED);await page.evaluate(()=>{const S=EmberIsle.state();S.evSeen=S.evSeen||{};S.evSeen['xmas'+(S.day.date||'').slice(0,4)]=1;S.yard=S.yard||{};S.yard.intro=true})}
 async function trainAll(page,maxQ=60){
   const Qinfo=()=>page.evaluate(()=>{const Q=EmberIsle.Q();return Q?{ans:Q.q.ans}:null});
   const typeAns=async n=>{for(const ch of String(n))await page.click(`[data-act="num"][data-d="${ch}"]`);await page.click('[data-act="check"]')};

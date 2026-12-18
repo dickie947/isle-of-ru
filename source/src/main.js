@@ -449,7 +449,7 @@ function openGrownups(tab){
     <textarea readonly id="bk" aria-label="Backup code">${backup}</textarea><div class="row"><button class="btn btn-sm" data-act="copy-bk">Copy save code</button></div>
     <textarea id="rs" aria-label="Paste a backup code to restore" placeholder="Paste a backup code here"></textarea><div class="row"><button class="btn btn-sm" data-act="restore">Restore from code</button><button class="btn btn-sm btn-ghost" data-act="reset-all" id="rsall">Erase this player</button></div></div>`;
   const tabs=[['progress','Progress'],['week','This week'],['facts','Facts'],['settings','Settings']];
-  const body=tab==='progress'?`<div class="grid2">${calm}${hard}${ret}${tools}${Stretch.box()}${Trial.box()}${(Village.yard&&Village.yard.gbox)?Village.yard.gbox():''}${(Village.yard&&Village.yard.lbox)?Village.yard.lbox():''}${saveBox()}</div>${tips}${soon}`:tab==='week'?weekSummary():tab==='facts'?`${legend}<div class="grid2">${facts}</div>`:`<div class="grid2">${settings}${bk}</div>`;
+  const body=tab==='progress'?`<div class="grid2">${calm}${hard}${ret}${tools}${Stretch.box()}${Trial.box()}${(Village.yard&&Village.yard.gbox)?Village.yard.gbox():''}${(Village.yard&&Village.yard.lbox)?Village.yard.lbox():''}${tmBox()}${saveBox()}</div>${tips}${soon}`:tab==='week'?weekSummary():tab==='facts'?`${legend}<div class="grid2">${facts}</div>`:`<div class="grid2">${settings}${bk}</div>`;
   openSheet(`<div class="row spread"><h2>Grown-ups</h2><button class="btn btn-ghost btn-sm" data-act="close">${ic('close',18)} Close</button></div>
     <p class="sub">${esc((S.hero&&S.hero.name)||S.dragon.name)} has trained ${S.days.length} day${S.days.length===1?'':'s'} and played ${S.dash.plays.length} Dash${S.dash.plays.length===1?'':'es'}. ${storageOK?'':'<span class="warn">Saving is blocked in this browser, so use the backup code.</span>'}</p>
     <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button class="tab" role="tab" data-act="gtab" data-k="${k}" aria-selected="${tab===k}">${l}</button>`).join('')}</div><div class="gu">${body}</div>`,{wide:true});
@@ -460,6 +460,7 @@ function applySetting(k,v){
   else if(k==='startSkill'){ S.startSkill=+v; }
   else if(k==='dashMode'){ s.dashMode=v; }
   else if(k==='lantern'){ if(v==='on') s.lantern=true; else if(v==='off') s.lantern=false; else delete s.lantern; }
+  else if(k==='timed'){ if(v==='on') s.timed=true; else if(v==='off') s.timed=false; else delete s.timed; }
   else s[k]=+v;
   saveState();
 }
@@ -549,6 +550,7 @@ document.addEventListener('click',e=>{
     case 'breathe-next': showBreather('close-next'); break;
     case 'close-next': closeSheet(); nextQuestion(); break;
     case 'gtab': openGrownups(el.dataset.k); break;
+    case 'tm-reset': S.tm={days:[]}; saveState(); openGrownups('progress'); toast('The timed practice climb starts again from the beginning.'); break;
     case 'savecheck': saveState(); openGrownups('progress'); break;
     case 'gset': { const k=el.dataset.k; S.settings[k]=!S.settings[k]; saveState(); if(k==='music') Audio_.syncMusic(); openGrownups('settings'); break; }
     case 'copy-bk': { const t=$('#bk'); t.select(); let ok=false; try{ navigator.clipboard.writeText(t.value).then(()=>toast('Backup code copied.'),()=>{try{document.execCommand('copy');toast('Backup code copied.');}catch(_){toast('Select the text and copy it.');}}); ok=true; }catch(_){} if(!ok){try{document.execCommand('copy');toast('Backup code copied.');}catch(_){toast('Select the text and copy it.');}} break; }
@@ -587,7 +589,7 @@ document.addEventListener('keyup',e=>{ if(screen==='village') Village.onKeyUp(e)
 
 /* ---- boot ---- */
 S=loadState(); rollDay();
-window.EmberIsle={Stretch,Trial,Village,Allow,Fam,act:(a,d={})=>{const el=document.createElement('button');el.dataset.act=a;Object.assign(el.dataset,d);document.body.appendChild(el);el.click();el.remove();},state:()=>S,setToday:d=>{TODAY_OVERRIDE=d;rollDay();},save:saveState,ITEM,SKILLS,buildPlan,dueItems,applyResult,makeQ,Q:()=>Q,SESS:()=>SESS,DASH:()=>DASH,goHome,openGrownups,fresh:()=>{S=freshState();draft=null;}};
+window.EmberIsle={Stretch,Trial,Village,Allow,Fam,Timed:{on:tmOn,minutes:tmMinutes,target:tmTarget,markDay:tmMarkDay,fmt:tmFmt},sess:()=>SESS,startTraining:b=>startTraining(b),act:(a,d={})=>{const el=document.createElement('button');el.dataset.act=a;Object.assign(el.dataset,d);document.body.appendChild(el);el.click();el.remove();},state:()=>S,setToday:d=>{TODAY_OVERRIDE=d;rollDay();},save:saveState,ITEM,SKILLS,buildPlan,dueItems,applyResult,makeQ,Q:()=>Q,SESS:()=>SESS,DASH:()=>DASH,goHome,openGrownups,fresh:()=>{S=freshState();draft=null;}};
 Village.preload(); Allow.start();
 { const profs=listProfiles();
   if(!profs.length){ SAVE_KEY=SLOTS[0]; showSplash(null,()=>startNewPlayer(SLOTS[0])); }

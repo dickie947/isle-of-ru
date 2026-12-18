@@ -112,6 +112,7 @@ function startTraining(bonus){
   rollDay(); Audio_.ensure();
   SESS={bonus:!!bonus,plan:null,idx:0,startedAt:Date.now(),startDelayMs:HOME_SHOWN?Date.now()-HOME_SHOWN:null,faceStart:null,faceEnd:null,firstAnswerMs:null,
         qShownAt:null,earned:0,ok:0,clean:0,help:0,strat:0,hardAsked:0,hardGuess:0,hardTry:0,struggleRun:0,newItems:0,total:0,capAt:Date.now()+11*60000,pips:[]};
+  SESS.tm=!bonus&&tmOn(); if(SESS.tm){ SESS.tmTarget=tmTarget(); SESS.capAt=Date.now()+(SESS.tmTarget/60000+8)*60000; const me=SESS; SESS.clk=tmClock(()=>SESS===me&&!me.done); }
   if(bonus){ beginPlan(); return; }
   screen='face'; renderFace('start');
 }
@@ -162,8 +163,26 @@ function showTutorial(){
 }
 
 /* ---- the question screen ---- */
+function tmExtendPlan(){
+  const seen=ALL_ITEMS.filter(it=>isSeen(it.id)&&itemEligible(it));
+  let recent=new Set(SESS.plan.slice(-14).map(e=>e.id)),pool=seen.filter(it=>!recent.has(it.id));
+  if(pool.length<3){ recent=new Set(SESS.plan.slice(-4).map(e=>e.id)); pool=seen.filter(it=>!recent.has(it.id)); }
+  if(pool.length<1){ recent=new Set(SESS.plan.slice(-1).map(e=>e.id)); pool=seen.filter(it=>!recent.has(it.id)); }
+  const picks=shuffle(pool).sort((a,b)=>boxOf(a.id)-boxOf(b.id)).slice(0,3);
+  if(!picks.length) return false;
+  picks.forEach(it=>SESS.plan.push({id:it.id,role:'review',ext:1}));
+  const fin=easiestKnown(picks.map(it=>it.id)); if(fin) SESS.plan.push({id:fin,role:'finish',ext:1});
+  return true;
+}
 function nextQuestion(){
-  if(SESS.idx>=SESS.plan.length||(Date.now()>SESS.capAt&&SESS.idx>=6)) return finishSession();
+  if(SESS.tm){
+    const reached=SESS.clk.ms>=SESS.tmTarget;
+    /* time is up part-way through a bonus batch: skip to its easy closing question */
+    if(reached) while(SESS.idx<SESS.plan.length-1&&SESS.plan[SESS.idx].ext&&SESS.plan[SESS.idx].role!=='finish') SESS.idx++;
+    if(SESS.idx>=SESS.plan.length){
+      if(reached||Date.now()>SESS.capAt||!tmExtendPlan()) return finishSession();
+    }
+  } else if(SESS.idx>=SESS.plan.length||(Date.now()>SESS.capAt&&SESS.idx>=6)) return finishSession();
   const entry=SESS.plan[SESS.idx]; SESS.idx++;
   const it=ITEM[entry.id]; const q=makeQ(it);
   const st=S.items[entry.id];
@@ -328,14 +347,15 @@ function finishSession(partial){
     if(!partial) setTimeout(()=>openSheet(`<div class="center"><div class="hero-dragon">${S.dragon.hatched?dragonSVG(S.dragon,{mood:'happy',stage:dragonStage(),wear:S.dragon.gear,uid:'ck'}):eggSVG(S.dragon)}</div><h2>All done. Thank you!</h2><p class="sub">That was just a look at what you already know. Nothing was marked, and ${esc(S.dragon.name)} is proud of you.</p><button class="btn btn-primary btn-big" data-act="close">Back to the island</button></div>`),300);
     return;
   }
-  const bonus=SESS.bonus; let bonusEmbers=0;
+  const bonus=SESS.bonus; let bonusEmbers=0; SESS.done=true;
   const rec={id:Date.now(),date:today(),start:SESS.startedAt,end:Date.now(),q:SESS.total,ok:SESS.ok,clean:SESS.clean,help:SESS.help,strat:SESS.strat,hardAsked:SESS.hardAsked,hardGuess:SESS.hardGuess,hardTry:SESS.hardTry,
-    firstAnswerMs:SESS.firstAnswerMs,startDelayMs:SESS.startDelayMs,faceStart:SESS.faceStart,faceEnd:null,newItems:SESS.newItems,embers:SESS.earned,partial:!!partial,bonus};
+    firstAnswerMs:SESS.firstAnswerMs,startDelayMs:SESS.startDelayMs,faceStart:SESS.faceStart,faceEnd:null,newItems:SESS.newItems,embers:SESS.earned,partial:!!partial,bonus,activeMs:SESS.clk?SESS.clk.ms:undefined,tmTarget:SESS.tmTarget};
   SESS.rec=rec;
   if(SESS.total>0) S.sessions.push(rec);
   if(!partial&&bonus&&SESS.total>=3){ bonusEmbers=Math.min(3,extraLeft()); S.day.extra=(S.day.extra||0)+bonusEmbers; S.embers+=bonusEmbers; SESS.earned+=bonusEmbers; rec.embers=SESS.earned; }
   if(!partial&&!bonus){
     bonusEmbers=5+(S.day.trained?0:0); S.embers+=bonusEmbers; SESS.earned+=bonusEmbers; rec.embers=SESS.earned;
+    if(SESS.tm) tmMarkDay();
     S.day.trained=true; bumpStreak(); abilityTick(); SESS.chest=Fam.practiceDone(); SESS.build=Fam.lastBuild||null;
     SESS.newborn=[]; S.extra.forEach(e=>{ if(!e.hatched){ e.hatched=true; e.since=S.days.length; SESS.newborn.push(e.name); } });
   }

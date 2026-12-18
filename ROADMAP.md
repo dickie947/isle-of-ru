@@ -18,6 +18,14 @@ Eight weekly updates from 23 October 2026. Each has one new mini-game for after 
 | 8 | 26 Dec | Build-a-den challenge (now built on the Builder's Yard) | Drop 3 maths (more word problems) |
 | 9 | 2 Jan | Sibling riddles | Drop 3 finished; New Year content |
 
+## Timed sessions (v2.11.0, built Fri 18 Dec, waiting for Go)
+- Ruan only (Grown-ups can switch it on for anyone): the daily practice and the Trial Hall each run the usual set, then bonus questions until a hidden clock reaches today's target. The clock only counts real working time (a tap in the last minute, screen showing) and never appears on screen.
+- Target starts at 5 minutes and grows 5% for every day he finishes a timed session, up to 10 minutes (reaches 10 on the 15th day). Settings and a Reset button are in Grown-ups, Progress.
+- Bonus questions are weakest-first review items in batches of three plus an easy closing question; when time is up part-way through a batch he skips to the easy one. Saturday's mixed sitting stays at a fixed length.
+- Build lantern relight is now 10 stretch questions (6 right) for 10 more minutes, instead of 3 questions for 5.
+- Non-Verbal Reasoning picture questions (odd one out, what comes next, missing square, turn or flip, counting cubes, fold and cut, hidden pattern) are written in trial.js but switched off (NVR_LIVE=false) until tested: that is part 4a, next.
+- Drop 4 is now four separate releases: 4a Non-Verbal Reasoning, 4b fog map, 4c see-through roofs, 4d furniture.
+
 ## Rules
 - Calm: no timers, no losing, wrong answers never cost embers.
 - Mini-games start only after the daily practice is done.

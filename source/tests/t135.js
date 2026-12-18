@@ -28,13 +28,13 @@ const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)process.exitCode=1};
  // relight via a short practice: answer correctly
  await page.click('#ltbtn');await sleep(600);
  ok(await ev(()=>!!document.querySelector('.sheet [data-sx]')),'relight opens the short practice');
- for(let k=0;k<3;k++){
+ for(let k=0;k<10;k++){
   await ev(()=>{const t=document.querySelector('[data-sx="type"]');t&&t.click()});await sleep(250);
   const ans=await ev(()=>EmberIsle.Stretch._x().queue[EmberIsle.Stretch._x().cur].ans);
   await page.click(`[data-sx="pick"][data-v="${ans}"]`).catch(()=>{});await sleep(500);
   await ev(()=>{const n=document.querySelector('[data-sx="next"]');n&&n.click()});await sleep(400)}
  await ev(()=>{const c=document.querySelector('[data-sx="close"]');c&&c.click()});await sleep(600);
- l=await Y();ok(l.left>=290&&l.relit===1&&l.ok,'two or more right answers relight it for 5 minutes: '+l.left+' relit '+l.relit);
+ l=await Y();ok(l.left>=590&&l.relit===1&&l.ok,'ten questions (six or more right) relight it for 10 minutes: '+l.left+' relit '+l.relit);
  // relight cap, and grown-ups box
  await ev(()=>{const s=EmberIsle.state();s.lantern.left=0;s.lantern.relit=4});
  await ev(()=>{document.querySelector('[data-yd="close"]')?.click()});await sleep(500);await ev(()=>EmberIsle.Village.yard.ltOut());await sleep(300);
@@ -42,5 +42,5 @@ const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)process.exitCode=1};
  await ev(()=>EmberIsle.act('gtab',{k:'progress'}));await sleep(400);
  ok(/Build lantern/.test(await ev(()=>document.body.innerText)),'Grown-ups has the lantern box');
  await ev(()=>{document.querySelector('[data-yd="lt-grown"]').click()});await sleep(300);
- ok((await Y()).left>=290,'grown-up can add 5 minutes');
+ ok((await Y()).left>=590,'grown-up can add 10 minutes');
  console.log('errs',JSON.stringify(errs));await b.close()})();
