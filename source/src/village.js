@@ -279,7 +279,7 @@ function openMap(){
     const btn=here?'<span class="own">You are here</span>':st.ok?`<button class="btn btn-primary btn-sm" data-act="travel" data-id="${z.id}">Fly there</button>`:`<span class="note" style="color:var(--ink2)">Needs ${st.need}</span>`;
     return `<div class="card mapcard ${st.ok?'':'locked'}"><b>${z.name}</b><small>${sub}</small>${zs&&zs.chest?'<small>✓ Chest found</small>':''}${btn}</div>`}).join('');
   openSheet(`<div class="row spread"><h2>The Map</h2><button class="btn btn-ghost btn-sm" data-act="close">${ic('close',18)} Close</button></div>
-    <p class="sub">Islands open as you keep practising. You have practised ${days} day${days===1?'':'s'} and have ${sec} secure fact${sec===1?'':'s'}.</p><div class="shop">${rows}</div>`,{wide:true});
+    <p class="sub">Islands open as you keep practising. You have practised ${days} day${days===1?'':'s'} and have ${sec} secure fact${sec===1?'':'s'}.</p><div style="margin:4px 0 8px"><button class="btn" data-th="mist">The Mist Map: question types</button></div><div class="shop">${rows}</div>`,{wide:true});
 }
 
 

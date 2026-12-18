@@ -531,12 +531,14 @@ button.hero-dragon{display:block;background:none;border:0}
 <style>.sx-banner,.sx-msg,.yd-msg{color:var(--ink)}</style>
 
 <style>.nvr{display:block;width:100%;max-width:124px;height:auto;margin:0 auto}.nvr-sm{max-width:140px}.nvr-strip{max-width:600px}.nvr-fold{max-width:230px}.th-diag .nvr:not(.nvr-sm):not(.nvr-strip):not(.nvr-fold){max-width:250px}.th-opt .nvr{max-width:118px}.th-num{font-size:30px;font-weight:800}.th-opts .th-opt:has(.nvr){padding:6px;min-width:130px}</style>
+
+<style>.mistmap{display:block;width:100%;height:auto;max-height:54vh;border-radius:14px}</style>
 <div id="app"></div>
 <div id="overlay"></div>
 <script>
 (function(){
 'use strict';
-const BUILD={v:'2.12.0',d:'18 Dec 2026, 08:15 UTC'};
+const BUILD={v:'2.13.0',d:'18 Dec 2026, 15:40 UTC'};
 /* ================= art: colours, icons, dragon, egg, island ================= */
 function hex2rgb(h){h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.substr(i,2),16));}
 function rgb2hex(r,g,b){return '#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');}
@@ -2444,6 +2446,50 @@ const Trial=(function(){
    {id:'nvcube',name:'Counting cubes',first:'Count the towers one at a time, front to back. Remember the cubes hidden behind.',gen:nvCubes},
    {id:'nvfold',name:'Fold and cut',first:'Unfold it in your head. The fold is like a mirror. Where will the hole appear on the other side?',gen:nvFold},
    {id:'nvhid',name:'Hidden pattern',first:'Trace the pattern with your finger, one line at a time. Which picture has every line?',gen:nvHidden}];
+  /* ---------- THE MIST MAP (Drop 4b): every question type is a patch of mist that clears with practice. It counts tries, never right answers, and shows no scores. ---------- */
+  const MIST_GLYPH={impr:'½',proto:'∠',angle:'°',trap:'?',fracof:'⅖',bidmas:'( )',neg:'−',factor:'×',miss:'□',perim:'▭',compound:'+',synonym:'=',opposite:'≠',odd:'☆',deduce:'?!',code:'#',vocab:'Aa',punct:'!',homo:'to',pos:'n v',evid:'“ ”',comp:'Rd',nvodd:'△',nvseq:'→',nvmat:'▦',nvturn:'↻',nvcube:'▣',nvfold:'◧',nvhid:'◇'};
+  const MIST_REG=()=>[
+    {id:'num',name:'Number Hills',x:16,y:36,w:392,h:222,cols:5,fams:MATHS,col:'#4a7a52'},
+    {id:'wrd',name:'Word Woods',x:424,y:36,w:360,h:222,cols:3,fams:ENGLISH,col:'#3f7466'},
+    {id:'cod',name:'Cipher Cove',x:16,y:278,w:392,h:186,cols:3,fams:VERBAL,col:'#5b6b8a'},
+    {id:'shp',name:'Shape Shore',x:424,y:278,w:360,h:186,cols:4,fams:NVR,col:'#7a6a4a'}];
+  const mistStage=a=>a>=16?4:a>=9?3:a>=4?2:a>=1?1:0;
+  const MIST_WORDS=['Deep mist','Thick mist','Thinning','Nearly clear','Clear'];
+  const MIST_FOG=[.96,.8,.56,.3,0];
+  const mistTries=id=>((st().fam[id]||{}).a)||0;
+  const MIST_SAY=[
+    'Nothing has been tried here yet. Mist is only a place you have not been. Walk in and it starts to lift.',
+    'You have stepped in. The mist is thick, and that is normal. Every try lifts a little.',
+    'The mist is thinning. You can see shapes now. Keep going.',
+    'Nearly clear. You know this place well.',
+    'All clear. This one is yours.'];
+  let M={sel:null};
+  function mistAll(){return MIST_REG().flatMap(r=>r.fams.map(f=>({f,r})))}
+  function mistSVG(){
+    let g='',fog='',lab='';
+    for(const r of MIST_REG()){
+      g+=`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="18" fill="${r.col}" stroke="#d9c88f" stroke-width="2.5"/><text x="${r.x+16}" y="${r.y+26}" font-size="19" font-weight="800" fill="#fff6dc" font-family="Cinzel,Georgia,serif">${r.name}</text>`;
+      const n=r.fams.length,cols=r.cols,rows=Math.ceil(n/cols),cw=(r.w-30)/cols,top=r.y+46,ch=(r.h-56)/rows;
+      r.fams.forEach((f,i)=>{
+        const c=i%cols,rw=Math.floor(i/cols),cx=r.x+15+cw*(c+.5),cy=top+ch*(rw+.5),s=mistStage(mistTries(f.id)),sel=M.sel===f.id;
+        g+=`<g data-th="mistp" data-id="${f.id}" style="cursor:pointer"><circle cx="${cx}" cy="${cy}" r="30" fill="${s===4?'#f3d67a':'#2c3a36'}" stroke="${sel?'#fff':s===4?'#fff3b0':'#9fb7a5'}" stroke-width="${sel?5:3}" opacity="${.45+s*.14}"/><text x="${cx}" y="${cy+9}" text-anchor="middle" font-size="${(MIST_GLYPH[f.id]||'').length>2?20:27}" font-weight="800" fill="${s===4?'#4a3200':'#eef5ee'}" opacity="${.35+s*.17}">${MIST_GLYPH[f.id]||'•'}</text><circle cx="${cx}" cy="${cy}" r="34" fill="transparent"/></g>`;
+        const o=MIST_FOG[s];if(o>0){const seed=f.id.charCodeAt(0)+f.id.charCodeAt(1);
+          fog+=[[-9,-4,36,24],[10,5,34,22],[0,-12,30,20],[-4,10,32,20]].map((e,k)=>`<ellipse cx="${(cx+e[0]+((seed+k*7)%5-2)).toFixed(1)}" cy="${(cy+e[1]).toFixed(1)}" rx="${e[2]}" ry="${e[3]}" fill="#e9f0f2" opacity="${(o*(.75+((seed+k)%3)*.1)).toFixed(2)}"/>`).join('')}
+      })}
+    return `<svg class="mistmap" viewBox="0 0 800 480" role="img" aria-label="A map of the question types, covered by mist that clears with practice"><defs><filter id="mblur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter></defs><rect width="800" height="480" rx="16" fill="#24454b"/>${g}<g filter="url(#mblur)" pointer-events="none">${fog}</g></svg>`}
+  function openMist(){
+    const all=mistAll(),stg=all.map(x=>mistStage(mistTries(x.f.id))),clear=stg.filter(s=>s===4).length,thin=stg.filter(s=>s>=1&&s<4).length;
+    const sel=M.sel&&all.find(x=>x.f.id===M.sel),s=sel?mistStage(mistTries(sel.f.id)):null;
+    const info=sel?`<div class="box" style="margin-top:8px"><b>${esc(sel.f.name)}</b> <span class="note">· ${sel.r.name} · ${MIST_WORDS[s]}</span><br>${MIST_SAY[s]}</div>`:`<p class="note" style="margin-top:8px">Tap a patch to see what it is.</p>`;
+    openSheet(`<div class="row spread"><h2>The Mist Map</h2><button class="btn btn-ghost btn-sm" data-th="mistclose">${ic('close',18)} Close</button></div>
+      <p class="sub">Each patch is a kind of question. Mist clears each time you try one, whether you get it right or not. Hard ones are where the treasure is.</p>${mistSVG()}
+      <p style="margin:8px 0 0"><b>${clear}</b> of ${all.length} patches clear · <b>${thin}</b> clearing</p>${info}`,{wide:true})}
+  function mistClose(){
+    if(T&&T.intro&&!T.fin){render();return}
+    closeSheet();if(T&&T.fin){T=null;try{Village.hud()}catch(e){}}}
+  function mistChanges(){ /* patches whose mist lifted a stage during this sitting */
+    if(!T||!T.mist0)return [];
+    return mistAll().filter(x=>mistStage(mistTries(x.f.id))>mistStage(T.mist0[x.f.id]||0)).map(x=>x.f.name)}
   const NVR_LIVE=true;   /* Drop 4a: switched on once the picture questions are tested */
   const REASON=NVR_LIVE?VERBAL.concat(NVR):VERBAL;
   const POOLS={maths:MATHS,reason:REASON,english:ENGLISH,mixed:MATHS.concat(VERBAL,ENGLISH,NVR_LIVE?NVR:[])};
@@ -2473,15 +2519,16 @@ const Trial=(function(){
     if(td.rest){openSheet(`<div class="center" style="padding:10px"><h2>Rest day</h2><p class="sub">There is no Trial Hall on Sundays. The Builder's Yard is open once practice is done.</p><button class="btn btn-ember btn-big" data-th="close">Okay</button></div>`);return true}
     T={day:today(),key:td.key,name:td.name,exam:td.exam,lv:2,maxLv:2,recent:[],day0:Date.now(),total:TH_COUNT,tm:tmOn()&&!td.exam,parked:[],answered:0,results:[],q:null,s:newS(),intro:true,coach:'',fin:false,hardSaid:false,replay:false,fastQs:[]};
     if(T.tm){T.tmTarget=tmTarget();const me=T;T.clk=tmClock(()=>T===me&&!me.fin)}
+    T.mist0={};for(const k in st().fam)T.mist0[k]=st().fam[k].a||0;
     render();return true}
   function render(){
     if(!T)return;
     if(T.intro){
       openSheet(`<div class="center" style="padding:6px 6px 10px"><div class="hero-dragon" style="max-width:150px;margin:0 auto">${S.dragon.hatched?dragonSVG(S.dragon,{mood:'happy',stage:dragonStage(),wear:S.dragon.gear,uid:'th'}):eggSVG(S.dragon)}</div>
-        <h2>The Trial Hall</h2><p class="sub" style="max-width:520px;margin:6px auto"><b>Today: ${esc(T.name)}.</b> ${TH_COUNT} questions, just like the real test. ${T.exam?'This one is like the real thing: you will not see the answers until the end.':`${D()} will help you.`}</p>
-        <p style="max-width:520px;margin:6px auto">Some questions will get <b>harder when you do well</b>. That means you are winning. There is no timer and no score. Every question has the same plan: <b>read it, name the type, do one small step.</b></p>
+        <h2>The Trial Hall</h2><p class="sub" style="max-width:520px;margin:6px auto"><b>Today: ${esc(T.name)}.</b> ${T.tm?'A set of questions':TH_COUNT+' questions'}, just like the real test. ${T.exam?'This one is like the real thing: you will not see the answers until the end.':`${D()} will help you.`}</p>
+        <p style="max-width:520px;margin:6px auto">Some questions will get <b>harder when you do well</b>. That means you are winning. There is no timer on screen and no score. Every question has the same plan: <b>read it, name the type, do one small step.</b></p>
         ${todays().fallback?`<p class="note" style="max-width:520px;margin:6px auto">${esc(TH_NAMES[todays().want])} questions are coming soon. Maths today.</p>`:''}
-        <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn btn-ember btn-big" data-th="begin">Begin</button><button class="btn btn-ghost" data-th="close">Not now</button></div></div>`);
+        <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn btn-ember btn-big" data-th="begin">Begin</button><button class="btn" data-th="mist">The mist map</button><button class="btn btn-ghost" data-th="close">Not now</button></div></div>`);
       return}
     if(!T.q){T.q=nextQ();T.s=newS()}
     const total=T.replay?T.count:T.total,q=T.q,s=T.s,idx=Math.min(T.answered+1,total),pct=T.tm&&!T.replay?0:Math.round(T.answered/total*100),tmReached=T.tm&&!T.replay&&T.clk.ms>=T.tmTarget;
@@ -2551,10 +2598,11 @@ const Trial=(function(){
     const replayBtn=(!wasReplay&&fastQs.length>=3)?`<p class="note" style="max-width:520px;margin:6px auto">A few went very quickly. Want to look at them again together? There is no pressure.</p><button class="btn" data-th="replay">Look again</button>`:'';
     const comm=(!wasReplay&&S.day.trained)?`<div class="box" style="max-width:520px;margin:8px auto;text-align:left"><b>Today's commission</b><br>${esc(commission(0).t)}<br><span class="note">Tomorrow: ${esc(commission(1).s)}.</span></div>`:'';
     const piece=(!wasReplay&&T.newPiece)?`<p style="max-width:520px;margin:6px auto"><b>New piece for your yard: ${esc(T.newPiece)}.</b></p>`:'';
+    const mc=(!wasReplay)?mistChanges():[];const mist=mc.length?`<p style="max-width:520px;margin:6px auto"><b>The mist is lifting</b> over ${mc.slice(0,4).map(esc).join(', ')}${mc.length>4?' and more':''}.</p>`:'';
     const yard=!wasReplay?`<p style="max-width:520px;margin:6px auto">${S.day.trained?`The Builder's Yard is open.`:`Do today's practice and the Builder's Yard opens.`}</p>`:'';
     openSheet(`<div class="center" style="padding:10px"><div class="hero-dragon" style="max-width:150px;margin:0 auto">${S.dragon.hatched?dragonSVG(S.dragon,{mood:'cheer',stage:dragonStage(),wear:S.dragon.gear,uid:'th2'}):eggSVG(S.dragon)}</div>
-      <h2>${wasReplay?'Well looked':'Trial Hall done'}</h2><p class="sub">${wasReplay?'That is how you slow down and read it properly.':`${D()} is proud of you for finishing.${T.em?` <b>+${T.em} embers</b>`:''}`}</p>${winning}${yard}${piece}${comm}${look}
-      <div class="row" style="justify-content:center;gap:8px;margin-top:10px">${replayBtn}<button class="btn btn-ember btn-big" data-th="done">Done</button></div></div>`,{wide:true});
+      <h2>${wasReplay?'Well looked':'Trial Hall done'}</h2><p class="sub">${wasReplay?'That is how you slow down and read it properly.':`${D()} is proud of you for finishing.${T.em?` <b>+${T.em} embers</b>`:''}`}</p>${winning}${mist}${yard}${piece}${comm}${look}
+      <div class="row" style="justify-content:center;gap:8px;margin-top:10px">${replayBtn}<button class="btn" data-th="mist">The mist map</button><button class="btn btn-ember btn-big" data-th="done">Done</button></div></div>`,{wide:true});
     Audio_.fx('fanfare')}
   function replay(){
     const qs=(T.fastQs||[]).slice(0,6);if(!qs.length)return;
@@ -2568,6 +2616,9 @@ const Trial=(function(){
     if(a==='examtoggle'){S.settings.trialExam=!S.settings.trialExam;saveState();openGrownups('settings');return}
     if(a==='skip'){S.day.trial='done';saveState();try{Village.hud()}catch(_){}openGrownups('settings');return}
     if(a==='card-start'||a==='start'){const c=$('#thCard');if(c)c.remove();start();return}
+    if(a==='mist'){M.sel=null;openMist();return}
+    if(a==='mistp'){M.sel=el.dataset.id;openMist();return}
+    if(a==='mistclose'){mistClose();return}
     if(a==='close'){closeSheet();return}
     if(a==='done'){closeSheet();T=null;try{Village.hud()}catch(_){}return}
     if(!T)return;
@@ -2607,7 +2658,7 @@ const Trial=(function(){
       <tr><th>Parked</th><td class="num">${n.park}</td></tr><tr><th>Answered in under 2 seconds</th><td class="num">${n.fast}</td></tr><tr><th>Named the type right</th><td class="num">${pc(n.tyOk,n.tyOk+n.tyMiss)}</td></tr>
       <tr><th>Buildings standing in Your Town</th><td class="num">${((S.yard&&S.yard.town)||[]).length}</td></tr><tr><th>Surveyor questions right (about the child's own buildings)</th><td class="num">${S.yard&&S.yard.surv?S.yard.surv.ok+' of '+S.yard.surv.q:'–'}</td></tr></table>
       <table><tr><th>Question type</th><th>Done</th><th>Right</th></tr>${fams}</table><table><tr><th>Question level</th><th>Done</th><th>Right</th></tr>${lvs}</table>`:'<p class="note">Off for this player. It is on by default for Ruan.</p>'}</div>`}
-  return {enabled,todays,doneToday,gateOK,pill,lamps,commission,pending,migrate,start,card,box,state:st,gen:{MATHS,VERBAL,ENGLISH,NVR,POOLS,EN_PASS,EN_POS,EN_WORDS,EN_PUNCT,EN_HOMO},opts,_t:()=>T,_render:()=>render()};
+  return {enabled,todays,doneToday,gateOK,pill,lamps,commission,pending,migrate,start,card,box,state:st,mist:{open:()=>{M.sel=null;openMist()},stage:mistStage,tries:mistTries,all:mistAll,svg:mistSVG},gen:{MATHS,VERBAL,ENGLISH,NVR,POOLS,EN_PASS,EN_POS,EN_WORDS,EN_PUNCT,EN_HOMO},opts,_t:()=>T,_render:()=>render()};
 })();
 
 /* ================= training session + Dragon Dash ================= */
@@ -6657,7 +6708,7 @@ function openMap(){
     const btn=here?'<span class="own">You are here</span>':st.ok?`<button class="btn btn-primary btn-sm" data-act="travel" data-id="${z.id}">Fly there</button>`:`<span class="note" style="color:var(--ink2)">Needs ${st.need}</span>`;
     return `<div class="card mapcard ${st.ok?'':'locked'}"><b>${z.name}</b><small>${sub}</small>${zs&&zs.chest?'<small>✓ Chest found</small>':''}${btn}</div>`}).join('');
   openSheet(`<div class="row spread"><h2>The Map</h2><button class="btn btn-ghost btn-sm" data-act="close">${ic('close',18)} Close</button></div>
-    <p class="sub">Islands open as you keep practising. You have practised ${days} day${days===1?'':'s'} and have ${sec} secure fact${sec===1?'':'s'}.</p><div class="shop">${rows}</div>`,{wide:true});
+    <p class="sub">Islands open as you keep practising. You have practised ${days} day${days===1?'':'s'} and have ${sec} secure fact${sec===1?'':'s'}.</p><div style="margin:4px 0 8px"><button class="btn" data-th="mist">The Mist Map: question types</button></div><div class="shop">${rows}</div>`,{wide:true});
 }
 
 

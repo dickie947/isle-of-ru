@@ -18,6 +18,11 @@ Eight weekly updates from 23 October 2026. Each has one new mini-game for after 
 | 8 | 26 Dec | Build-a-den challenge (now built on the Builder's Yard) | Drop 3 maths (more word problems) |
 | 9 | 2 Jan | Sibling riddles | Drop 3 finished; New Year content |
 
+## Part 4b: The Mist Map (v2.13.0, built Fri 18 Dec, waiting for Go)
+- A map of all 29 question types in four regions (Number Hills, Word Woods, Cipher Cove, Shape Shore). Each type is a patch of mist that clears with tries (1, 4, 9, 16), never with right answers, and shows no scores. Tap a patch for its name and a line from the dragon.
+- Reached from the Map sheet, the Trial Hall intro and the Trial Hall finish screen. The finish screen says which patches lifted that day.
+- Trial Hall intro no longer says 8 questions for a timed player.
+
 ## Part 4a: Non-Verbal Reasoning (v2.12.0, built Fri 18 Dec, waiting for Go)
 - Wednesday's Trial Hall is Verbal and Non-Verbal Reasoning: questions alternate verbal, picture, verbal, picture. Saturday's mixed sitting includes the picture questions too.
 - Seven original families, all drawn by code: odd one out (shape and fill), what comes next (turning arrow, counting dots, fill pattern), missing square in a 3 by 3 grid, turn or flip a shape (quarter turn either way, mirror), counting cubes in a stack, fold and cut paper, hidden pattern.
