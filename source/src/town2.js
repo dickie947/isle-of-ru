@@ -36,18 +36,20 @@ function twResAdd(list,c){
     const x=(b.x+b.fw/2+1.3)*T,y=(b.y+b.fh+.45)*T,dog=b.res==='crumpet'||b.res==='murphy',ax=b.res==='murphy'?42:(dog?28:30),ay=b.res==='murphy'?54:(dog?44:80);
     list.push({y:y,fn:()=>c.drawImage(sp,x-ax,y-ay,sp.width/SC,sp.height/SC)})})}
 /* inside a building: a prop for its purpose and the resident, on floor squares that never cut the room in two */
-function twConnected(p,gone){
+function twComps(p,gone){   /* how many separate walkable areas: furniture blocks walking, so a bed can already split a room */
   const ok=k=>{const id=p[k];return id&&!gone.has(k)&&(id==='floor'||id==='door'||id==='gate'||!(YP_BY[id]&&YP_BY[id].solid))};
-  const ks=Object.keys(p).filter(ok);if(!ks.length)return true;const seen=new Set([ks[0]]),q=[ks[0]];
-  while(q.length){const [i,j]=q.pop().split(',').map(Number);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const k=(i+dx)+','+(j+dy);if(!seen.has(k)&&ok(k)){seen.add(k);q.push(k)}})}
-  return seen.size===ks.length}
+  const ks=Object.keys(p).filter(ok);if(!ks.length)return 0;const seen=new Set();let n=0;
+  for(const s0 of ks){if(seen.has(s0))continue;n++;seen.add(s0);const q=[s0];
+    while(q.length){const [i,j]=q.pop().split(',').map(Number);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const k=(i+dx)+','+(j+dy);if(!seen.has(k)&&ok(k)){seen.add(k);q.push(k)}})}}
+  return n}
+const twConnected=(p,gone)=>twComps(p,gone)<=1;
 function twRoomExtras(z){
   const b=z.rec;if(!b||(!b.use&&!b.res))return;
-  const d=b.door||[0,0],fl=Object.keys(b.p).filter(k=>b.p[k]==='floor').map(k=>k.split(',').map(Number));
+  const d=b.door||[0,0],fl=Object.keys(b.p).filter(k=>b.p[k]==='floor'||b.p[k]==='rug').map(k=>k.split(',').map(Number));
   fl.sort((a,c)=>Math.hypot(c[0]-d[0],c[1]-d[1])-Math.hypot(a[0]-d[0],a[1]-d[1]));
-  const want=(b.use?1:0)+(b.res?1:0),gone=new Set(),spots=[];
+  const want=(b.use?1:0)+(b.res?1:0),gone=new Set(),spots=[],base0=Math.max(1,twComps(b.p,new Set()));
   for(const f of fl){if(spots.length>=want)break;if(spots.some(s=>Math.abs(s[0]-f[0])+Math.abs(s[1]-f[1])<2))continue;
-    gone.add(f[0]+','+f[1]);if(twConnected(b.p,gone))spots.push(f);else gone.delete(f[0]+','+f[1])}
+    gone.add(f[0]+','+f[1]);if(twComps(b.p,gone)<=base0)spots.push(f);else gone.delete(f[0]+','+f[1])}
   castSprites();castSprites2();let n=0;
   const put=(spr,ax,ay,act,f)=>{const i=z.ox+f[0],j=z.oy+f[1];addObj(spr,i+.5,j+.95,ax,ay,{});block([[i,j]],null,act);hitArea(i,j,[[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1]])};
   if(b.use&&spots[n]){const u=TW_USE_BY[b.use];if(u){put(twEm(u.em,40,52,56),26,48,'yard:use',spots[n]);n++}}
@@ -121,10 +123,10 @@ function twLegoHtml(){
 
 /* ---------- the storm test ---------- */
 function twWet(b){
-  const p=b.p,bb=twBBox(p),solid=k=>{const id=p[k];if(!id)return false;if(id==='door')return true;const d=YP_BY[id];return !!(d&&d.solid)};
+  const p=b.p,bb=twBBox(p),solid=k=>{const id=p[k];if(!id)return false;if(id==='door')return true;const d=YP_BY[id];return !!(d&&d.solid&&!d.fl)};
   const wet=new Set(),seen=new Set(),q=[[bb.i0-1,bb.j0-1]];seen.add((bb.i0-1)+','+(bb.j0-1));
-  while(q.length){const [i,j]=q.pop();for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=i+dx,y=j+dy;if(x<bb.i0-1||x>bb.i1+1||y<bb.j0-1||y>bb.j1+1)continue;const k=x+','+y;if(seen.has(k)||solid(k))continue;seen.add(k);q.push([x,y]);if(p[k]==='floor')wet.add(k)}}
-  return {floors:Object.keys(p).filter(k=>p[k]==='floor').length,wet:[...wet]}}
+  while(q.length){const [i,j]=q.pop();for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=i+dx,y=j+dy;if(x<bb.i0-1||x>bb.i1+1||y<bb.j0-1||y>bb.j1+1)continue;const k=x+','+y;if(seen.has(k)||solid(k))continue;seen.add(k);q.push([x,y]);if(ydFloorish(p[k]))wet.add(k)}}
+  return {floors:Object.keys(p).filter(k=>ydFloorish(p[k])).length,wet:[...wet]}}
 function twStorm(n){
   const y=yd(),b=y.town[n];if(!b)return;const r=twWet(b),dry=r.floors-r.wet.length,pass=r.floors>=4&&!r.wet.length;
   if(pass&&!b.storm){b.storm=1;saveState();twShare();twChalCheck()}

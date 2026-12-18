@@ -1,0 +1,35 @@
+const {open,create,sleep}=require('./th.js');
+const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)process.exitCode=1};
+(async()=>{const {b,page,errs}=await open({viewport:{width:1100,height:1000}});await page.waitForFunction(()=>window.EmberIsle);await create(page,'Ember','Merryn');
+ await page.evaluate(()=>{const S=EmberIsle.state();S.dragon.hatched=true;S.day.trained=true;S.days=['a'];S.settings.stretch=false;
+  const y=S.yard;y.size='house';y.p={};y.rot={};y.stock={plank:40,stone:20,straw:20,rope:10,cloth:20};
+  const P=y.p;for(let i=1;i<=10;i++)for(let j=2;j<=6;j++)P[i+','+j]='floor';
+  for(let i=1;i<=10;i++){P[i+',1']='wallW';}
+  P['5,1']='door';P['2,1']='window';P['9,1']='window';
+  const put=(i,j,id)=>{P[i+','+j]=id};
+  put(1,2,'bed');put(2,2,'bed');put(4,2,'shelf');put(5,2,'hearth');put(6,2,'shelf');put(8,2,'lamp');put(9,2,'rack');put(10,2,'banner');
+  for(let i=3;i<=8;i++)for(let j=4;j<=5;j++)put(i,j,'rug');
+  put(5,4,'table');put(4,4,'stool');put(6,4,'stool');put(1,5,'chest');put(1,6,'barrel');put(2,6,'barrel');put(9,6,'bench');put(10,5,'chest');
+  y.rot['10,5']=3;y.rot['2,2']=2;
+  EmberIsle.Village.refresh()});await sleep(800);
+ await page.evaluate(()=>document.querySelectorAll('#vdbtn button').forEach(b=>b.click()));
+ await page.evaluate(()=>EmberIsle.Village.travelTo('yard'));await sleep(6500);
+ await page.evaluate(()=>document.querySelectorAll('#vdbtn button').forEach(b=>b.click()));await sleep(300);
+ await page.screenshot({path:'pshots/furn_world.png'});
+ await page.evaluate(()=>EmberIsle.Village.runAct('yard:build'));await sleep(900);
+ const tray=await page.evaluate(()=>[...document.querySelectorAll('.yd-p')].map(b=>b.dataset.id));
+ ok(['rug','bed','table','stool','bench','chest','shelf','hearth','lamp','barrel','rack','banner'].every(x=>tray.includes(x)),'all twelve furniture items are in the tray');
+ ok(!!(await page.$('.yd-sec')),'the tray has a heading for them');
+ await page.evaluate(()=>document.getElementById('ydcv').scrollIntoView({block:'start'}));await sleep(200);
+ await page.screenshot({path:'pshots/furn_editor.png'});
+ await page.evaluate(()=>document.querySelector('.yd-sec').scrollIntoView({block:'start'}));await sleep(200);
+ await page.screenshot({path:'pshots/furn_tray.png'});
+ // placing: costs and refunds
+ const before=await page.evaluate(()=>JSON.stringify(EmberIsle.state().yard.stock));
+ await page.click('[data-yd="sel"][data-id="lamp"]');await sleep(100);
+ const box=await page.evaluate(()=>{const e=document.getElementById('ydcv');e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height,c:+e.width/ +e.height}});
+ const cols=await page.evaluate(()=>{const d=EmberIsle.Village.yard;return 12});
+ await page.mouse.click(box.x+(3+.5)*box.w/12,box.y+(5+.5)*box.h/8);await sleep(300);
+ const placed=await page.evaluate(()=>Object.entries(EmberIsle.state().yard.p).filter(([k,v])=>v==='lamp').length);
+ ok(placed===2,'a lamp can be placed ('+placed+' lamps)');
+ console.log('errs',JSON.stringify(errs));await b.close()})().catch(e=>{console.error('FAIL',e.message.slice(0,300));process.exit(1)});

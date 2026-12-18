@@ -32,8 +32,22 @@ const YP=[   /* the starter kit */
  {id:'rune',  name:'Rune stone',  cost:{stone:2},          solid:1,h:62,earn:1},
  {id:'shield',name:'Shield wall', cost:{plank:2},          solid:1,h:56,earn:1},
  {id:'prow',  name:'Dragon prow', cost:{plank:3},          solid:1,h:84,earn:1},
- {id:'mead',  name:'Mead hall roof',cost:{straw:2,plank:1},solid:1,h:56,earn:1}];
+ {id:'mead',  name:'Mead hall roof',cost:{straw:2,plank:1},solid:1,h:56,earn:1},
+ /* furniture and rugs for inside a building: each stands on its own bit of floor (fl), so a room never gets a hole where a bed is */
+ {id:'rug',   name:'Rug',         cost:{cloth:2},          solid:0,h:40,fl:1},
+ {id:'bed',   name:'Bed',         cost:{plank:2,cloth:2},  solid:1,h:56,fl:1},
+ {id:'table', name:'Table',       cost:{plank:3},          solid:1,h:52,fl:1},
+ {id:'stool', name:'Stool',       cost:{plank:1},          solid:1,h:46,fl:1},
+ {id:'bench', name:'Bench',       cost:{plank:2},          solid:1,h:46,fl:1},
+ {id:'chest', name:'Chest',       cost:{plank:2,rope:1},   solid:1,h:48,fl:1},
+ {id:'shelf', name:'Bookshelf',   cost:{plank:3},          solid:1,h:78,fl:1},
+ {id:'hearth',name:'Hearth',      cost:{stone:4},          solid:1,h:74,fl:1,light:1},
+ {id:'lamp',  name:'Standing lamp',cost:{plank:1,stone:1}, solid:1,h:76,fl:1,light:1},
+ {id:'barrel',name:'Barrel',      cost:{plank:2,rope:1},   solid:1,h:50,fl:1},
+ {id:'rack',  name:'Weapon rack', cost:{plank:3},          solid:1,h:66,fl:1},
+ {id:'banner',name:'Banner',      cost:{cloth:2,plank:1},  solid:1,h:80,fl:1}];
 const YP_BY={};YP.forEach(p=>YP_BY[p.id]=p);
+const YD_FLAT=['floor','rug'],ydLayer=id=>id==='floor'?0:id==='rug'?1:2,ydFloorish=id=>id==='floor'||!!(YP_BY[id]&&YP_BY[id].fl);
 const YD_NAMES=['House','Fort','Castle','Boat','Tower','Longhouse','Den','Lighthouse'];
 
 /* ---------- sprites ---------- */
@@ -109,6 +123,53 @@ function ydSprites(){
     c.fillStyle=dkL;c.fillRect(0,h-36,40,3);c.fillStyle='#e0b83a';c.fillRect(0,h-36,40,1.4);
     if(!l){c.strokeStyle='#e8d9a8';c.lineWidth=2.4;c.beginPath();c.moveTo(10,h-34);c.lineTo(4,h-46);c.moveTo(10,h-34);c.lineTo(15,h-46);c.stroke()}
     if(!r){c.strokeStyle='#e8d9a8';c.lineWidth=2.4;c.beginPath();c.moveTo(30,h-34);c.lineTo(36,h-46);c.moveTo(30,h-34);c.lineTo(25,h-46);c.stroke()}});
+
+  /* ---- furniture and rugs ---- */
+  const fb=(c,h)=>{c.save();c.translate(0,h-40);YDR.floor(c,40,1,1,1,1);c.restore()};          /* the bit of floor it stands on */
+  const sh=(c,h,cx,w)=>{c.fillStyle='rgba(30,20,10,.28)';c.beginPath();c.ellipse(cx,h-5,w,4,0,0,6.3);c.fill()};
+  P('rug',(c,h,l,r,u,d)=>{fb(c,h);const x0=l?0:3,x1=r?40:37,y0=u?0:3,y1=d?40:37,red='#a8332b',cream='#e8d9a8',teal='#2c6a72';
+    c.fillStyle=red;c.fillRect(x0,y0,x1-x0,y1-y0);c.fillStyle=cream;c.fillRect(l?0:6,u?0:6,(r?40:34)-(l?0:6),(d?40:34)-(u?0:6));
+    c.fillStyle=teal;c.beginPath();c.moveTo(20,10);c.lineTo(30,20);c.lineTo(20,30);c.lineTo(10,20);c.closePath();c.fill();c.fillStyle=red;c.beginPath();c.moveTo(20,15);c.lineTo(25,20);c.lineTo(20,25);c.lineTo(15,20);c.closePath();c.fill();
+    c.strokeStyle=cream;c.lineWidth=1.4;if(!l){for(let y=y0+2;y<y1;y+=4){c.beginPath();c.moveTo(x0,y);c.lineTo(x0-2,y);c.stroke()}}if(!r){for(let y=y0+2;y<y1;y+=4){c.beginPath();c.moveTo(x1,y);c.lineTo(x1+2,y);c.stroke()}}});
+  P('bed',(c,h)=>{fb(c,h);sh(c,h,20,17);c.fillStyle=woodD;c.fillRect(4,h-48,32,26);c.fillStyle=wood;c.fillRect(4,h-48,32,22);c.fillStyle=woodL;c.fillRect(4,h-50,32,4);
+    c.fillStyle=woodD;c.fillRect(4,h-26,32,20);c.fillStyle='#f4ecd8';c.fillRect(6,h-28,28,18);c.fillStyle='#fffaf0';c.beginPath();c.roundRect?c.roundRect(9,h-30,22,8,3):c.rect(9,h-30,22,8);c.fill();
+    c.fillStyle='#2c6a72';c.fillRect(6,h-20,28,12);c.fillStyle='#e8d9a8';c.fillRect(6,h-17,28,2);c.fillStyle=woodD;c.fillRect(4,h-9,32,4);c.fillStyle=woodL;c.fillRect(4,h-9,32,2)});
+  P('table',(c,h)=>{fb(c,h);sh(c,h,20,17);c.fillStyle=woodD;c.fillRect(5,h-26,5,22);c.fillRect(30,h-26,5,22);c.fillStyle=wood;c.fillRect(5,h-26,3.5,22);c.fillRect(30,h-26,3.5,22);
+    c.fillStyle=woodD;c.fillRect(2,h-34,36,12);c.fillStyle=woodL;c.fillRect(2,h-34,36,8);c.strokeStyle=woodD;c.lineWidth=1;c.beginPath();c.moveTo(2,h-30);c.lineTo(38,h-30);c.stroke();
+    c.fillStyle='#d9a0b0';c.fillRect(11,h-44,8,10);c.fillStyle='#b9bec6';c.fillRect(11,h-44,8,3);c.fillStyle='#f4e7c2';c.fillRect(24,h-38,9,5)});
+  P('stool',(c,h)=>{fb(c,h);sh(c,h,20,12);c.strokeStyle=woodD;c.lineWidth=3;c.lineCap='round';[[13,h-20,11,h-5],[27,h-20,29,h-5],[20,h-18,20,h-4]].forEach(([a,b,d,e])=>{c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke()});
+    c.fillStyle=woodD;c.beginPath();c.ellipse(20,h-22,12,6,0,0,6.3);c.fill();c.fillStyle=woodL;c.beginPath();c.ellipse(20,h-24,12,5.5,0,0,6.3);c.fill();c.strokeStyle=woodD;c.lineWidth=1;c.beginPath();c.ellipse(20,h-24,7,3,0,0,6.3);c.stroke()});
+  P('bench',(c,h)=>{fb(c,h);sh(c,h,20,18);c.fillStyle=woodD;c.fillRect(4,h-22,4,18);c.fillRect(32,h-22,4,18);c.fillStyle=wood;c.fillRect(4,h-22,3,18);c.fillRect(32,h-22,3,18);
+    c.fillStyle=woodD;c.fillRect(0,h-26,40,10);c.fillStyle=woodL;c.fillRect(0,h-27,40,7);c.strokeStyle=woodD;c.lineWidth=1;c.beginPath();c.moveTo(0,h-22);c.lineTo(40,h-22);c.stroke();c.fillStyle=woodD;c.fillRect(0,h-17,40,2)});
+  P('chest',(c,h)=>{fb(c,h);sh(c,h,20,16);c.fillStyle=woodD;c.fillRect(5,h-24,30,19);c.fillStyle=wood;c.fillRect(5,h-24,30,15);
+    c.fillStyle=woodD;c.beginPath();c.moveTo(5,h-24);c.quadraticCurveTo(20,h-44,35,h-24);c.closePath();c.fill();c.fillStyle=woodL;c.beginPath();c.moveTo(7,h-25);c.quadraticCurveTo(20,h-41,33,h-25);c.closePath();c.fill();
+    c.fillStyle='#8a8f98';c.fillRect(10,h-35,3,30);c.fillRect(27,h-35,3,30);c.fillStyle='#e0b83a';c.fillRect(17,h-27,6,7);c.fillStyle=woodD;c.fillRect(19,h-24,2,3)});
+  P('shelf',(c,h)=>{fb(c,h);sh(c,h,20,16);c.fillStyle=woodD;c.fillRect(4,h-74,32,70);c.fillStyle=wood;c.fillRect(4,h-74,32,66);c.fillStyle='#4a3020';c.fillRect(7,h-70,26,60);
+    const cols=['#d9342b','#2c6a72','#e0b83a','#7a5a9a','#f2e6c0','#3d8a4a'];
+    for(let r=0;r<3;r++){const y=h-70+r*20;let x=8;for(let b=0;b<6;b++){const w=3+((b*5+r*3)%3),t=11+((b*7+r*5)%6);c.fillStyle=cols[(b+r*2)%6];c.fillRect(x,y+18-t,w,t);x+=w+1}
+      c.fillStyle=woodL;c.fillRect(5,y+18,30,3)}
+    c.fillStyle=woodL;c.fillRect(2,h-78,36,5)});
+  P('hearth',(c,h)=>{fb(c,h);sh(c,h,20,18);c.fillStyle=stoneD;c.fillRect(3,h-62,34,58);c.fillStyle=stone;c.fillRect(3,h-62,30,54);c.strokeStyle=stoneD;c.lineWidth=1;
+    for(let q=0;q<6;q++){const y=h-60+q*9;c.beginPath();c.moveTo(3,y);c.lineTo(37,y);c.stroke();for(let x=(q%2?10:4);x<37;x+=12){c.beginPath();c.moveTo(x,y);c.lineTo(x,y+9);c.stroke()}}
+    c.fillStyle=stoneL;c.fillRect(1,h-68,38,8);c.fillStyle='#1d1612';c.beginPath();c.moveTo(9,h-5);c.lineTo(9,h-30);c.quadraticCurveTo(20,h-42,31,h-30);c.lineTo(31,h-5);c.closePath();c.fill();
+    c.fillStyle='#e0702a';c.beginPath();c.moveTo(12,h-6);c.quadraticCurveTo(12,h-22,20,h-34);c.quadraticCurveTo(28,h-22,28,h-6);c.closePath();c.fill();c.fillStyle='#f6c445';c.beginPath();c.moveTo(16,h-6);c.quadraticCurveTo(16,h-18,20,h-25);c.quadraticCurveTo(24,h-18,24,h-6);c.closePath();c.fill();
+    c.fillStyle='#7a5a38';c.fillRect(10,h-8,20,3)});
+  P('lamp',(c,h)=>{fb(c,h);sh(c,h,20,10);c.fillStyle=woodD;c.beginPath();c.ellipse(20,h-6,8,3.5,0,0,6.3);c.fill();c.fillStyle=woodD;c.fillRect(18.5,h-52,3.4,46);c.fillStyle=wood;c.fillRect(18.5,h-52,2.4,46);
+    c.fillStyle='rgba(255,214,90,.35)';c.beginPath();c.arc(20,h-60,15,0,6.3);c.fill();c.fillStyle=woodD;c.fillRect(11,h-70,18,4);c.fillRect(11,h-52,18,4);c.fillStyle='#ffe08a';c.fillRect(13,h-66,14,14);c.fillStyle='#fff6c9';c.fillRect(16,h-63,8,8);
+    c.strokeStyle=woodD;c.lineWidth=1.6;c.beginPath();c.moveTo(20,h-66);c.lineTo(20,h-52);c.stroke();c.fillStyle=woodD;c.beginPath();c.moveTo(12,h-70);c.lineTo(20,h-76);c.lineTo(28,h-70);c.closePath();c.fill()});
+  P('barrel',(c,h)=>{fb(c,h);sh(c,h,20,14);c.fillStyle=woodD;c.beginPath();c.moveTo(8,h-36);c.quadraticCurveTo(3,h-20,8,h-6);c.lineTo(32,h-6);c.quadraticCurveTo(37,h-20,32,h-36);c.closePath();c.fill();
+    c.fillStyle=wood;c.beginPath();c.moveTo(9,h-36);c.quadraticCurveTo(5,h-20,9,h-8);c.lineTo(28,h-8);c.quadraticCurveTo(32,h-20,28,h-36);c.closePath();c.fill();
+    c.strokeStyle=woodD;c.lineWidth=1;for(let x=14;x<32;x+=6){c.beginPath();c.moveTo(x,h-36);c.lineTo(x-1,h-7);c.stroke()}
+    c.fillStyle='#8a8f98';c.fillRect(5,h-30,30,3);c.fillRect(4,h-14,32,3);c.fillStyle=woodL;c.beginPath();c.ellipse(20,h-37,12,4.5,0,0,6.3);c.fill();c.strokeStyle=woodD;c.beginPath();c.ellipse(20,h-37,12,4.5,0,0,6.3);c.stroke()});
+  P('rack',(c,h)=>{fb(c,h);sh(c,h,20,16);c.fillStyle=woodD;c.fillRect(4,h-56,5,52);c.fillRect(31,h-56,5,52);c.fillStyle=wood;c.fillRect(4,h-56,3.5,52);c.fillRect(31,h-56,3.5,52);
+    c.fillStyle=woodL;c.fillRect(2,h-40,36,4);c.fillRect(2,h-24,36,4);c.fillStyle=woodD;c.fillRect(2,h-37,36,1.4);
+    c.strokeStyle='#8a5a30';c.lineWidth=2.2;[[14,h-6,14,h-58],[22,h-6,22,h-52]].forEach(([a,b,d,e])=>{c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke()});
+    c.fillStyle='#d3d8de';c.beginPath();c.moveTo(14,h-66);c.lineTo(11,h-56);c.lineTo(17,h-56);c.closePath();c.fill();c.beginPath();c.moveTo(22,h-60);c.lineTo(19,h-50);c.lineTo(25,h-50);c.closePath();c.fill();
+    c.fillStyle='#d9342b';c.beginPath();c.arc(29,h-32,6,0,6.3);c.fill();c.fillStyle='#f2e6c0';c.beginPath();c.arc(29,h-32,2.4,0,6.3);c.fill();c.strokeStyle=woodD;c.lineWidth=1.2;c.beginPath();c.arc(29,h-32,6,0,6.3);c.stroke()});
+  P('banner',(c,h)=>{fb(c,h);sh(c,h,20,9);c.fillStyle=woodD;c.fillRect(18.5,h-74,3.4,70);c.fillStyle=wood;c.fillRect(18.5,h-74,2.4,70);c.fillStyle=woodD;c.fillRect(5,h-76,30,4);c.fillStyle=woodL;c.fillRect(5,h-77,30,3);
+    c.fillStyle='#e0b83a';c.beginPath();c.arc(5,h-74,2.6,0,6.3);c.fill();c.beginPath();c.arc(35,h-74,2.6,0,6.3);c.fill();
+    c.fillStyle='#a8332b';c.beginPath();c.moveTo(8,h-72);c.lineTo(32,h-72);c.lineTo(32,h-34);c.lineTo(20,h-26);c.lineTo(8,h-34);c.closePath();c.fill();
+    c.fillStyle='rgba(255,255,255,.14)';c.fillRect(8,h-72,6,40);c.strokeStyle='#e0b83a';c.lineWidth=2.2;c.lineCap='round';c.beginPath();c.moveTo(20,h-64);c.lineTo(20,h-40);c.moveTo(20,h-60);c.lineTo(27,h-54);c.moveTo(20,h-52);c.lineTo(27,h-46);c.stroke()});
   /* the yard's own props */
   SPR.ydCrate=mk(50,54,c=>{shadowBlob(c,25,50,20,4,.3);c.fillStyle=woodD;c.fillRect(5,18,40,30);c.fillStyle=wood;c.fillRect(5,18,40,26);c.fillStyle=woodL;c.fillRect(5,12,40,9);c.strokeStyle=woodD;c.lineWidth=1.2;c.strokeRect(5,18,40,26);c.beginPath();c.moveTo(5,18);c.lineTo(45,44);c.moveTo(45,18);c.lineTo(5,44);c.stroke();
     c.fillStyle=stone;c.beginPath();c.arc(14,11,5,0,6.3);c.fill();c.fillStyle=thatch;c.fillRect(24,5,14,8);c.fillStyle='#e8d9a8';c.fillRect(32,2,8,10)});
@@ -126,7 +187,7 @@ function ydIconURL(id){ydSprites();return ydIcon[id]||(ydIcon[id]=SPR.yp[id].toD
 /* neighbours that join up: walls, doors and windows form one wall; fences join fences and gates; roofs, towers, hulls, sails and floors join their own kind */
 const YD_WALLISH=['wallW','wallS','window','door','gate','shield'],YD_ROOFISH=['roof','mead'];
 const ydJoin=(a,b)=>!!a&&!!b&&(a===b||(YD_WALLISH.includes(a)&&YD_WALLISH.includes(b))||(a==='fence'&&b==='gate')||(a==='gate'&&b==='fence')||(YD_ROOFISH.includes(a)&&YD_ROOFISH.includes(b)));
-function ydMask(p,i,j,id,R){const f=R?(R[i+','+j]|0)&3:0;if(f&&id!=='floor')return f<<4;const g=(x,y)=>ydJoin(id,p[x+','+y]);return (g(i-1,j)?1:0)|(g(i+1,j)?2:0)|(id==='floor'?((g(i,j-1)?4:0)|(g(i,j+1)?8:0)):0)}
+function ydMask(p,i,j,id,R){const f=R?(R[i+','+j]|0)&3:0;if(f&&!YD_FLAT.includes(id))return f<<4;const g=(x,y)=>ydJoin(id,p[x+','+y]);return (g(i-1,j)?1:0)|(g(i+1,j)?2:0)|(YD_FLAT.includes(id)?((g(i,j-1)?4:0)|(g(i,j+1)?8:0)):0)}
 /* a piece that is turned: 1 right (seen edge-on), 2 back (mirrored, a little shaded), 3 left (edge-on the other way) */
 function ydFaceSpr(id,f){const base=SPR.yp[id],h=YP_BY[id].h;
   return mk(40,h,c=>{
@@ -158,8 +219,8 @@ function ydWorldPieces(p,ox,oy,R){
   const roofs={};
   Object.keys(p).forEach(k=>{const [px,py]=k.split(',').map(Number),id=p[k],def=YP_BY[id];if(!def)return;const wx=ox+px,wy=oy+py;
     const spr=ydSpr(id,ydMask(p,px,py,id,R));
-    if(id==='floor')addObj(spr,wx,wy,0,0,{});
-    else{const it=addObj(spr,wx+.5,wy+1,20,def.h-1,{});if(YD_ROOFISH.includes(id)){it.roof=1;it.rc=[wx,wy];roofs[px+','+py]=it}}
+    if(YD_FLAT.includes(id))addObj(spr,wx,wy,0,0,{});
+    else{const it=addObj(spr,wx+.5,wy+1,20,def.h-1,def.light?{glow:[20,id==='hearth'?def.h-22:def.h-62],glowR:id==='hearth'?58:46,glowCol:'255,190,90'}:{});if(YD_ROOFISH.includes(id)){it.roof=1;it.rc=[wx,wy];roofs[px+','+py]=it}}
     if(def.solid)block([[wx,wy]],null,null)});
   /* roofs that touch fade together as one roof when someone walks under them */
   const seen=new Set();Object.keys(roofs).forEach(k=>{if(seen.has(k))return;const g={a:1,items:[]},q=[k];seen.add(k);
@@ -225,11 +286,11 @@ const ydTL=c=>c>=20?48:c>=10?60:72;   /* canvas pixels per square: bigger square
 /* the pieces, back to front. dx,dy: top-left pixel of cell (i0,j0). pop: {i,j,k} settles a piece just placed */
 function ydPieces(ctx,p,tile,dx,dy,i0,j0,pop,R){
   const f=tile/40;
-  Object.keys(p).map(k=>k.split(',').map(Number).concat(p[k])).filter(a=>YP_BY[a[2]]).sort((a,b)=>(a[2]==='floor'?-1:0)-(b[2]==='floor'?-1:0)||a[1]-b[1]||a[0]-b[0])
+  Object.keys(p).map(k=>k.split(',').map(Number).concat(p[k])).filter(a=>YP_BY[a[2]]).sort((a,b)=>ydLayer(a[2])-ydLayer(b[2])||a[1]-b[1]||a[0]-b[0])
    .forEach(([i,j,id])=>{const spr=ydSpr(id,ydMask(p,i,j,id,R)),h=YP_BY[id].h,x=dx+(i-i0)*tile,y=dy+(j-j0+1)*tile;
     const pp=pop&&pop.i===i&&pop.j===j;
     if(pp){ctx.save();ctx.translate(x+tile/2,y);ctx.scale(1+.18*pop.k,1-.14*pop.k);ctx.translate(-tile/2,0)}
-    if(id==='floor')ctx.drawImage(spr,pp?0:x,pp?-tile:y-tile,tile,tile);
+    if(YD_FLAT.includes(id))ctx.drawImage(spr,pp?0:x,pp?-tile:y-tile,tile,tile);
     else ctx.drawImage(spr,pp?0:x,pp?-h*f:y-h*f,40*f,h*f);
     if(pp)ctx.restore()})}
 function ydDraw(ctx,p,tile,grid,cols,rows,pop,R){
@@ -254,7 +315,7 @@ function ydOpen(tgt){
   LT.lock=false;const y=yd();tgt=(tgt===undefined||tgt===null||typeof tgt==='object')?'plot':tgt;const rec=tgt==='plot'?null:y.town[tgt];if(tgt!=='plot'&&!rec)return;
   YE={sel:'wallW',face:0,undo:[],stroke:null,name:(rec?rec.n:y.name)||'',msg:'',down:false,tgt,pop:null};
   const dm=ydCD(),TL=ydTL(dm.c),wpct=Math.min(100,Math.round(dm.c/16*100));
-  const earned=y.earned||[],noTrial=!(typeof Trial!=='undefined'&&Trial.enabled()),tray=YP.filter(p=>!p.earn||noTrial||earned.includes(p.id)).map(p=>`<button class="yd-p" data-yd="sel" data-id="${p.id}"><img src="${ydIconURL(p.id)}" alt=""><span class="yd-n">${p.name}</span><span class="yd-c">${YD_MATS.filter(([m])=>p.cost[m]).map(([m,nm,em])=>p.cost[m]+em).join(' ')}</span></button>`).join('')
+  const earned=y.earned||[],noTrial=!(typeof Trial!=='undefined'&&Trial.enabled()),tray=YP.filter(p=>!p.earn||noTrial||earned.includes(p.id)).map((p,n,arr)=>(p.fl&&n&&!arr[n-1].fl?'<div class="yd-sec">Inside: rugs and furniture</div>':'')+`<button class="yd-p" data-yd="sel" data-id="${p.id}"><img src="${ydIconURL(p.id)}" alt=""><span class="yd-n">${p.name}</span><span class="yd-c">${YD_MATS.filter(([m])=>p.cost[m]).map(([m,nm,em])=>p.cost[m]+em).join(' ')}</span></button>`).join('')
     +`<button class="yd-p" data-yd="sel" data-id="turn"><span class="yd-x">⟳</span><span class="yd-n">Turn</span><span class="yd-c">tap a piece</span></button>`
     +`<button class="yd-p" data-yd="sel" data-id="erase"><span class="yd-x">↩</span><span class="yd-n">Take down</span><span class="yd-c">gives it back</span></button>`;
   const chips=YD_NAMES.map(n=>`<button class="btn btn-sm yd-chip${YE.name===n?' sel':''}" data-yd="name" data-n="${n}">${n}</button>`).join('');
@@ -283,9 +344,9 @@ function ydApply(c){
   if(!ltOK()){ltOut(false);return}
   const y=yd(),P_=ydP(),k=c[0]+','+c[1];if(YE.last===k)return;YE.last=k;
   const R_=ydR(),old=P_[k]||null,sel=YE.sel,ro=R_[k]|0;
-  if(sel==='turn'){if(!old||old==='floor'){return}const rn=(ro+1)%4;if(rn)R_[k]=rn;else delete R_[k];YE.stroke.push({k,old,nw:old,ro,rn});
+  if(sel==='turn'){if(!old||YD_FLAT.includes(old)){return}const rn=(ro+1)%4;if(rn)R_[k]=rn;else delete R_[k];YE.stroke.push({k,old,nw:old,ro,rn});
     try{Audio_.fx('tap')}catch(_){}ydMsg(`${YP_BY[old].name} now faces ${YD_FACES[rn].toLowerCase()}.`);YE.pop={i:c[0],j:c[1],k:1,t0:performance.now()};ydPopLoop();return}
-  const nw=sel==='erase'?null:sel,rn0=nw&&nw!=='floor'?(YE.face|0):0;
+  const nw=sel==='erase'?null:sel,rn0=nw&&!YD_FLAT.includes(nw)?(YE.face|0):0;
   if(old===nw){if(!nw||ro===rn0)return;if(rn0)R_[k]=rn0;else delete R_[k];YE.stroke.push({k,old,nw,ro,rn:rn0});try{Audio_.fx('tap')}catch(_){}YE.pop={i:c[0],j:c[1],k:1,t0:performance.now()};ydPopLoop();return}
   const addC=nw?ydCost(nw):null,remC=old?ydCost(old):null;
   if(!ydCan(y.stock,addC,remC)){
@@ -365,8 +426,8 @@ function ydCopyGo(k){
   Object.keys(y.p).forEach(q=>{const c=ydCost(y.p[q]);YD_MATS.forEach(([m])=>{y.stock[m]=(y.stock[m]||0)+((c&&c[m])||0)})});y.p={};y.rot={};
   const ec=e.c||24,er=e.r||12;y.size=(ec<=8&&er<=6)?'hut':(ec<=12&&er<=8)?'house':'hall';
   let placed=0,skipped=0;
-  Object.keys(e.p).sort((a,b)=>{const A=a.split(',').map(Number),B=b.split(',').map(Number);return(e.p[a]==='floor'?-1:0)-(e.p[b]==='floor'?-1:0)||A[1]-B[1]||A[0]-B[0]}).forEach(q=>{
-    const id=e.p[q];if(!YP_BY[id])return;const c=ydCost(id);if(ydCan(y.stock,c,null)){YD_MATS.forEach(([m])=>{y.stock[m]-=(c[m]||0)});y.p[q]=id;if(e.rot&&e.rot[q]&&id!=='floor')y.rot[q]=e.rot[q];placed++}else skipped++});
+  Object.keys(e.p).sort((a,b)=>{const A=a.split(',').map(Number),B=b.split(',').map(Number);return ydLayer(e.p[a])-ydLayer(e.p[b])||A[1]-B[1]||A[0]-B[0]}).forEach(q=>{
+    const id=e.p[q];if(!YP_BY[id])return;const c=ydCost(id);if(ydCan(y.stock,c,null)){YD_MATS.forEach(([m])=>{y.stock[m]-=(c[m]||0)});y.p[q]=id;if(e.rot&&e.rot[q]&&!YD_FLAT.includes(id))y.rot[q]=e.rot[q];placed++}else skipped++});
   y.name=e.n||y.name;saveState();Village.refresh&&Village.refresh();
   vsay(skipped?`Built ${placed} pieces. ${skipped} more need materials you do not have yet. Buy more at the crate and add them in the Build screen.`:`Built! All ${placed} pieces are in your yard. Tap the Build sign to change anything.`)}
 

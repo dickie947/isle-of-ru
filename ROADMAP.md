@@ -495,3 +495,9 @@ To ask Ruan: what he would most like to build, and what is missing from the Yard
 - Editor: "Lift the roof" button hides roof pieces on the plan so you can see and edit inside. Nothing is deleted; the roof comes back on "Put the roof back" or when you pick the roof tool.
 - Next: 4d (about 12 furniture items).
 - 4c addendum (Fri 18 Dec): Merryn parity. Players with no Trial Hall (Merryn) now have the four Norse pieces (rune stone, shield wall, dragon prow, mead hall roof) from the start, and everyone sees "Today's commission" in the editor. Ruan still earns the pieces through the Trial Hall. The build lantern stays Ruan-only.
+
+## Part 4d: Furniture (v2.15.0, built Fri 18 Dec, waiting for Go)
+- Twelve new pieces in the Builder's Yard tray under "Inside: rugs and furniture", for both children: Rug, Bed, Table, Stool, Bench, Chest, Bookshelf, Hearth (stone, glowing fire), Standing lamp (glows), Barrel, Weapon rack, Banner.
+- Each piece stands on its own bit of floor so rooms have no holes. Rugs join up into one big rug and walk-over; everything else blocks walking and can be turned (front, right, back, left).
+- Counted as floor squares by the storm test (and rain still flows past a bed). The surveyor's "other pieces" counts them. A bed can no longer stop a resident or use-prop from appearing in a room.
+- Later: more furniture (second set), and the Quest-style 3D block shapes if time allows.
