@@ -489,3 +489,8 @@ Walk-in mode (go inside the build) was moved earlier on 12 Dec and is part of th
 To ask Ruan: what he would most like to build, and what is missing from the Yard.
 
 - Part 4b addendum (Fri 18 Dec, Richard's feedback): in weekday Trial Hall sittings a wrong answer shows "Not this time" plus "How it works", then the same kind of question comes again with new numbers (up to three tries in all, "You used the method" when the repeat is right). Repeats add to the sitting length so they do not eat the planned questions. Saturday's mixed mock still hides answers until the end by design.
+
+## Part 4c: See-through roofs (v2.14.0, built Fri 18 Dec, waiting for Go)
+- Roof and mead-hall-roof pieces that touch fade together as one roof (to about 28%) whenever Ruan, his dragon or another player is standing where the roof would hide them. They fade back when he steps out. Works in the yard, in Your Town rooms and when walking inside a building.
+- Editor: "Lift the roof" button hides roof pieces on the plan so you can see and edit inside. Nothing is deleted; the roof comes back on "Put the roof back" or when you pick the roof tool.
+- Next: 4d (about 12 furniture items).

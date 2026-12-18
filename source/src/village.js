@@ -1,10 +1,20 @@
 /* ===== Village: the island is the home screen. Walk to the school house, then explore. ===== */
 const VS={ready:false,painting:null,prevDone:null,pos:null,raf:0,hour:null,sparkle:0,bg:null,loadP:0,idle:[]};
 let BASE=null;
-const OBJ=[],blocked=[],notes=new Map(),acts=new Map(),trig=new Map(),TREES=[],redir=new Map();
+const OBJ=[],ROOFG=[],blocked=[],notes=new Map(),acts=new Map(),trig=new Map(),TREES=[],redir=new Map();
 for(let j=0;j<H;j++)blocked.push(new Array(W).fill(false));
 const key=(i,j)=>i+','+j;
 function block(cells,note,act){cells.forEach(([i,j])=>{if(blocked[j]&&i>=0&&i<W){blocked[j][i]=true;if(note)notes.set(key(i,j),note);if(act)acts.set(key(i,j),act)}})}
+/* roofs fade when anyone stands where a roof would hide them (the same roof fades as one piece) */
+function roofFade(){
+  if(!ROOFG.length)return;
+  const who=[[P.x*T,P.y*T]];if(typeof hatched==='function'&&hatched()&&Dg)who.push([Dg.x*T,Dg.y*T]);
+  for(const n of NPCS)who.push([n.x*T,n.y*T]);
+  for(const g of ROOFG){let hit=false;
+    for(const o of g.items){const top=o.y-o.h,L=o.x-T/2-12,R=o.x+T/2+12;
+      for(const w of who){if(w[0]>L&&w[0]<R&&w[1]<o.y&&w[1]>top+8){hit=true;break}}
+      if(hit)break}
+    const tgt=hit?.28:1;g.a+=(tgt-g.a)*.18;if(Math.abs(tgt-g.a)<.01)g.a=tgt}}
 function addObj(spr,wx,wy,ax,ay,o={}){const sc=o.sc||1;const it=Object.assign({spr,x:wx*T,y:wy*T,ax:ax*sc,ay:ay*sc,w:spr.width/SC*sc,h:spr.height/SC*sc},o);OBJ.push(it);return it}
 const MSG={
  house:"This is the school house. Today's practice happens inside.",
@@ -44,7 +54,7 @@ function scatter(){
 
 /* ---------- build the live object list from what Ruan owns ---------- */
 function buildObjects(){
-  OBJ.length=0;notes.clear();acts.clear();trig.clear();redir.clear();
+  OBJ.length=0;ROOFG.length=0;notes.clear();acts.clear();trig.clear();redir.clear();
   for(let j=0;j<H;j++)blocked[j].fill(false);
   if(Z.home){
   dockCells.forEach(([i,j])=>{walk[j][i]=own('jetty')});
@@ -734,6 +744,7 @@ function frame(now){
   townUnder(c);
   if(Z.home){drawBridge(c);
   if(own('campfire'))drawFlame(c,22.5*T,17.5*T)}
+  roofFade();
   const list=[];
   for(const o of OBJ){if(o.under)continue;if(o.x<vx0-130||o.x>vx1+130||o.y<vy0||o.y>vy1+130)continue;list.push({y:o.y,o})}
   // ember shards
@@ -784,6 +795,7 @@ function frame(now){
     if(o.bob){c.save();c.translate(0,-Math.abs(Math.sin(G.t*3.2))*9);c.drawImage(o.spr,o.x-o.ax,o.y-o.ay,o.w,o.h);c.restore();return}
     if(o.ship){c.save();c.translate(0,Math.sin(G.t*1.2)*1.6);c.drawImage(o.spr,o.x-o.ax,o.y-o.ay,o.w,o.h);c.restore();return}
     if(o.sqT!=null){const a=G.t-o.sqT;if(a>=0&&a<.7){const e=Math.exp(-a*6.5)*Math.cos(a*20);c.save();c.translate(o.x,o.y);c.scale(1+.09*e,1-.16*e);c.drawImage(o.spr,-o.ax,-o.ay,o.w,o.h);c.restore();return}}
+    if(o.rg&&o.rg.a<1)c.globalAlpha=o.rg.a;
     c.drawImage(o.spr,o.x-o.ax,o.y-o.ay,o.w,o.h);
   }
   for(const p of parts){const a=1-p.age/p.life;

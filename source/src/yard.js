@@ -155,11 +155,17 @@ ISLES.splice(1,0,BUILDER);
 const YD_SPOTS={crate:[16.8,22.8],sign:[24,21.4],board:[31.2,22.8]};
 /* put a set of pieces into the world: ox,oy is where the plot's top-left cell lands */
 function ydWorldPieces(p,ox,oy,R){
+  const roofs={};
   Object.keys(p).forEach(k=>{const [px,py]=k.split(',').map(Number),id=p[k],def=YP_BY[id];if(!def)return;const wx=ox+px,wy=oy+py;
     const spr=ydSpr(id,ydMask(p,px,py,id,R));
     if(id==='floor')addObj(spr,wx,wy,0,0,{});
-    else addObj(spr,wx+.5,wy+1,20,def.h-1,{});
-    if(def.solid)block([[wx,wy]],null,null)})}
+    else{const it=addObj(spr,wx+.5,wy+1,20,def.h-1,{});if(YD_ROOFISH.includes(id)){it.roof=1;it.rc=[wx,wy];roofs[px+','+py]=it}}
+    if(def.solid)block([[wx,wy]],null,null)});
+  /* roofs that touch fade together as one roof when someone walks under them */
+  const seen=new Set();Object.keys(roofs).forEach(k=>{if(seen.has(k))return;const g={a:1,items:[]},q=[k];seen.add(k);
+    while(q.length){const c=q.pop(),[i,j]=c.split(',').map(Number);roofs[c].rg=g;g.items.push(roofs[c]);
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const n=(i+a)+','+(j+b);if(roofs[n]&&!seen.has(n)){seen.add(n);q.push(n)}})}
+    ROOFG.push(g)})}
 function yardBuild(){
   ydSprites();const y=yd(),d=ydDim(y.size||'hall'),ox=ydOx(d),oy=ydOy(d);
   [[ox-1,oy-1],[ox+d.c,oy-1],[ox-1,oy+d.r],[ox+d.c,oy+d.r]].forEach(([i,j])=>{addObj(SPR.ydPost,i+.5,j+.95,12,46,{});block([[i,j]],null,null)});
@@ -231,7 +237,9 @@ function ydDraw(ctx,p,tile,grid,cols,rows,pop,R){
   if(grid){ctx.fillStyle='#8fbf5a';ctx.fillRect(0,0,W_,Hh);ctx.fillStyle='rgba(255,255,255,.07)';for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)if((i+j)%2)ctx.fillRect(i*tile,j*tile,tile,tile);
     ctx.strokeStyle='rgba(60,90,30,.35)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<=cols;i++){ctx.moveTo(i*tile+.5,0);ctx.lineTo(i*tile+.5,Hh)}for(let j=0;j<=rows;j++){ctx.moveTo(0,j*tile+.5);ctx.lineTo(W_,j*tile+.5)}ctx.stroke()}
   ydPieces(ctx,p,tile,0,0,0,0,pop,R)}
-function ydRedraw(){const cv=document.getElementById('ydcv');if(!cv||!YE)return;const d=ydCD();ydDraw(cv.getContext('2d'),ydP(),ydTL(d.c),true,d.c,d.r,YE.pop,ydR())}
+function ydRedraw(){const cv=document.getElementById('ydcv');if(!cv||!YE)return;const d=ydCD();let p=ydP();
+  if(YE.lift){const q={};Object.keys(p).forEach(k=>{if(!YD_ROOFISH.includes(p[k]))q[k]=p[k]});p=q}
+  ydDraw(cv.getContext('2d'),p,ydTL(d.c),true,d.c,d.r,YE.pop,ydR())}
 function ydPopLoop(){
   if(!YE||!YE.pop)return;const a=(performance.now()-YE.pop.t0)/1000;
   if(a>=.2){YE.pop=null;ydRedraw();return}
@@ -257,7 +265,7 @@ function ydOpen(tgt){
     <canvas id="ydcv" width="${dm.c*TL}" height="${dm.r*TL}" style="width:${wpct}%;margin:6px auto" aria-label="Your building plot"></canvas>
     <div id="ydmsg" class="yd-msg">${rec?'Change your building. Pick a piece, then tap or drag on the plan.':'Pick a piece, then tap or drag on the plot. Tap <b>Take down</b> to put a piece back in your stock. <b>Tip:</b> put a <b>Door</b> in a wall so you can walk in.'}</div>
     <div class="yd-tray">${tray}</div>
-    <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn btn-sm" id="ydundo" data-yd="undo" disabled>Undo</button><button class="btn btn-sm" id="ydface" data-yd="face" title="Which way the next piece faces">Faces: Front</button><button class="btn btn-sm btn-ghost" data-yd="clear">Put everything back</button>${empty?'<button class="btn btn-sm btn-ghost" data-yd="resize">A different size</button>':''}</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn btn-sm" id="ydundo" data-yd="undo" disabled>Undo</button><button class="btn btn-sm" id="ydlift" data-yd="lift" title="Hide the roof so you can see inside">Lift the roof</button><button class="btn btn-sm" id="ydface" data-yd="face" title="Which way the next piece faces">Faces: Front</button><button class="btn btn-sm btn-ghost" data-yd="clear">Put everything back</button>${empty?'<button class="btn btn-sm btn-ghost" data-yd="resize">A different size</button>':''}</div>
     <p class="note" style="margin:6px 0 2px"><b>Name your build</b></p><div class="yd-chips">${chips}</div>
     <div style="margin:6px 0"><input id="ydname" class="yd-in" maxlength="18" placeholder="or type your own name" value="${esc(YE.name&&!YD_NAMES.includes(YE.name)?YE.name:'')}" aria-label="Name your build"></div>
     <div class="row" style="margin-top:8px;gap:10px;flex-wrap:wrap">${rec?'':'<button class="btn btn-ember" data-yd="raise">Raise it in Your Town</button>'}<button class="btn" data-yd="show">Show my build to the family</button></div>`,{wide:true});
@@ -370,8 +378,9 @@ document.addEventListener('click',e=>{
   if(a==='size'){const y=yd();y.size=el.dataset.k;saveState();closeSheet();Village.refresh&&Village.refresh();ydOpen('plot');return}
   if(a==='resize'){YE=null;closeSheet();ydSizeChoice();return}
   if(a==='raise'){ydRaise();return}
+  if(a==='lift'&&YE){YE.lift=!YE.lift;el.textContent=YE.lift?'Put the roof back':'Lift the roof';ydRedraw();ydMsg(YE.lift?'The roof is lifted so you can see inside. Your roof pieces are still there.':'The roof is back.');return}
   if(a==='face'&&YE){YE.face=(YE.face+1)%4;el.textContent='Faces: '+YD_FACES[YE.face];ydMsg(`The next pieces you place face ${YD_FACES[YE.face].toLowerCase()}. Tap Turn, then a piece, to turn one you have already placed.`);return}
-  if(a==='sel'&&YE){YE.sel=el.dataset.id;ydRefreshBits();const d=YE.sel==='erase'?'Tap a piece on the plot to take it down. Its materials come back to you.':YE.sel==='turn'?'Tap a piece to turn it a quarter. Front, right, back, left.':`${YP_BY[YE.sel].name}: tap or drag on the plot to place it. It faces ${YD_FACES[YE.face||0].toLowerCase()}.`;ydMsg(d);return}
+  if(a==='sel'&&YE){YE.sel=el.dataset.id;if(YE.lift&&YD_ROOFISH.includes(YE.sel)){YE.lift=false;const b=document.getElementById('ydlift');if(b)b.textContent='Lift the roof'}ydRefreshBits();const d=YE.sel==='erase'?'Tap a piece on the plot to take it down. Its materials come back to you.':YE.sel==='turn'?'Tap a piece to turn it a quarter. Front, right, back, left.':`${YP_BY[YE.sel].name}: tap or drag on the plot to place it. It faces ${YD_FACES[YE.face||0].toLowerCase()}.`;ydMsg(d);return}
   if(a==='undo'){ydUndo();return}
   if(a==='clear'){ydClear();return}
   if(a==='clear-yes'){ydClearYes();return}
