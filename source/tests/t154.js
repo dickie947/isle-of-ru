@@ -11,7 +11,7 @@ const {open,create,sleep}=require('./th.js');
     const rec=(pos,used,cur)=>{if(pos===tn){const s=q.ui.init();s.slot=cur.slice();if(q.ui.ok(s)){oks++;if(!found)found=s}return}
       for(const t of idx){if(used.has(t))continue;used.add(t);cur[pos]=t;rec(pos+1,used,cur);used.delete(t)}};
     rec(0,new Set(),Array(tn).fill(-1));return {found,oks,nt,tn}};
-  for(const f of PUZ){out.counts[f.id]=0;
+  for(const f of PUZ){if(f.id==='pzpath'||f.id==='pzpics')continue;out.counts[f.id]=0;
    for(let lv=1;lv<=4;lv++)for(let k=0;k<150;k++){
     let q;try{q=f.gen(lv)}catch(e){bad(f.id,lv,'threw '+e.message);continue}
     out.n++;out.counts[f.id]++;

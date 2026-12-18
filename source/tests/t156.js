@@ -11,7 +11,12 @@ const DAY=process.env.DAY||'2026-12-17';
   if(await ev(()=>/Trial Hall done/.test(document.body.innerText)))break;
   const q=await ev(()=>{const q=EmberIsle.Trial._t().q;return {kind:q.kind,fam:q.fam,ans:q.ans,ok:(q.opts||[]).map((o,i)=>o.ok?i:-1).filter(i=>i>=0),bad:(q.opts||[]).map((o,i)=>o.ok?-1:i).filter(i=>i>=0),nn:q.n}});
   kinds[q.fam]=(kinds[q.fam]||0)+1;n++;const wantWrong=(n%4===0);if(wantWrong)wrongs++;
-  if(q.kind==='work'){
+  if(q.fam==='pzpath'){
+    const sol=await ev(()=>EmberIsle.Trial._t().q.dbg.sol);
+    await ev(()=>{const e=document.querySelector('.pz-path');e&&e.scrollIntoView({block:'center'})});
+    for(const p of sol)for(const c of p){await pg.click(`[data-pz-g="${c}"]`)}
+    if(wantWrong)await ev(()=>{const T=EmberIsle.Trial._t(),P=T.s.w.paths,a=P[0],b=P[1],e=a.pop(),f=b.pop();a.push(f);b.push(e);EmberIsle.Trial._render()});
+  }else if(q.kind==='work'){
     const sol=await ev(()=>{const q=EmberIsle.Trial._t().q,w0=q.ui.init();
       if(q.fam==='pzlink'){const v=q.ui.view(w0,false);const names=[...v.matchAll(/aria-label="([^"]+), count the ([^"]+)"/g)].map(m=>[m[1],m[2]]);const cards=[...v.matchAll(/aria-label="Number (\d+)"/g)].map(m=>+m[1]);
         const T={'triangle':{c:3},'square':{c:4},'pentagon':{c:5},'hexagon':{c:6},'octagon':{c:8},'cube':{v:8,e:12,f:6},'triangular pyramid':{v:4,e:6,f:4},'square pyramid':{v:5,e:8,f:5},'triangular prism':{v:6,e:9,f:5}};

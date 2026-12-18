@@ -1,7 +1,7 @@
 /* Trial Hall: the whole flow, the building gate, rest day, exam mode, parking, fast-answer replay, allowance */
 const {open,create,sleep}=require('./th.js');
 let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
-(async()=>{const {b,page,errs}=await open({});await page.waitForFunction(()=>window.EmberIsle);await create(page,'Ember','Ruan');
+(async()=>{const {b,page,errs}=await open({pin:'2026-11-16T12:00:00'});await page.waitForFunction(()=>window.EmberIsle);await create(page,'Ember','Ruan');
  const ev=f=>page.evaluate(f);
  await ev(()=>{const S=EmberIsle.state();S.dragon.hatched=true;S.days=['a','b'];S.settings.stretch=false;EmberIsle.setToday('2026-11-16');S.day.trained=true;EmberIsle.save();EmberIsle.Village.refresh()});await sleep(1200);
  await ev(()=>document.querySelectorAll('#vdbtn button').forEach(b=>b.click()));
@@ -26,6 +26,7 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
  ok(await ev(()=>/The Trial Hall/.test(document.querySelector('.sheet').innerText)&&/harder when you do well/.test(document.querySelector('.sheet').innerText)),'intro explains harder = winning');
  await page.click('[data-th="begin"]');await sleep(200);
  const answer=async(right=true)=>{
+   if(await ev(()=>EmberIsle.Trial._t().q.kind)==='work'){await ev(()=>{const T=EmberIsle.Trial._t(),f=EmberIsle.Trial.gen.MATHS[0],q=f.gen(2);q.fam=f.id;q.famName=f.name;q.first=f.first;q.lv=2;T.q=q;EmberIsle.Trial._render()})}
    const q=await ev(()=>{const T=EmberIsle.Trial._t();const q=T.q;return {kind:q.kind,ans:q.ans,ok:(q.opts||[]).map((o,i)=>o.ok?i:-1).filter(i=>i>=0),n:(q.opts||[]).length}});
    if(q.kind==='typed'){await page.fill('#thty',right?' '+q.ans+' ':'7777')}
    else if(right){for(const i of q.ok)await page.click(`[data-th="opt"][data-i="${i}"]`)}

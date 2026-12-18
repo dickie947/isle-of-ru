@@ -540,6 +540,99 @@ const Trial=(function(){
     const stem=nvSvg(100,100,nvEdges(target,'#d9531e',4.2,22,17,17));
     return {html:'Look at the orange pattern. <b>Which picture has this pattern hidden inside it?</b><span class="note" style="display:block">The pattern is not turned. It sits in the same way up.</span>',diag:stem.replace('class="nvr"','class="nvr nvr-sm"'),kind:'single',opts:shuffle(figures.map((f,i)=>({v:i,t:tile(f),ok:f.ok,why:f.ok?'':'Trace the pattern line by line. One piece of it is missing in this picture.',_set:[...f.set]}))),expl:'Trace the pattern one line at a time. Only one picture has every line of it.',chk:{type:'hidden',target}}}
 
+  /* ---------- 3D BLOCK QUESTIONS (Drop 6): shapes made of cubes, drawn in isometric view; pieces can be turned ---------- */
+  const PC_ROT=(()=>{const out=[],perms=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+    const par=p=>{let n=0;for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)if(p[i]>p[j])n++;return n%2?-1:1};
+    for(const p of perms)for(const sx of [1,-1])for(const sy of [1,-1])for(const sz of [1,-1])if(par(p)*sx*sy*sz===1)out.push({p,s:[sx,sy,sz]});return out})();   /* the 24 ways to turn a solid */
+  const pcApply=(c,r)=>[r.s[0]*c[r.p[0]],r.s[1]*c[r.p[1]],r.s[2]*c[r.p[2]]];
+  const pcNorm=cells=>{const mx=Math.min(...cells.map(c=>c[0])),my=Math.min(...cells.map(c=>c[1])),mz=Math.min(...cells.map(c=>c[2]));return cells.map(c=>[c[0]-mx,c[1]-my,c[2]-mz]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2])};
+  const pcKey=cells=>cells.map(c=>c.join(',')).join(';');
+  const pcOrients=cells=>{const m=new Map();for(const r of PC_ROT){const n=pcNorm(cells.map(c=>pcApply(c,r)));m.set(pcKey(n),n)}return [...m.values()]};
+  const pcCanon=cells=>pcOrients(cells).map(pcKey).sort()[0];
+  const pcMirror=cells=>pcNorm(cells.map(c=>[-c[0],c[1],c[2]]));
+  const pcAdj=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2])===1;
+  const pcConnected=cells=>{if(!cells.length)return false;const seen=new Set([0]),q=[0];while(q.length){const i=q.pop();cells.forEach((c,j)=>{if(!seen.has(j)&&pcAdj(cells[i],c)){seen.add(j);q.push(j)}})}return seen.size===cells.length};
+  const PC_DIR=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+  function pcRandom(n,box){let cells=[[rr(0,box-1),rr(0,box-1),rr(0,box-1)]];const has=c=>cells.some(d=>d[0]===c[0]&&d[1]===c[1]&&d[2]===c[2]);let g=0;
+    while(cells.length<n&&g++<2000){const b=pick(cells),d=pick(PC_DIR),c=[b[0]+d[0],b[1]+d[1],b[2]+d[2]];if(c.some(v=>v<0||v>=box)||has(c))continue;cells.push(c)}return pcNorm(cells)}
+  /* can these pieces (each may be turned) be fitted together to make exactly this target? */
+  function pcCanTile(target,pieces){
+    const key=c=>c.join(','),T=new Set(target.map(key)),order=target.slice().sort((a,b)=>a[2]-b[2]||a[1]-b[1]||a[0]-b[0]);
+    if(pieces.reduce((s,p)=>s+p.length,0)!==target.length)return false;
+    const orients=pieces.map(pcOrients),used=new Array(pieces.length).fill(false),filled=new Set();let nodes=0;
+    const rec=()=>{if(filled.size===target.length)return true;if(++nodes>200000)return false;
+      const cell=order.find(c=>!filled.has(key(c)));
+      for(let p=0;p<pieces.length;p++){if(used[p])continue;
+        for(const o of orients[p])for(const anchor of o){const dx=cell[0]-anchor[0],dy=cell[1]-anchor[1],dz=cell[2]-anchor[2];
+          const placed=o.map(c=>[c[0]+dx,c[1]+dy,c[2]+dz]);if(!placed.every(c=>T.has(key(c))&&!filled.has(key(c))))continue;
+          placed.forEach(c=>filled.add(key(c)));used[p]=true;if(rec())return true;used[p]=false;placed.forEach(c=>filled.delete(key(c)))}}
+      return false};
+    return rec()}
+  function pcSplit(cells,k){
+    for(let t=0;t<300;t++){const owner=Array(cells.length).fill(-1);shuffle(cells.map((_,i)=>i)).slice(0,k).forEach((s,i)=>owner[s]=i);let left=cells.length-k,g=0;
+      while(left>0&&g++<800){const i=rr(0,cells.length-1);if(owner[i]>=0)continue;const nb=cells.map((c,j)=>j).filter(j=>owner[j]>=0&&pcAdj(cells[j],cells[i]));if(!nb.length)continue;owner[i]=owner[pick(nb)];left--}
+      if(left>0)continue;const parts=Array.from({length:k},(_,p)=>cells.filter((_,i)=>owner[i]===p));if(parts.every(p=>p.length>=2))return parts.map(pcNorm)}
+    return null}
+  const pcSetKey=parts=>parts.map(pcCanon).sort().join('#');
+  /* change a set of pieces a little: move one cube from one piece to somewhere else on a piece (or add / remove one) */
+  function pcTweak(parts,mode){
+    const P=parts.map(p=>p.map(c=>c.slice()));
+    const free=(p,c)=>!p.some(d=>d[0]===c[0]&&d[1]===c[1]&&d[2]===c[2]);
+    const grow=p=>{const opts=[];p.forEach(c=>PC_DIR.forEach(d=>{const n=[c[0]+d[0],c[1]+d[1],c[2]+d[2]];if(free(p,n)&&!opts.some(o=>pcKey([o])===pcKey([n])))opts.push(n)}));return opts.length?pick(opts):null};
+    const shrink=p=>{const idx=shuffle(p.map((_,i)=>i)).find(i=>p.length>2&&pcConnected(p.filter((_,j)=>j!==i)));return idx===undefined?null:idx};
+    const a=rr(0,P.length-1),b=rr(0,P.length-1);
+    if(mode==='move'){const i=shrink(P[a]);if(i===null)return null;P[a].splice(i,1);const n=grow(P[b]);if(!n)return null;P[b].push(n)}
+    else if(mode==='add'){const n=grow(P[a]);if(!n)return null;P[a].push(n)}
+    else{const i=shrink(P[a]);if(i===null)return null;P[a].splice(i,1)}
+    return P.every(p=>pcConnected(p))?P.map(pcNorm):null}
+  const PC_COL=[['#8fd0d8','#2c6a72','#4aa0aa'],['#f6c97a','#b8741a','#dc9a3a'],['#c9b0e6','#6a4a9a','#9a7acb'],['#a8dca0','#3d7a3a','#6fb06a']];
+  function pcIso(cells,col,W,H,Z){
+    const cs=cells.slice().sort((a,b)=>(a[0]+a[1]+a[2])-(b[0]+b[1]+b[2])-0.01*(a[2]-b[2]));let g='',x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    for(const [x,y,z] of cs){const cx=(x-y)*W,cy=(x+y)*H-z*Z;
+      g+=`<polygon points="${cx},${cy-H} ${cx+W},${cy} ${cx},${cy+H} ${cx-W},${cy}" fill="${col[0]}" stroke="${NV_INK}" stroke-width="1.6" stroke-linejoin="round"/>`
+        +`<polygon points="${cx-W},${cy} ${cx},${cy+H} ${cx},${cy+H+Z} ${cx-W},${cy+Z}" fill="${col[1]}" stroke="${NV_INK}" stroke-width="1.6" stroke-linejoin="round"/>`
+        +`<polygon points="${cx+W},${cy} ${cx},${cy+H} ${cx},${cy+H+Z} ${cx+W},${cy+Z}" fill="${col[2]}" stroke="${NV_INK}" stroke-width="1.6" stroke-linejoin="round"/>`;
+      x0=Math.min(x0,cx-W);x1=Math.max(x1,cx+W);y0=Math.min(y0,cy-H);y1=Math.max(y1,cy+H+Z)}
+    return {g,x0,x1,y0,y1}}
+  /* draw several shapes side by side, scaled to fit a box */
+  function pcRow(shapes,cols,bw,bh,W,H,Z,gap){
+    const parts=shapes.map((s,i)=>pcIso(s,cols[i%cols.length],W,H,Z)),tw=parts.reduce((s,p)=>s+(p.x1-p.x0),0)+gap*(parts.length-1),th=Math.max(...parts.map(p=>p.y1-p.y0));
+    const sc=Math.min(1.4,(bw-20)/tw,(bh-20)/th);let x=(bw-tw*sc)/2,o='';
+    parts.forEach(p=>{o+=`<g transform="translate(${(x-p.x0*sc).toFixed(1)},${((bh-(p.y1-p.y0)*sc)/2-p.y0*sc).toFixed(1)}) scale(${sc.toFixed(3)})">${p.g}</g>`;x+=(p.x1-p.x0)*sc+gap*sc});return o}
+
+  /* 8. which set of pieces builds the shape */
+  function nvBuild(lv){
+    const n=lv<=1?6:lv===2?7:8,k=lv>=3?3:2;let target,parts,tries=0;
+    do{target=pcRandom(n,3);parts=pcSplit(target,k);tries++}while((!parts||Math.max(...target.map(c=>c[2]))<1||pcConnected(target)===false)&&tries<300);
+    if(!parts)return nvBuild(lv);
+    const seen=new Set([pcSetKey(parts)]),sets=[parts];let g=0;
+    while(sets.length<5&&g++<600){const mode=lv<=2&&sets.length>=3&&Math.random()<.6?pick(['add','remove']):'move';
+      const t=pcTweak(parts,mode);if(!t)continue;const sk=pcSetKey(t);if(seen.has(sk))continue;
+      if(t.reduce((s,p)=>s+p.length,0)===n&&pcCanTile(target,t))continue;seen.add(sk);sets.push(t)}
+    if(sets.length<5)return nvBuild(lv);
+    const stem=nvSvg(230,180,pcRow([target],[PC_COL[0]],230,180,22,13,15,0));
+    const opt=s=>nvSvg(270,130,pcRow(s,[PC_COL[1],PC_COL[2],PC_COL[3]],270,130,14,8,9.5,14)).replace('class="nvr"','class="nvr nvr-set"');
+    const sizes=s=>s.map(p=>p.length).join(' + ');
+    return {dbg:{target,sets},html:`Here is a solid shape made from <b>${n} cubes</b>. <b>Which set of pieces can be fitted together to make exactly this shape?</b><span class="note" style="display:block">You may turn the pieces round any way you like. They must fit with no gaps and nothing left over.</span>`,diag:stem.replace('class="nvr"','class="nvr nvr-sm"'),kind:'single',
+      opts:nvOpts(sets.map(opt),0,i=>{const s=sets[i],tot=s.reduce((a,p)=>a+p.length,0);return tot!==n?`These pieces have ${tot} cubes altogether, but the shape has ${n}.`:`These have the right number of cubes (${sizes(s)}), but they cannot be fitted together to make the shape. Try building it.`}),
+      expl:`Count first: the shape has ${n} cubes, so the pieces must have ${n} between them. The right set has pieces of ${sizes(parts)} cubes. Then try to build it: start with the biggest piece and see where it fits, turning it until it matches. In the wrong sets there is always a piece that cannot go anywhere, or the cubes do not add up to ${n}.`}}
+
+  /* 9. the same solid, turned */
+  function nvRot3(lv){
+    const n=lv<=1?5:lv===2?6:7;let base,tries=0;
+    do{base=pcRandom(n,3);tries++}while(tries<600&&(pcCanon(base)===pcCanon(pcMirror(base))||Math.max(...base.map(c=>c[2]))<1||Math.max(...base.map(c=>c[0]))<1));
+    const chiral=pcCanon(base)!==pcCanon(pcMirror(base));
+    const turned=sh=>{let r,o,g=0;do{r=pick(PC_ROT);o=pcNorm(sh.map(c=>pcApply(c,r)));g++}while(g<60&&pcKey(o)===pcKey(base));return o};
+    const right=turned(base),items=[{cells:right,why:''}];const seen=new Set([pcCanon(base)]);
+    if(chiral){const m=turned(pcMirror(base));seen.add(pcCanon(m));items.push({cells:m,why:'This is the mirror image. Like a left glove and a right glove, you can turn it as much as you like and it will never become the original.'})}
+    let g=0;while(items.length<5&&g++<800){const t=pcTweak([base],'move');if(!t)continue;const c=pcCanon(t[0]);if(seen.has(c))continue;seen.add(c);items.push({cells:turned(t[0]),why:'One of the cubes is in a different place from the original shape, so this is not the same shape.'})}
+    if(items.length<5)return nvRot3(lv);
+    const stem=nvSvg(200,170,pcRow([base],[PC_COL[0]],200,170,20,12,14,0));
+    const tile=c=>nvSvg(150,130,pcRow([c],[PC_COL[0]],150,130,15,9,10.5,0));
+    return {dbg:{base,items:items.map(i=>i.cells)},html:`This solid is made of ${n} cubes. <b>Which of these is the same solid, just turned round?</b><span class="note" style="display:block">Turning is allowed. A mirror image is not the same solid.</span>`,diag:stem.replace('class="nvr"','class="nvr nvr-sm"'),kind:'single',
+      opts:nvOpts(items.map(i=>tile(i.cells)),0,i=>items[i].why),
+      expl:`Pick one cube that sticks out, and follow it. Hold the shape in your mind and turn it. The right answer has every cube in the same place relative to the others. ${chiral?'Take care with the mirror image: it looks very similar but the cubes are the other way round.':'Count the cubes in each row and column to compare.'}`}}
+
   const NVR=[
    {id:'nvodd',name:'Odd one out (shapes)',first:'Look at the shapes one at a time. What is the same about four of them? Which one breaks it?',gen:nvOdd},
    {id:'nvseq',name:'What comes next (pictures)',first:'Cover the question mark. Say what changes from one picture to the next. Then do it once more.',gen:nvSeq},
@@ -547,7 +640,9 @@ const Trial=(function(){
    {id:'nvturn',name:'Turn or flip a shape',first:'Pick one corner of the shape. Where does it end up after the turn or flip?',gen:nvTurn},
    {id:'nvcube',name:'Counting cubes',first:'Count the towers one at a time, front to back. Remember the cubes hidden behind.',gen:nvCubes},
    {id:'nvfold',name:'Fold and cut',first:'Unfold it in your head. The fold is like a mirror. Where will the hole appear on the other side?',gen:nvFold},
-   {id:'nvhid',name:'Hidden pattern',first:'Trace the pattern with your finger, one line at a time. Which picture has every line?',gen:nvHidden}];
+   {id:'nvhid',name:'Hidden pattern',first:'Trace the pattern with your finger, one line at a time. Which picture has every line?',gen:nvHidden},
+   {id:'nvbuild',name:'Build the solid (pieces)',first:'Count the cubes in the shape, then in each set of pieces. Then try fitting the biggest piece in first.',gen:nvBuild},
+   {id:'nvrot3d',name:'Turn the solid',first:'Pick one cube that sticks out and follow it as you turn the shape in your mind. Watch out for mirror images.',gen:nvRot3}];
   /* ---------- Puzzles and Problem Solving families (Drop 5). Interactive areas: tiles to place, pairs to join, line-ups to try. All questions are original. ---------- */
   const pzPlain=h=>String(h).replace(/<[^>]+>/g,'');
   const pzTile=(label,i,on)=>`<button type="button" class="pz-tile${on?' sel':''}" data-pz-t="${i}" aria-label="Tile ${esc(pzPlain(label))}">${label}</button>`;
@@ -565,8 +660,8 @@ const Trial=(function(){
       act(w,k,v){
         if(k==='b'){if(v==='clear'){w.slot.fill(-1);w.sel=-1;return true}return c.btn?c.btn(w,v):false}
         if(k==='t'){if(w.slot.includes(v)){w.slot[w.slot.indexOf(v)]=-1;return true}w.sel=w.sel===v?-1:v;return true}
-        if(k==='s'){if(w.sel>=0){w.slot[v]=w.sel;w.sel=-1;return true}if(w.slot[v]>=0){w.slot[v]=-1;return true}return false}
-        if(k==='d'){const [t,s]=v;const o=w.slot.indexOf(t);if(o>=0)w.slot[o]=-1;w.slot[s]=t;w.sel=-1;return true}
+        if(k==='s'){if(w.sel>=0){w.slot[v]=w.sel;w.sel=-1;if(c.auto&&w.slot.every(x=>x>=0))c.auto(w);return true}if(w.slot[v]>=0){w.slot[v]=-1;return true}return false}
+        if(k==='d'){const [t,s]=v;const o=w.slot.indexOf(t);if(o>=0)w.slot[o]=-1;w.slot[s]=t;w.sel=-1;if(c.auto&&w.slot.every(x=>x>=0))c.auto(w);return true}
         return false},
       ready:c.ready,ok:c.ok}}
   const pzNum=(w,tiles,idx)=>{const d=idx.map(i=>w.slot[i]>=0?tiles[w.slot[i]]:null);if(d.some(x=>x===null))return null;if(d.length>1&&d[0]===0)return NaN;return +d.join('')};
@@ -747,6 +842,124 @@ const Trial=(function(){
     const wr=[[c*r,'That counts only the smallest squares. There are bigger ones too.'],[ans+1,'One too many.'],[ans-1,'One too few. Count by size so you miss none.']];
     return {html:rect?`How many rectangles can you find in this grid? <b>A square counts as a rectangle.</b>`:`How many squares of every size can you find in this picture? <b>Count the big ones as well as the small ones.</b>`,diag:g,kind:'choice',opts:opts(ans,wr.filter(x=>x[0]>0),null,{sort:true,pos:true}),expl}}
 
+  /* ---------- Path puzzle and picture line-ups (Drop 6) ---------- */
+  function pzItems(lv,n){   /* the shapes to count, each with its answer */
+    if(lv<=1){const ns=shuffle([3,4,5,6,8]).slice(0,n);return ns.map(k=>({draw:(x,y)=>pzPolySVG(k,x,y,21),label:'corners',short:'',name:PZ_POLY[k],ans:k}))}
+    const ks=shuffle(Object.keys(PZ_SOLID)).slice(0,n);
+    if(lv===2)return ks.map(k=>({draw:(x,y)=>pzSolidSVG(k,x,y,46),label:'corners',short:'',name:PZ_SOLID[k].n,ans:PZ_SOLID[k].v}));
+    if(lv===3)return ks.map(k=>({draw:(x,y)=>pzSolidSVG(k,x,y,46),label:'edges',short:'',name:PZ_SOLID[k].n,ans:PZ_SOLID[k].e}));
+    let tries=0,pr;do{pr=ks.map(()=>pick(['v','e','f']));tries++}while(tries<400&&new Set(ks.map((k,i)=>PZ_SOLID[k][pr[i]])).size<ks.length);
+    const W={v:'corners',e:'edges',f:'faces'};return ks.map((k,i)=>({draw:(x,y)=>pzSolidSVG(k,x,y,40),label:W[pr[i]],short:W[pr[i]],name:PZ_SOLID[k].n,ans:PZ_SOLID[k][pr[i]]}))}
+  /* find paths on a grid that join each pair without touching or crossing; returns the paths or null */
+  function pzRoute(W,H,pairs,cap){
+    const N=W*H,blocked=new Array(N).fill(false),used=new Array(N).fill(false),res=[];let nodes=0;pairs.forEach(([a,b])=>{blocked[a]=blocked[b]=true});
+    const nbrs=c=>{const x=c%W,y=Math.floor(c/W),o=[];if(x>0)o.push(c-1);if(x<W-1)o.push(c+1);if(y>0)o.push(c-W);if(y<H-1)o.push(c+W);return shuffle(o)};
+    const route=i=>{if(i===pairs.length)return true;const [s,t]=pairs[i],path=[s];
+      const dfs=c=>{if(++nodes>cap)return false;
+        if(c===t){res[i]=path.slice();return route(i+1)}
+        for(const n of nbrs(c)){if(n===t||(!blocked[n]&&!used[n])){if(n!==t)used[n]=true;path.push(n);if(dfs(n))return true;path.pop();if(n!==t)used[n]=false}}return false};
+      return dfs(s)};
+    return route(0)?res:null}
+  const PZ_PC=['#d9342b','#2c6a72','#e0b83a','#7a5a9a'];
+  function pzPath(lv){
+    const cfg=lv<=1?{W:5,H:4,k:3}:lv===2?{W:5,H:5,k:3}:lv===3?{W:6,H:5,k:4}:{W:6,H:6,k:4},CS=64,M=6,{W,H,k}=cfg;
+    let items,sc,nc,vals,sol=null;
+    for(let at=0;at<400&&!sol;at++){
+      items=pzItems(lv,k);const cells=shuffle([...Array(W*H).keys()]);sc=cells.slice(0,k);nc=cells.slice(k,2*k);vals=shuffle(items.map(i=>i.ans));
+      const pairs=items.map((it,i)=>[sc[i],nc[vals.indexOf(it.ans)]]);
+      const md=([a,b])=>Math.abs(a%W-b%W)+Math.abs(Math.floor(a/W)-Math.floor(b/W));if(pairs.some(p=>md(p)<3))continue;
+      /* make it a real puzzle: the shortest straight routes should get in each other's way */
+      const box=([a,b])=>[Math.min(a%W,b%W),Math.max(a%W,b%W),Math.min(Math.floor(a/W),Math.floor(b/W)),Math.max(Math.floor(a/W),Math.floor(b/W))];
+      let clash=0;for(let i=0;i<k;i++)for(let j=i+1;j<k;j++){const A=box(pairs[i]),B=box(pairs[j]);if(A[0]<=B[1]&&B[0]<=A[1]&&A[2]<=B[3]&&B[2]<=A[3])clash++}
+      if(clash<2)continue;
+      sol=pzRoute(W,H,pairs,60000)}
+    if(!sol)return pzPath(lv);
+    const pairs=items.map((it,i)=>[sc[i],nc[vals.indexOf(it.ans)]]);
+    const ctr=c=>[M+(c%W)*CS+CS/2,M+Math.floor(c/W)*CS+CS/2];
+    const shapeAt={},numAt={};sc.forEach((c,i)=>shapeAt[c]=i);nc.forEach((c,j)=>numAt[c]=j);
+    const nb=(a,b)=>Math.abs(a%W-b%W)+Math.abs(Math.floor(a/W)-Math.floor(b/W))===1;
+    const complete=p=>p&&p.length>1&&numAt[p[p.length-1]]!==undefined;
+    const taken=(w,cell,except)=>Object.keys(w.paths).some(i=>+i!==except&&w.paths[i].includes(cell));
+    const extend=(w,i,cell)=>{const p=w.paths[i];if(!p||complete(p))return false;
+      if(p.length>1&&cell===p[p.length-2]){p.pop();return true}
+      const last=p[p.length-1];if(!nb(last,cell)||p.includes(cell))return false;
+      if(shapeAt[cell]!==undefined)return false;
+      if(numAt[cell]!==undefined){if(taken(w,cell,i))return false;p.push(cell);w.act=-1;return true}
+      if(taken(w,cell,i))return false;p.push(cell);return true};
+    const pathsHtml=w=>{let s='';Object.keys(w.paths).forEach(i=>{const p=w.paths[i];if(!p||p.length<2)return;
+        s+=`<polyline points="${p.map(c=>ctr(c).join(',')).join(' ')}" fill="none" stroke="${PZ_PC[i]}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" opacity=".92"/>`});
+      if(w.act>=0&&w.paths[w.act]){const e=ctr(w.paths[w.act][w.paths[w.act].length-1]);s+=`<circle cx="${e[0]}" cy="${e[1]}" r="11" fill="none" stroke="${PZ_PC[w.act]}" stroke-width="4"><animate attributeName="r" values="9;15;9" dur="1.2s" repeatCount="indefinite"/></circle>`}
+      return s};
+    const ui={mode:'graded',init:()=>({paths:{},act:-1}),
+      view(w,lock){const SW=W*CS+2*M,SH=H*CS+2*M;let s=`<svg class="pz-path" viewBox="0 0 ${SW} ${SH}" style="touch-action:none;max-width:min(${Math.min(520,SW*1.4)}px,calc(44vh*${(SW/SH).toFixed(3)}))" role="group" aria-label="A grid. Draw a path from each shape to its number. Paths must not cross.">`;
+        s+=`<rect x="${M}" y="${M}" width="${W*CS}" height="${H*CS}" rx="10" fill="#fff" stroke="#8a7a58" stroke-width="2.4"/>`;
+        for(let c=0;c<W*H;c++)s+=`<rect x="${M+(c%W)*CS+2}" y="${M+Math.floor(c/W)*CS+2}" width="${CS-4}" height="${CS-4}" rx="7" fill="#f7efd8" stroke="#e3d6ac" stroke-width="1"/>`;
+        s+=`<g id="pzpl" style="pointer-events:none">${pathsHtml(w)}</g>`;
+        items.forEach((it,i)=>{const [x,y]=ctr(sc[i]);s+=`<g style="pointer-events:none"><rect x="${x-CS/2+4}" y="${y-CS/2+4}" width="${CS-8}" height="${CS-8}" rx="10" fill="#fffaf0" stroke="${PZ_PC[i]}" stroke-width="4"/>${it.draw(x,y-(it.short?4:0))}${it.short?`<text x="${x}" y="${y+CS/2-9}" text-anchor="middle" font-size="10" font-weight="700" fill="#5a4a33">${it.short}</text>`:''}</g>`});
+        vals.forEach((v,j)=>{const [x,y]=ctr(nc[j]);s+=`<g style="pointer-events:none"><rect x="${x-CS/2+4}" y="${y-CS/2+4}" width="${CS-8}" height="${CS-8}" rx="10" fill="#fff" stroke="#5a4a33" stroke-width="3"/><text x="${x}" y="${y+10}" text-anchor="middle" font-size="30" font-weight="800" fill="#2a2118">${v}</text></g>`});
+        for(let c=0;c<W*H;c++)s+=`<rect data-pz-g="${c}" x="${M+(c%W)*CS}" y="${M+Math.floor(c/W)*CS}" width="${CS}" height="${CS}" fill="rgba(0,0,0,0)" style="cursor:pointer"/>`;
+        return s+'</svg>'+(lock?'':`<div class="pz-btns"><button type="button" class="btn btn-sm btn-ghost" data-pz-b="clear">Clear all paths</button></div>`)},
+      patch(w){const el=document.getElementById('pzpl');if(el)el.innerHTML=pathsHtml(w)},
+      act(w,kk,v){
+        if(kk==='b'&&v==='clear'){w.paths={};w.act=-1;return true}
+        if(kk==='gd'){const cell=v;
+          if(shapeAt[cell]!==undefined){const i=shapeAt[cell];w.paths[i]=[cell];w.act=i;return true}
+          for(const i of Object.keys(w.paths)){const p=w.paths[i],ix=p.indexOf(cell);if(ix>=0){if(ix<p.length-1||complete(p)){p.length=complete(p)&&ix===p.length-1?p.length-1:ix+1}w.act=+i;return true}}
+          if(w.act>=0)return extend(w,w.act,cell);return false}
+        if(kk==='gm'){if(w.act>=0)return extend(w,w.act,v);return false}
+        return false},
+      ready:w=>items.every((_,i)=>complete(w.paths[i])),
+      ok:w=>{if(!items.every((_,i)=>complete(w.paths[i])))return false;const seen=new Set();
+        for(let i=0;i<items.length;i++){const p=w.paths[i];if(p[0]!==sc[i])return false;
+          for(let j=0;j<p.length;j++){if(j&&!nb(p[j-1],p[j]))return false;if(seen.has(p[j]))return false;seen.add(p[j])}
+          if(vals[numAt[p[p.length-1]]]!==items[i].ans)return false}return true}};
+    const word=lv<=1?'corners':lv===2?'corners (vertices)':lv===3?'edges':'what its word says';
+    return {dbg:{W,H,sc,nc,vals,ans:items.map(i=>i.ans),sol},html:`Draw a path from <b>each picture</b> to the <b>number that matches it</b> (count the ${word}). <b>Paths must not cross or touch each other.</b> Drag your finger along the squares, or tap them one at a time.`,kind:'work',ui,sol,
+      expl:`First count for each picture: ${items.map(i=>`the ${i.name} has ${i.ans}`).join(', ')}. Then plan the routes. Start with the path that has the least room, such as one that starts in a corner or is boxed in. Paths can only go up, down, left or right, and each square can be used once. If you get stuck, rub out a path by tapping on it and try a different way round.`}}
+
+  /* picture line-ups with an automatic count */
+  const PZ_PIC={sun:'Sun',moon:'Moon',star:'Star',tree:'Tree',boat:'Boat',house:'House'};
+  const pzIcon=(k,s)=>{const sz=s||44;const body={
+    sun:`<circle cx="22" cy="22" r="9" fill="#f6c445" stroke="#8a5a10" stroke-width="2"/>${[0,45,90,135,180,225,270,315].map(a=>`<line x1="${22+13*Math.cos(a*Math.PI/180)}" y1="${22+13*Math.sin(a*Math.PI/180)}" x2="${22+19*Math.cos(a*Math.PI/180)}" y2="${22+19*Math.sin(a*Math.PI/180)}" stroke="#d98a10" stroke-width="3" stroke-linecap="round"/>`).join('')}`,
+    moon:`<path d="M28 6 A17 17 0 1 0 38 30 A14 14 0 1 1 28 6 Z" fill="#c9c2e8" stroke="#4a3f7a" stroke-width="2" stroke-linejoin="round"/>`,
+    star:`<polygon points="${nvPoly(5,22,23,18,0,true)}" fill="#f0c43a" stroke="#8a5a10" stroke-width="2" stroke-linejoin="round"/>`,
+    tree:`<rect x="19" y="30" width="6" height="10" fill="#7a5230"/><polygon points="22,4 36,22 8,22" fill="#3d8a4a" stroke="#1f5a2a" stroke-width="2" stroke-linejoin="round"/><polygon points="22,14 39,34 5,34" fill="#4aa05a" stroke="#1f5a2a" stroke-width="2" stroke-linejoin="round"/>`,
+    boat:`<path d="M5 28 H39 L33 38 H11 Z" fill="#a8673a" stroke="#5a3418" stroke-width="2" stroke-linejoin="round"/><line x1="22" y1="6" x2="22" y2="28" stroke="#5a3418" stroke-width="2.4"/><polygon points="24,8 36,25 24,25" fill="#fff" stroke="#5a4a33" stroke-width="2" stroke-linejoin="round"/><polygon points="20,12 20,25 9,25" fill="#d9342b" stroke="#5a4a33" stroke-width="2" stroke-linejoin="round"/>`,
+    house:`<rect x="8" y="20" width="28" height="19" fill="#e8d3a0" stroke="#5a4029" stroke-width="2"/><polygon points="5,21 22,6 39,21" fill="#c8483a" stroke="#5a2a20" stroke-width="2" stroke-linejoin="round"/><rect x="18" y="27" width="8" height="12" fill="#7a5230"/>`}[k];
+    return `<svg viewBox="0 0 44 44" width="${sz}" height="${sz}" role="img" aria-label="${PZ_PIC[k]}"><title>${PZ_PIC[k]}</title>${body}</svg>`};
+  function pzPics(lv){
+    const n=lv<=1?3:4,ks=shuffle(Object.keys(PZ_PIC)).slice(0,n),nm=i=>PZ_PIC[ks[i]].toLowerCase();
+    const perms=a=>a.length<2?[a]:a.flatMap((x,i)=>perms(a.slice(0,i).concat(a.slice(i+1))).map(p=>[x].concat(p)));
+    const all=perms(ks.map((_,i)=>i));
+    const RL={nf:x=>({t:`The ${nm(x)} cannot go in the first frame.`,f:p=>p[0]!==x}),nl:x=>({t:`The ${nm(x)} cannot go in the last frame.`,f:p=>p[n-1]!==x}),
+      ne:x=>({t:`The ${nm(x)} cannot go at either end.`,f:p=>p[0]!==x&&p[n-1]!==x}),
+      adj:(x,y)=>({t:`The ${nm(x)} and the ${nm(y)} must be in frames next to each other.`,f:p=>Math.abs(p.indexOf(x)-p.indexOf(y))===1}),
+      nadj:(x,y)=>({t:`The ${nm(x)} and the ${nm(y)} must not be in frames next to each other.`,f:p=>Math.abs(p.indexOf(x)-p.indexOf(y))!==1}),
+      bef:(x,y)=>({t:`The ${nm(x)} must be somewhere to the left of the ${nm(y)}.`,f:p=>p.indexOf(x)<p.indexOf(y)})};
+    const mkRules=()=>{const [a,b,c]=shuffle(ks.map((_,i)=>i));
+      if(lv<=1)return [pick([RL.nf(a),RL.nl(a),RL.bef(a,b)])];
+      if(lv===2)return [pick([RL.adj(a,b),RL.ne(a),RL.bef(a,b),RL.nadj(a,b)])];
+      if(lv===3)return [pick([RL.adj(a,b),RL.bef(a,b)]),pick([RL.nf(c),RL.nl(c),RL.ne(c)])];
+      return [pick([RL.nadj(a,b),RL.adj(a,b)]),RL.bef(c,a),pick([RL.nf(b),RL.nl(b)])]};
+    let rules,valid,g=0;const lo=lv<=1?2:4,hi=lv<=1?5:lv===2?12:lv===3?10:9;
+    do{rules=mkRules();valid=all.filter(p=>rules.every(r=>r.f(p)));g++}while(g<300&&(valid.length<lo||valid.length>hi));
+    const cnt=valid.length,showN=p=>p.map(i=>PZ_PIC[ks[i]]).join(', ');
+    const ui=slotUI({mode:'tool',tiles:ks.map(k=>pzIcon(k,46)),n,
+      draw:(w,sh)=>`<p class="pz-rule-t"><b>${rules.length>1?'Rules':'Rule'}:</b> ${rules.map(r=>r.t).join(' ')}</p><div class="pz-line pz-pics">${Array.from({length:n},(_,i)=>`<span class="pz-pos"><small>Frame ${i+1}</small>${sh(i)}</span>`).join('')}</div>`,
+      auto:w=>{const p=w.slot.slice(),key=p.join('');let res,why='';
+        const broken=rules.find(r=>!r.f(p));
+        if(broken){res='bad';why=broken.t}else if(w.saved.includes(key)){res='dup'}else{res='new';w.saved.push(key)}
+        w.last={p,res,why};w.slot.fill(-1);w.sel=-1},
+      after:w=>{const row=(p,s)=>p.map(i=>pzIcon(ks[i],s)).join('');let h='<div class="pz-saved">';
+        if(w.last){h+=`<div class="pz-msg" role="status"><span class="pz-mini">${row(w.last.p,28)}</span> ${w.last.res==='new'?'<b>New arrangement saved.</b>':w.last.res==='dup'?'<b>You already have that one.</b>':'<b>That does not follow the rules.</b> '+w.last.why}</div>`}
+        h+=`<div class="pz-count"><b>Arrangements found so far: <span class="pz-big">${w.saved.length}</span></b></div>`;
+        if(w.saved.length)h+=`<div class="pz-found">${w.saved.map(k=>`<span class="pz-sv pz-mini">${row(k.split('').map(Number),24)}</span>`).join('')}</div>`;
+        return h+'</div>'},
+      btns:()=>'',ready:()=>true,ok:()=>true});
+    const ex=valid.slice(0,6).map(showN);
+    return {dbg:{n,rules:rules.map(r=>r.t),ks,valid},html:`${n} pictures hang in a row of ${n} frames, one picture in each frame. <b>How many different ways can they be hung, following the ${rules.length>1?'rules':'rule'}?</b> Put the pictures in the frames. The computer keeps count of the new ones you find. When you think you have found every one, type the number.`,kind:'typed',ans:String(cnt),ui,
+      expl:`The answer is ${cnt}. Be systematic: decide which picture goes in the first frame, find every way to arrange the others, then change the first picture and do it again. Cross out any that break a rule. A few of them are: ${ex.join('; ')}${valid.length>6?'; and more':''}.`}}
+
   const PUZ=[
    {id:'pzdigits',name:'Fill the column sum',first:'Look at the units column on the right. Which box can you work out first? Then move left.',gen:pzDigits},
    {id:'pzmagic',name:'Magic square',first:'Find a line with only one gap. The gap must be the total take away the other two.',gen:pzMagic},
@@ -755,16 +968,18 @@ const Trial=(function(){
    {id:'pzarr',name:'Count the line-ups',first:'Do not guess. Fix who stands first, then list the others in order. Use the try-it area.',gen:pzArr},
    {id:'pzbal',name:'Balance scales',first:'Start with the picture that has a weight on it. Work out one shape, then use it in the next picture.',gen:pzBal},
    {id:'pzcoin',name:'Ways to pay',first:'Start with as many of the biggest coin as you can. Then use one fewer each time.',gen:pzCoin},
-   {id:'pzsq',name:'Count the shapes',first:'Count by size: all the smallest first, then the next size up. Write the totals down.',gen:pzSq}];
+   {id:'pzsq',name:'Count the shapes',first:'Count by size: all the smallest first, then the next size up. Write the totals down.',gen:pzSq},
+   {id:'pzpath',name:'Draw the paths',first:'Count each picture first. Then start with the path that has the least room. Paths cannot cross or touch.',gen:pzPath},
+   {id:'pzpics',name:'Pictures in frames',first:'Do not guess. Decide what goes in the first frame, then try every way to fill the rest. Then change the first picture.',gen:pzPics}];
 
   /* ---------- THE MIST MAP (Drop 4b): every question type is a patch of mist that clears with practice. It counts tries, never right answers, and shows no scores. ---------- */
-  const MIST_GLYPH={impr:'½',proto:'∠',angle:'°',trap:'?',fracof:'⅖',bidmas:'( )',neg:'−',factor:'×',miss:'□',perim:'▭',compound:'+',synonym:'=',opposite:'≠',odd:'☆',deduce:'?!',code:'#',vocab:'Aa',punct:'!',homo:'to',pos:'n v',evid:'“ ”',comp:'Rd',nvodd:'△',nvseq:'→',nvmat:'▦',nvturn:'↻',nvcube:'▣',nvfold:'◧',nvhid:'◇',pzdigits:'7−',pzmagic:'▦',pzseat:'1 2 3',pzlink:'⟷',pzarr:'ABC',pzbal:'⚖',pzcoin:'p',pzsq:'▣'};
+  const MIST_GLYPH={impr:'½',proto:'∠',angle:'°',trap:'?',fracof:'⅖',bidmas:'( )',neg:'−',factor:'×',miss:'□',perim:'▭',compound:'+',synonym:'=',opposite:'≠',odd:'☆',deduce:'?!',code:'#',vocab:'Aa',punct:'!',homo:'to',pos:'n v',evid:'“ ”',comp:'Rd',nvodd:'△',nvseq:'→',nvmat:'▦',nvturn:'↻',nvcube:'▣',nvfold:'◧',nvhid:'◇',pzdigits:'7−',pzmagic:'▦',pzseat:'1 2 3',pzlink:'⟷',pzarr:'ABC',pzbal:'⚖',pzcoin:'p',pzsq:'▣',nvbuild:'▦',nvrot3d:'⟳',pzpath:'~',pzpics:'▢▢'};
   const MIST_REG=()=>[
     {id:'num',name:'Number Hills',x:16,y:36,w:392,h:222,cols:5,fams:MATHS,col:'#4a7a52'},
     {id:'wrd',name:'Word Woods',x:424,y:36,w:360,h:222,cols:3,fams:ENGLISH,col:'#3f7466'},
-    {id:'cod',name:'Cipher Cove',x:16,y:278,w:392,h:186,cols:3,fams:VERBAL,col:'#5b6b8a'},
-    {id:'shp',name:'Shape Shore',x:424,y:278,w:360,h:186,cols:4,fams:NVR,col:'#7a6a4a'},
-    {id:'puz',name:'Puzzle Peaks',x:16,y:484,w:768,h:140,cols:8,fams:PUZ,col:'#8a5a5a'}];
+    {id:'cod',name:'Cipher Cove',x:16,y:278,w:392,h:262,cols:3,fams:VERBAL,col:'#5b6b8a'},
+    {id:'shp',name:'Shape Shore',x:424,y:278,w:360,h:262,cols:3,fams:NVR,col:'#7a6a4a'},
+    {id:'puz',name:'Puzzle Peaks',x:16,y:560,w:768,h:196,cols:5,fams:PUZ,col:'#8a5a5a'}];
   const mistStage=a=>a>=16?4:a>=9?3:a>=4?2:a>=1?1:0;
   const MIST_WORDS=['Deep mist','Thick mist','Thinning','Nearly clear','Clear'];
   const MIST_FOG=[.96,.8,.56,.3,0];
@@ -788,7 +1003,7 @@ const Trial=(function(){
         const o=MIST_FOG[s];if(o>0){const seed=f.id.charCodeAt(0)+f.id.charCodeAt(1);
           fog+=[[-9,-4,36,24],[10,5,34,22],[0,-12,30,20],[-4,10,32,20]].map((e,k)=>`<ellipse cx="${(cx+e[0]+((seed+k*7)%5-2)).toFixed(1)}" cy="${(cy+e[1]).toFixed(1)}" rx="${e[2]}" ry="${e[3]}" fill="#e9f0f2" opacity="${(o*(.75+((seed+k)%3)*.1)).toFixed(2)}"/>`).join('')}
       })}
-    return `<svg class="mistmap" viewBox="0 0 800 640" role="img" aria-label="A map of the question types, covered by mist that clears with practice"><defs><filter id="mblur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter></defs><rect width="800" height="480" rx="16" fill="#24454b"/>${g}<g filter="url(#mblur)" pointer-events="none">${fog}</g></svg>`}
+    return `<svg class="mistmap" viewBox="0 0 800 772" role="img" aria-label="A map of the question types, covered by mist that clears with practice"><defs><filter id="mblur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter></defs><rect width="800" height="772" rx="16" fill="#24454b"/>${g}<g filter="url(#mblur)" pointer-events="none">${fog}</g></svg>`}
   function openMist(){
     const all=mistAll(),stg=all.map(x=>mistStage(mistTries(x.f.id))),clear=stg.filter(s=>s===4).length,thin=stg.filter(s=>s>=1&&s<4).length;
     const sel=M.sel&&all.find(x=>x.f.id===M.sel),s=sel?mistStage(mistTries(sel.f.id)):null;
@@ -963,11 +1178,11 @@ const Trial=(function(){
   /* ---------- the puzzle area: tap a tile then a box, or drag; works with a finger or a mouse ---------- */
   function pzRefresh(){
     if(!T||!T.q||!T.q.ui)return;const el=document.getElementById('pz');if(!el)return;
-    el.innerHTML=T.q.ui.view(T.s.w,T.s.checked);
+    if(T.q.ui.patch&&document.getElementById('pzpl'))T.q.ui.patch(T.s.w);else el.innerHTML=T.q.ui.view(T.s.w,T.s.checked);
     const b=document.querySelector('[data-th="check"]');if(b&&T.q.kind==='work')b.disabled=!T.q.ui.ready(T.s.w)}
   function pzAct(k,v){
     if(!T||!T.q||!T.q.ui||T.s.checked)return;
-    if(T.q.ui.act(T.s.w,k,v)){Audio_.fx('tap');pzRefresh()}}
+    if(T.q.ui.act(T.s.w,k,v)){if(k!=='gm')Audio_.fx('tap');pzRefresh()}}
   let pzSuppress=0,pzDrag=null;
   document.addEventListener('click',e=>{
     if(Date.now()<pzSuppress)return;
@@ -980,6 +1195,12 @@ const Trial=(function(){
     if(!pzDrag)return;const d=pzDrag;
     if(!d.ghost&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>9){d.ghost=d.el.cloneNode(true);d.ghost.className='pz-tile pz-ghost';d.ghost.removeAttribute('data-pz-t');document.body.appendChild(d.ghost);d.el.style.opacity='.35'}
     if(d.ghost){d.ghost.style.left=(e.clientX-24)+'px';d.ghost.style.top=(e.clientY-28)+'px';e.preventDefault()}},{passive:false});
+  /* drawing paths on a grid: press on a square and drag, or tap squares one by one */
+  let pzGrid=null;
+  document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('[data-pz-g]');if(!el||!T||!T.q||!T.q.ui||T.s.checked)return;e.preventDefault();pzGrid={last:+el.dataset.pzG,id:e.pointerId};try{el.setPointerCapture(e.pointerId)}catch(_){}pzAct('gd',+el.dataset.pzG)});
+  document.addEventListener('dragstart',e=>{if(pzGrid)e.preventDefault()});document.addEventListener('selectstart',e=>{if(pzGrid)e.preventDefault()});
+  document.addEventListener('pointermove',e=>{if(!pzGrid)return;const u=document.elementFromPoint(e.clientX,e.clientY),el=u&&u.closest&&u.closest('[data-pz-g]');if(!el)return;const c=+el.dataset.pzG;if(c!==pzGrid.last){pzGrid.last=c;pzAct('gm',c)}e.preventDefault()},{passive:false});
+  const pzGridEnd=()=>{pzGrid=null};document.addEventListener('pointerup',pzGridEnd);document.addEventListener('pointercancel',pzGridEnd);
   const pzEnd=e=>{
     if(!pzDrag)return;const d=pzDrag;pzDrag=null;
     if(!d.ghost)return;d.ghost.remove();d.el.style.opacity='';pzSuppress=Date.now()+60;
