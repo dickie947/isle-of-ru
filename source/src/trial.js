@@ -9,7 +9,7 @@
    familiarisation test, never its wording. */
 const TH_NAMES={maths:'Maths',english:'English',reason:'Verbal and Non-Verbal Reasoning',puzzles:'Puzzles and Problem Solving',cc:'Creative Comprehension',mixed:'Mixed sitting'};
 const TH_BY_DAY={1:'maths',2:'english',3:'reason',4:'puzzles',5:'cc',6:'mixed',0:null};   /* getDay(): 0 is Sunday */
-const TH_BUILT=['maths','reason','english'];      /* sections that have questions so far; a day whose section is not built yet uses Maths */
+const TH_BUILT=['maths','reason','english','puzzles'];      /* sections that have questions so far; a day whose section is not built yet uses Maths */
 const TH_COUNT=8, TH_EMBERS=3;
 /* Norse pieces for the Builder's Yard, earned by finishing a section's Trial Hall day (players with no Trial Hall have them all from the start, and everyone sees the daily commission) (the ember shop is unchanged: a piece still costs ordinary materials) */
 const TH_PIECES={maths:['rune','Rune stone'],reason:['shield','Shield wall'],english:['prow','Dragon prow'],puzzles:['mead','Mead hall roof']};
@@ -548,13 +548,223 @@ const Trial=(function(){
    {id:'nvcube',name:'Counting cubes',first:'Count the towers one at a time, front to back. Remember the cubes hidden behind.',gen:nvCubes},
    {id:'nvfold',name:'Fold and cut',first:'Unfold it in your head. The fold is like a mirror. Where will the hole appear on the other side?',gen:nvFold},
    {id:'nvhid',name:'Hidden pattern',first:'Trace the pattern with your finger, one line at a time. Which picture has every line?',gen:nvHidden}];
+  /* ---------- Puzzles and Problem Solving families (Drop 5). Interactive areas: tiles to place, pairs to join, line-ups to try. All questions are original. ---------- */
+  const pzPlain=h=>String(h).replace(/<[^>]+>/g,'');
+  const pzTile=(label,i,on)=>`<button type="button" class="pz-tile${on?' sel':''}" data-pz-t="${i}" aria-label="Tile ${esc(pzPlain(label))}">${label}</button>`;
+  const pzSlotB=(inner,i,filled)=>`<button type="button" class="pz-slot${filled?' fill':''}" data-pz-s="${i}" aria-label="Box ${i+1}${filled?', holds '+esc(pzPlain(inner)):', empty'}">${inner||''}</button>`;
+  /* tiles into slots: tap a tile then a box, or drag. cfg: tiles (html), n slots, draw(w,slotHtml), ready(w), ok(w), btn(w,name), after(w), mode */
+  function slotUI(c){
+    c.tiles=c.tiles.map(String);
+    return {mode:c.mode||'graded',
+      init:()=>({slot:Array(c.n).fill(-1),sel:-1,saved:[],msg:''}),
+      view(w,lock){
+        const sh=i=>{const t=w.slot[i];return pzSlotB(t>=0?c.tiles[t]:'',i,t>=0)};
+        const bank=c.tiles.map((t,i)=>w.slot.includes(i)?'':pzTile(t,i,w.sel===i)).join('');
+        return c.draw(w,sh)+`<div class="pz-bank" aria-label="Tiles to place">${bank||'<span class="note">Every tile is placed.</span>'}</div>`
+          +(lock?'':`<div class="pz-btns"><button type="button" class="btn btn-sm btn-ghost" data-pz-b="clear">Clear all</button>${c.btns?c.btns(w):''}</div>`)+(c.after?c.after(w):'')},
+      act(w,k,v){
+        if(k==='b'){if(v==='clear'){w.slot.fill(-1);w.sel=-1;return true}return c.btn?c.btn(w,v):false}
+        if(k==='t'){if(w.slot.includes(v)){w.slot[w.slot.indexOf(v)]=-1;return true}w.sel=w.sel===v?-1:v;return true}
+        if(k==='s'){if(w.sel>=0){w.slot[v]=w.sel;w.sel=-1;return true}if(w.slot[v]>=0){w.slot[v]=-1;return true}return false}
+        if(k==='d'){const [t,s]=v;const o=w.slot.indexOf(t);if(o>=0)w.slot[o]=-1;w.slot[s]=t;w.sel=-1;return true}
+        return false},
+      ready:c.ready,ok:c.ok}}
+  const pzNum=(w,tiles,idx)=>{const d=idx.map(i=>w.slot[i]>=0?tiles[w.slot[i]]:null);if(d.some(x=>x===null))return null;if(d.length>1&&d[0]===0)return NaN;return +d.join('')};
+
+  /* 1. fill the column sum */
+  function pzDigits(lv){
+    let a,b,op;
+    if(lv<=1){op='+';a=rr(25,68);b=rr(25,68)}
+    else if(lv===2){op='−';a=rr(240,890);b=rr(21,99)}
+    else if(lv===3){op='−';let g=0;do{a=rr(500,990);b=rr(130,Math.min(a-100,480));g++}while(g<200&&(a%10)>=(b%10)&&(Math.floor(a/10)%10)>=(Math.floor(b/10)%10))}
+    else{op='−';a=rr(2100,9300);b=rr(310,Math.min(a-900,980))}
+    const c=op==='+'?a+b:a-b,rows=[String(a),String(b),String(c)];
+    const wd=Math.max(...rows.map(r=>r.length));
+    const cells=[];rows.forEach((r,ri)=>{for(let k=0;k<r.length;k++)cells.push({r:ri,col:wd-r.length+k,d:+r[k]})});
+    const nb=lv<=1?3:lv===2?3:lv===3?4:5;
+    const pickIdx=shuffle(cells.map((_,i)=>i));let blanks=pickIdx.slice(0,nb);
+    /* always blank one units digit so the child has a place to start */
+    const units=cells.map((x,i)=>x.col===wd-1?i:-1).filter(i=>i>=0);if(!blanks.some(i=>units.includes(i))){blanks[0]=pick(units)}
+    blanks=Array.from(new Set(blanks));
+    const tiles=blanks.map(i=>cells[i].d);if(lv>=4)tiles.push(rr(0,9));
+    const order=shuffle(tiles.map((d,i)=>i)),tl=order.map(i=>tiles[i]);
+    const slotOf={};blanks.forEach((ci,si)=>slotOf[ci]=si);
+    const ui=slotUI({tiles:tl,n:blanks.length,
+      draw:(w,sh)=>{const g=ri=>{let h='';const rc=cells.map((x,i)=>({x,i})).filter(o=>o.x.r===ri);
+          for(let col=0;col<wd;col++){const o=rc.find(q=>q.x.col===col);h+=o?(slotOf[o.i]!==undefined?sh(slotOf[o.i]):`<span class="pz-fix">${o.x.d}</span>`):`<span class="pz-fix"></span>`}return h};
+        return `<div class="pz-col" style="grid-template-columns:34px repeat(${wd},46px)" role="group" aria-label="${a} ${op} ${b} = ${c} with some digits missing"><span class="pz-fix"></span>${g(0)}<span class="pz-fix">${op}</span>${g(1)}<span class="pz-rule" style="grid-column:1/-1"></span><span class="pz-fix">=</span>${g(2)}</div>`},
+      ready:w=>w.slot.every(x=>x>=0),
+      ok:w=>{if(!w.slot.every(x=>x>=0))return false;const n=r=>{const idx=cells.map((x,i)=>x.r===r?i:-1).filter(i=>i>=0);const ds=idx.map(i=>slotOf[i]===undefined?cells[i].d:tl[w.slot[slotOf[i]]]);if(ds[0]===0)return NaN;return +ds.join('')};
+        const A=n(0),B=n(1),C=n(2);return !isNaN(A)&&!isNaN(B)&&!isNaN(C)&&(op==='+'?A+B===C:A-B===C)}});
+    const inv=op==='+'?`${c} − ${b} = ${a}`:`${c} + ${b} = ${a}`;
+    return {html:`Tap a tile, then tap an empty box (or drag the tile) to make this ${op==='+'?'addition':'subtraction'} correct.${lv>=4?' <b>One tile is not needed.</b>':' Every tile is used once.'}`,kind:'work',ui,
+      expl:`The finished sum is ${a} ${op} ${b} = ${c}. Start with the units column on the right, then move left one column at a time${op==='−'?', borrowing when the top digit is too small':', carrying when a column makes ten or more'}. Check it with the opposite sum: ${inv}.`}}
+
+  /* 2. magic square */
+  function pzMagic(lv){
+    const base=[[2,7,6],[9,5,1],[4,3,8]];let g=base.map(r=>r.slice());
+    for(let k=rr(0,3);k>0;k--)g=g[0].map((_,i)=>g.map(r=>r[i]).reverse());if(Math.random()<.5)g=g.map(r=>r.slice().reverse());
+    const m=lv<=2?1:pick([1,2,3]),d=lv<=1?pick([0,1,2]):lv===2?pick([3,5,10]):pick([0,4,7,10]),S=15*m+3*d;
+    const val=g.map(r=>r.map(v=>v*m+d)),nb=lv<=1?4:lv===2?5:6;
+    const cells=shuffle([0,1,2,3,4,5,6,7,8]);let blanks=cells.slice(0,nb);
+    const slotOf={};blanks.forEach((ci,si)=>slotOf[ci]=si);
+    const tl=shuffle(blanks.map(ci=>val[Math.floor(ci/3)][ci%3]));
+    const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    const at=(w,ci)=>slotOf[ci]===undefined?val[Math.floor(ci/3)][ci%3]:(w.slot[slotOf[ci]]>=0?tl[w.slot[slotOf[ci]]]:null);
+    const ui=slotUI({tiles:tl,n:nb,
+      draw:(w,sh)=>`<div class="pz-mag" role="group" aria-label="A three by three square">${[0,1,2,3,4,5,6,7,8].map(ci=>slotOf[ci]!==undefined?sh(slotOf[ci]):`<span class="pz-fix pz-given">${val[Math.floor(ci/3)][ci%3]}</span>`).join('')}</div>`,
+      ready:w=>w.slot.every(x=>x>=0),
+      ok:w=>w.slot.every(x=>x>=0)&&lines.every(l=>l.reduce((s,ci)=>s+at(w,ci),0)===S)});
+    const row=(r)=>val[r].join(' + ')+' = '+S;
+    return {html:`Make a magic square. <b>Every row, every column and both corner-to-corner lines must add up to ${S}.</b> Place the tiles in the empty boxes. Every tile is used once.`,kind:'work',ui,
+      expl:`Find a line that has only one box missing: the missing number is ${S} take away the other two. For example ${row(0)}. Then use the new number to find the next gap. The middle number is always ${S} ÷ 3 = ${S/3}.`}}
+
+  /* 3. who stands where (clue puzzle) */
+  const PZ_NAMES=['Asha','Bram','Cleo','Dev','Elin','Finn'];
+  function pzSeat(lv){
+    const n=lv<=2?3:lv===3?4:5,names=shuffle(PZ_NAMES).slice(0,n);
+    const perms=(a)=>a.length<2?[a]:a.flatMap((x,i)=>perms(a.slice(0,i).concat(a.slice(i+1))).map(p=>[x].concat(p)));
+    const all=perms(names.map((_,i)=>i)),secret=pick(all);   /* secret[pos]=person */
+    const posOf=(p,x)=>p.indexOf(x);
+    const mk=(kind,x,y)=>{const T={front:p=>posOf(p,x)===0,end:p=>posOf(p,x)===n-1,notfront:p=>posOf(p,x)!==0,notend:p=>posOf(p,x)!==n-1,before:p=>posOf(p,x)<posOf(p,y),behind:p=>posOf(p,x)===posOf(p,y)+1,next:p=>Math.abs(posOf(p,x)-posOf(p,y))===1,place:p=>posOf(p,x)===y};
+      const nm=i=>`<b>${names[i]}</b>`,ord=['first','second','third','fourth','fifth'];
+      const txt={front:`${nm(x)} is at the front.`,end:`${nm(x)} is at the back.`,notfront:`${nm(x)} is not at the front.`,notend:`${nm(x)} is not at the back.`,before:`${nm(x)} is somewhere in front of ${nm(y)}.`,behind:`${nm(x)} stands directly behind ${nm(y)}.`,next:`${nm(x)} stands next to ${nm(y)}.`,place:`${nm(x)} is ${ord[y]} in the line.`}[kind];
+      return {kind,x,y,f:T[kind],txt}};
+    const cands=[];for(let x=0;x<n;x++){cands.push(mk('front',x),mk('end',x),mk('notfront',x),mk('notend',x));for(let k=0;k<n;k++)cands.push(mk('place',x,k));for(let y=0;y<n;y++)if(x!==y){cands.push(mk('before',x,y),mk('behind',x,y),mk('next',x,y))}}
+    const good=cands.filter(c=>c.f(secret));let clues=[],left=all;
+    while(left.length>1){const sc=good.map(c=>[left.filter(c.f).length,c]).filter(x=>x[0]<left.length).sort((a,b)=>a[0]-b[0]);const top=sc.slice(0,Math.min(3,sc.length)),ch=pick(top);clues.push(ch[1]);left=left.filter(ch[1].f)}
+    /* drop clues that turned out not to be needed */
+    for(let i=clues.length-1;i>=0;i--){const rest=clues.filter((_,j)=>j!==i);if(all.filter(p=>rest.every(c=>c.f(p))).length===1)clues=rest}
+    const tl=shuffle(names.map((_,i)=>i)).map(i=>`<span class="pz-nm">${names[i]}</span>`),nmOf=t=>names.findIndex(nm=>`<span class="pz-nm">${nm}</span>`===tl[t]);
+    const ui=slotUI({tiles:tl,n,
+      draw:(w,sh)=>`<ol class="pz-clues">${clues.map(c=>`<li>${c.txt}</li>`).join('')}</ol><div class="pz-line"><span class="pz-end">Front</span>${Array.from({length:n},(_,i)=>`<span class="pz-pos"><small>${i+1}</small>${sh(i)}</span>`).join('')}<span class="pz-end">Back</span></div>`,
+      ready:w=>w.slot.every(x=>x>=0),
+      ok:w=>{if(!w.slot.every(x=>x>=0))return false;const p=w.slot.map(nmOf);return clues.every(c=>c.f(p))}});
+    return {html:`${n} children are queuing to meet the dragon. Use the clues to work out where each child stands. Tap a name, then tap a place in the line (or drag the name).`,kind:'work',ui,
+      expl:`Start with the clue that tells you the most, then use the others to rule places out. The line from front to back is ${secret.map(i=>names[i]).join(', ')}. Read each clue again against this line to check it.`}}
+
+  /* 4. join the pairs */
+  const PZ_SOLID={cube:{n:'cube',V:[[6,20],[30,20],[30,44],[6,44],[18,8],[42,8],[42,32],[18,32]],E:[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]],v:8,e:12,f:6},
+    tetra:{n:'triangular pyramid',V:[[4,42],[36,42],[22,30],[20,6]],E:[[0,1],[1,2],[2,0],[0,3],[1,3],[2,3]],v:4,e:6,f:4},
+    pyr:{n:'square pyramid',V:[[4,42],[34,42],[46,30],[16,30],[25,6]],E:[[0,1],[1,2],[2,3],[3,0],[4,0],[4,1],[4,2],[4,3]],v:5,e:8,f:5},
+    prism:{n:'triangular prism',V:[[4,44],[30,44],[17,22],[18,32],[44,32],[31,10]],E:[[0,1],[1,2],[2,0],[3,4],[4,5],[5,3],[0,3],[1,4],[2,5]],v:6,e:9,f:5}};
+  const pzSolidSVG=(k,x,y,s)=>{const o=PZ_SOLID[k],f=s/50;return `<g transform="translate(${x-25*f},${y-25*f}) scale(${f})" fill="none" stroke="#5a4029" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${o.E.map(([a,b])=>`<line x1="${o.V[a][0]}" y1="${o.V[a][1]}" x2="${o.V[b][0]}" y2="${o.V[b][1]}"/>`).join('')}${o.V.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2.2" fill="#a8332b" stroke="none"/>`).join('')}</g>`};
+  const PZ_POLY={3:'triangle',4:'square',5:'pentagon',6:'hexagon',8:'octagon'};
+  const pzPolySVG=(n,x,y,r)=>{const pts=Array.from({length:n},(_,i)=>{const a=-Math.PI/2+(n%2===0?Math.PI/n:0)+i*2*Math.PI/n;return (x+r*Math.cos(a)).toFixed(1)+','+(y+r*Math.sin(a)).toFixed(1)}).join(' ');return `<polygon points="${pts}" fill="#f3e3b8" stroke="#5a4029" stroke-width="2.6" stroke-linejoin="round"/>`};
+  function pzLink(lv){
+    let items;
+    if(lv<=1){const ns=shuffle([3,4,5,6,8]).slice(0,5);items=ns.map(k=>({draw:(x,y)=>pzPolySVG(k,x,y,24),label:'corners',name:PZ_POLY[k],ans:k}))}
+    else{const ks=shuffle(Object.keys(PZ_SOLID));
+      if(lv===2)items=ks.map(k=>({draw:(x,y)=>pzSolidSVG(k,x,y,56),label:'corners (vertices)',name:PZ_SOLID[k].n,ans:PZ_SOLID[k].v}));
+      else if(lv===3)items=ks.map(k=>({draw:(x,y)=>pzSolidSVG(k,x,y,56),label:'edges',name:PZ_SOLID[k].n,ans:PZ_SOLID[k].e}));
+      else{let tries=0,pr;do{pr=ks.map(k=>pick(['v','e','f']));tries++}while(tries<300&&new Set(ks.map((k,i)=>PZ_SOLID[k][pr[i]])).size<4);
+        const W={v:'corners',e:'edges',f:'faces'};items=ks.map((k,i)=>({draw:(x,y)=>pzSolidSVG(k,x,y,56),label:W[pr[i]],name:PZ_SOLID[k].n,ans:PZ_SOLID[k][pr[i]]}))}}
+    const n=items.length,vals=shuffle(items.map(i=>i.ans)),rowH=64,H=n*rowH+8;
+    const ui={mode:'graded',init:()=>({link:{},sel:-1}),
+      view(w,lock){const cy=i=>8+rowH*i+rowH/2;let s=`<svg class="pz-link" viewBox="0 0 420 ${H}" role="group" aria-label="Join each shape on the left to its number on the right">`;
+        items.forEach((it,i)=>{const c=w.link[i];if(c!==undefined)s+=`<line x1="212" y1="${cy(i)}" x2="318" y2="${cy(c)}" stroke="#2c6a72" stroke-width="4" stroke-linecap="round"/>`});
+        items.forEach((it,i)=>{const on=w.sel===i;s+=`<g data-pz-t="${i}" style="cursor:pointer" role="button" aria-label="${esc(it.name)}, count the ${it.label}"><rect x="6" y="${cy(i)-28}" width="210" height="56" rx="12" fill="${on?'#f6c445':'#fffaf0'}" stroke="${on?'#b07a1a':'#8a7a58'}" stroke-width="2.4"/>${it.draw(40,cy(i))}<text x="76" y="${cy(i)-3}" font-size="13" font-weight="700" fill="#2a2118">${esc(it.name)}</text><text x="76" y="${cy(i)+15}" font-size="13" fill="#5a4a33">${it.label}</text><circle cx="212" cy="${cy(i)}" r="5" fill="#2c6a72"/></g>`});
+        vals.forEach((v,j)=>{const linked=Object.values(w.link).includes(j);s+=`<g data-pz-s="${j}" style="cursor:pointer" role="button" aria-label="Number ${v}"><rect x="318" y="${cy(j)-24}" width="92" height="48" rx="12" fill="${linked?'#f3e3b8':'#fff'}" stroke="#8a7a58" stroke-width="2.4"/><circle cx="318" cy="${cy(j)}" r="5" fill="#2c6a72"/><text x="364" y="${cy(j)+9}" text-anchor="middle" font-size="26" font-weight="800" fill="#2a2118">${v}</text></g>`});
+        return s+'</svg>'+(lock?'':`<div class="pz-btns"><button type="button" class="btn btn-sm btn-ghost" data-pz-b="clear">Clear all</button></div>`)},
+      act(w,k,v){
+        if(k==='b'&&v==='clear'){w.link={};w.sel=-1;return true}
+        if(k==='t'){if(w.sel===v){w.sel=-1;return true}delete w.link[v];w.sel=v;return true}
+        if(k==='s'){if(w.sel>=0){Object.keys(w.link).forEach(i=>{if(w.link[i]===v)delete w.link[i]});w.link[w.sel]=v;w.sel=-1;return true}
+          const i=Object.keys(w.link).find(i=>w.link[i]===v);if(i!==undefined){delete w.link[i];return true}return false}
+        return false},
+      ready:w=>Object.keys(w.link).length===n,
+      ok:w=>items.every((it,i)=>w.link[i]!==undefined&&vals[w.link[i]]===it.ans)};
+    return {html:`Join each picture to the number that matches. Tap a picture, then tap a number. ${lv<=1?'Count the corners of each shape.':lv===2?'Count the corners (vertices) of each solid. Each red dot is a corner.':lv===3?'Count the edges of each solid. An edge is a line where two faces meet.':'Read the word under each picture. It says what to count.'}`,kind:'work',ui,
+      expl:`Count carefully, one at a time, and tick them off. ${items.map(i=>`The ${i.name} has ${i.ans} ${i.label.replace(' (vertices)','')}.`).join(' ')}`}}
+
+  /* 5. line-ups to try, then count them */
+  const PZ_COL=['#d9342b','#2c6a72','#e0b83a','#7a5a9a','#3d8a4a'];
+  function pzArr(lv){
+    const n=lv<=2?3:4,L='ABCDE'.slice(0,n).split(''),chip=i=>`<span class="pz-ch" style="background:${PZ_COL[i]}">${L[i]}</span>`;
+    const perms=(a)=>a.length<2?[a]:a.flatMap((x,i)=>perms(a.slice(0,i).concat(a.slice(i+1))).map(p=>[x].concat(p)));
+    const all=perms(L.map((_,i)=>i));let rules=[];
+    const R={first:x=>({t:`${L[x]} cannot stand first.`,f:p=>p[0]!==x}),before:(x,y)=>({t:`${L[x]} must stand somewhere in front of ${L[y]}.`,f:p=>p.indexOf(x)<p.indexOf(y)}),next:(x,y)=>({t:`${L[x]} and ${L[y]} must stand side by side.`,f:p=>Math.abs(p.indexOf(x)-p.indexOf(y))===1}),last:x=>({t:`${L[x]} must stand last.`,f:p=>p[n-1]===x})};
+    if(lv<=1)rules=[R.first(rr(0,n-1))];else if(lv===2)rules=[R.before(0,1)];else if(lv===3)rules=[R.next(rr(0,1),2)];else rules=[R.first(0),R.next(1,2)];
+    const valid=all.filter(p=>rules.every(r=>r.f(p))),cnt=valid.length,txt=p=>p.map(i=>L[i]).join('');
+    const ui=slotUI({mode:'tool',tiles:L.map((_,i)=>chip(i)),n,
+      draw:(w,sh)=>`<p class="pz-rule-t"><b>${rules.length>1?'Rules':'Rule'}:</b> ${rules.map(r=>r.t).join(' ')}</p><div class="pz-line">${Array.from({length:n},(_,i)=>`<span class="pz-pos"><small>${i+1}</small>${sh(i)}</span>`).join('')}</div>`,
+      btns:w=>`<button type="button" class="btn btn-sm" data-pz-b="save">Save this line-up</button>`,
+      btn:(w,name)=>{if(name!=='save')return false;
+        if(!w.slot.every(x=>x>=0)){w.msg='Fill every place first.';return true}
+        const p=w.slot.slice(),t=txt(p);
+        if(!rules.every(r=>r.f(p)))w.msg=`${t} breaks a rule, so it does not count. Try another.`;
+        else if(w.saved.includes(t))w.msg=`You already have ${t}.`;
+        else{w.saved.push(t);w.msg=`Saved ${t}.`}
+        w.slot.fill(-1);w.sel=-1;return true},
+      after:w=>`<div class="pz-saved"><b>Line-ups you have found: ${w.saved.length}</b>${w.saved.length?`<div>${w.saved.map(t=>`<span class="pz-sv">${t}</span>`).join('')}</div>`:''}${w.msg?`<div class="pz-msg" role="status">${w.msg}</div>`:''}</div>`,
+      ready:()=>true,ok:()=>true});
+    const total=all.length;
+    return {html:`${n} friends (${L.join(', ')}) line up to climb on the dragon. <b>How many different line-ups follow the rule${rules.length>1?'s':''}?</b> Use the try-it area to find them, then choose your answer below.`,kind:'choice',ui,
+      opts:opts(cnt,[[total,'That is every line-up. You forgot that the rule rules some out.'],[total-cnt,'That is the number the rule rules out, not the number that are allowed.'],[cnt+1,'One more than there are. Did you count one twice?'],[cnt-1,'One too few. Be systematic: fix who is first, then list the others.']].filter(x=>x[0]>0)),
+      expl:`List them in order: fix who stands first, then list the others. The ones that follow the rule are ${valid.map(txt).join(', ')}. That is ${cnt}.`}}
+
+  /* 6. balance scales */
+  const pzShape=(k,x,y,s)=>{const c={sq:'#2c6a72',ci:'#d9342b',tr:'#e0b83a'}[k];return k==='sq'?`<rect x="${x-s/2}" y="${y-s}" width="${s}" height="${s}" rx="3" fill="${c}" stroke="#2a2118" stroke-width="1.6"/>`:k==='ci'?`<circle cx="${x}" cy="${y-s/2}" r="${s/2}" fill="${c}" stroke="#2a2118" stroke-width="1.6"/>`:`<polygon points="${x-s/2},${y} ${x+s/2},${y} ${x},${y-s}" fill="${c}" stroke="#2a2118" stroke-width="1.6"/>`};
+  const pzPan=(items,cx,y)=>{ /* items: [{k,n} or {g}] drawn in one row sitting on the pan */
+    const flat=[];items.forEach(it=>{for(let i=0;i<(it.n||1);i++)flat.push(it)});const s=24,gap=3,w=flat.length*(s+gap);let x=cx-w/2+s/2,o='';
+    flat.forEach(it=>{if(it.g!==undefined){o+=`<rect x="${x-s/2-2}" y="${y-s}" width="${s+4}" height="${s}" rx="3" fill="#8f949c" stroke="#2a2118" stroke-width="1.6"/><text x="${x}" y="${y-s/2+5}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${it.g}g</text>`}else o+=pzShape(it.k,x,y,s);x+=s+gap});return o};
+  const pzBalance=(L,R,y0)=>`<g>${`<path d="M190 ${y0+104} L190 ${y0+46}" stroke="#5a4029" stroke-width="6"/><path d="M150 ${y0+106} h80" stroke="#5a4029" stroke-width="8" stroke-linecap="round"/><path d="M72 ${y0+46} H308" stroke="#5a4029" stroke-width="7" stroke-linecap="round"/><circle cx="190" cy="${y0+46}" r="7" fill="#e0b83a" stroke="#5a4029" stroke-width="2"/>`}${[[72,L],[308,R]].map(([x,it])=>`<path d="M${x-48} ${y0+82} H${x+48} Q${x+40} ${y0+96} ${x} ${y0+96} Q${x-40} ${y0+96} ${x-48} ${y0+82} Z" fill="#cf9a5c" stroke="#5a4029" stroke-width="2.4"/><path d="M${x} ${y0+46} L${x-40} ${y0+82} M${x} ${y0+46} L${x+40} ${y0+82}" stroke="#5a4029" stroke-width="1.6"/>${pzPan(it,x,y0+82)}`).join('')}</g>`;
+  function pzBal(lv){
+    const K=shuffle(['sq','ci','tr']),NM={sq:'square',ci:'circle',tr:'triangle'};let rows,ans,expl,q,wr=[];
+    if(lv<=2){const w2=pick([2,3,4,5,6]),b=pick([2,3,4]),a=pick([2,3]);if((b*w2)%a||b*w2/a===w2){return pzBal(lv)}const w1=b*w2/a;
+      rows=[{L:[{k:K[0],n:a}],R:[{k:K[1],n:b}]},{L:[{k:K[1]}],R:[{g:w2}]}];ans=w1;
+      q=`The scales are balanced. Each ${NM[K[1]]} weighs the same as the others. <b>How much does one ${NM[K[0]]} weigh?</b>`;
+      wr=[[b*w2,'That is the weight of all the other shapes together. The question asks for just one.'],[w1+a,'Adding does not help here. Think about how many of one shape balance the other.'],[w2,'That is the weight of the other shape.']];expl=`One ${NM[K[1]]} weighs ${w2} g. ${b} ${NM[K[1]]}s weigh ${b} × ${w2} = ${b*w2} g. That balances ${a} ${NM[K[0]]}s, so one ${NM[K[0]]} weighs ${b*w2} ÷ ${a} = ${w1} g.`}
+    else if(lv===3){const w3=pick([2,3,4,5]),a=pick([2,3]),b=pick([2,3,4]);ans=a*b*w3;
+      rows=[{L:[{k:K[0]}],R:[{k:K[1],n:a}]},{L:[{k:K[1]}],R:[{k:K[2],n:b}]},{L:[{k:K[2]}],R:[{g:w3}]}];
+      q=`All three pictures balance. <b>How much does one ${NM[K[0]]} weigh?</b>`;
+      wr=[[b*w3,'That is the middle shape. One more step to go.'],[a*b+w3,'You added. Each step multiplies instead.'],[a*w3,'You missed out one of the steps.']];expl=`One ${NM[K[2]]} weighs ${w3} g. One ${NM[K[1]]} balances ${b} ${NM[K[2]]}s, so it weighs ${b} × ${w3} = ${b*w3} g. One ${NM[K[0]]} balances ${a} ${NM[K[1]]}s, so it weighs ${a} × ${b*w3} = ${ans} g.`}
+    else{const w2=pick([3,4,5,6,7]),a=pick([2,3,4]);const tot=(a+1)*w2;ans=a*w2;
+      rows=[{L:[{k:K[0]}],R:[{k:K[1],n:a}]},{L:[{k:K[0]},{k:K[1]}],R:[{g:tot}]}];
+      q=`Both pictures balance. <b>How much does one ${NM[K[0]]} weigh?</b>`;
+      wr=[[tot,'That is both shapes together. The question asks for just the first one.'],[w2,'That is the weight of the other shape.'],[tot-a,'Take care. Work out one of the lighter shapes first.']];expl=`The first picture says one ${NM[K[0]]} is ${a} ${NM[K[1]]}s. So in the second picture, one ${NM[K[0]]} and one ${NM[K[1]]} are ${a} + 1 = ${a+1} ${NM[K[1]]}s, which weigh ${tot} g. One ${NM[K[1]]} is ${tot} ÷ ${a+1} = ${w2} g, so one ${NM[K[0]]} is ${a} × ${w2} = ${ans} g.`}
+    const svg=`<svg viewBox="0 0 380 ${rows.length*122}" class="th-fig" role="img" aria-label="${rows.length} balanced sets of scales">${rows.map((r,i)=>pzBalance(r.L,r.R,i*122-6)).join('')}</svg>`;
+    return {html:q,diag:svg,kind:'choice',opts:opts(ans,wr.filter(x=>x[0]>0&&x[0]!==ans),v=>v+' g',{sort:true,pos:true,step:lv<=2?1:2}),expl}}
+
+  /* 7. ways to pay */
+  function pzCoin(lv){
+    const sets=lv<=1?[[1,2,5],[6,7,8]]:lv===2?[[1,2,5],[9,10,11,12]]:lv===3?[[1,2,5,10],[10,11,12]]:[[2,5,10],[20,22,24,25]];
+    const coins=sets[0],total=pick(sets[1]);
+    const ord=coins.slice().reverse();const w2=[];(function rec(i,left,cur){if(left===0){w2.push(cur.slice());return}if(i>=ord.length)return;const c=ord[i];for(let k=Math.floor(left/c);k>=0;k--){const nx=cur.slice();for(let m=0;m<k;m++)nx.push(c);rec(i+1,left-k*c,nx)}})(0,total,[]);
+    const cnt=w2.length,show=w2.map(w=>{const g={};w.forEach(c=>g[c]=(g[c]||0)+1);return Object.keys(g).sort((a,b)=>b-a).map(c=>`${g[c]}×${c}p`).join(' + ')});
+    return {html:`You have lots of ${coins.map(c=>c+'p').join(', ').replace(/, ([^,]*)$/,' and $1')} coins. <b>How many different ways can you pay exactly ${total}p?</b> Paying with different numbers of each coin counts as a different way.`,kind:'choice',
+      opts:opts(cnt,[[cnt+1,'One too many. Did you count a way twice?'],[cnt-1,'One too few. Be systematic: start with the biggest coin and use fewer of it each time.'],[coins.length,'That is the number of kinds of coin, not the number of ways.']].filter(x=>x[0]>0),null,{sort:true,pos:true}),
+      expl:`Be systematic: start with as many of the biggest coin as you can, then use one fewer each time and fill the rest with smaller coins. The ways are ${show.join('; ')}. That is ${cnt}.`}}
+
+  /* 8. counting squares and rectangles */
+  function pzSq(lv){
+    const rect=lv>=4,c=lv<=1?2:lv===2?3:lv===3?4:pick([2,3]),r=rect?(lv>=4?pick([2,3]):c):c;
+    let ans,expl;
+    if(!rect){ans=0;const parts=[];for(let s=1;s<=c;s++){const k=(c-s+1)*(c-s+1);ans+=k;parts.push(`${s} by ${s}: ${k}`)}expl=`Count by size. ${parts.join('. ')}. Add them: ${ans}.`}
+    else{let rs=0;for(let a=1;a<=r;a++)for(let b=1;b<=c;b++)rs+=(r-a+1)*(c-b+1);ans=rs;expl=`Choose where a rectangle starts and ends along the top and down the side. Along the top there are ${(c+1)*c/2} ways to choose, down the side there are ${(r+1)*r/2}. ${(c+1)*c/2} × ${(r+1)*r/2} = ${ans}.`}
+    const cell=44,W=c*cell+16,H=r*cell+16;let g=`<svg viewBox="0 0 ${W} ${H}" class="th-fig" style="max-width:${Math.max(200,W*1.3)}px" role="img" aria-label="A grid of ${c} by ${r} small squares">`;
+    g+=`<rect x="8" y="8" width="${c*cell}" height="${r*cell}" fill="#f3e3b8" stroke="#5a4029" stroke-width="3"/>`;for(let i=1;i<c;i++)g+=`<line x1="${8+i*cell}" y1="8" x2="${8+i*cell}" y2="${8+r*cell}" stroke="#5a4029" stroke-width="3"/>`;for(let j=1;j<r;j++)g+=`<line x1="8" y1="${8+j*cell}" x2="${8+c*cell}" y2="${8+j*cell}" stroke="#5a4029" stroke-width="3"/>`;g+='</svg>';
+    const wr=[[c*r,'That counts only the smallest squares. There are bigger ones too.'],[ans+1,'One too many.'],[ans-1,'One too few. Count by size so you miss none.']];
+    return {html:rect?`How many rectangles can you find in this grid? <b>A square counts as a rectangle.</b>`:`How many squares of every size can you find in this picture? <b>Count the big ones as well as the small ones.</b>`,diag:g,kind:'choice',opts:opts(ans,wr.filter(x=>x[0]>0),null,{sort:true,pos:true}),expl}}
+
+  const PUZ=[
+   {id:'pzdigits',name:'Fill the column sum',first:'Look at the units column on the right. Which box can you work out first? Then move left.',gen:pzDigits},
+   {id:'pzmagic',name:'Magic square',first:'Find a line with only one gap. The gap must be the total take away the other two.',gen:pzMagic},
+   {id:'pzseat',name:'Who stands where',first:'Start with the clue that tells you exactly where someone stands. Then use the others to rule places out.',gen:pzSeat},
+   {id:'pzlink',name:'Join the pairs',first:'Count one picture at a time. Touch each corner or edge as you count so you do not miss one.',gen:pzLink},
+   {id:'pzarr',name:'Count the line-ups',first:'Do not guess. Fix who stands first, then list the others in order. Use the try-it area.',gen:pzArr},
+   {id:'pzbal',name:'Balance scales',first:'Start with the picture that has a weight on it. Work out one shape, then use it in the next picture.',gen:pzBal},
+   {id:'pzcoin',name:'Ways to pay',first:'Start with as many of the biggest coin as you can. Then use one fewer each time.',gen:pzCoin},
+   {id:'pzsq',name:'Count the shapes',first:'Count by size: all the smallest first, then the next size up. Write the totals down.',gen:pzSq}];
+
   /* ---------- THE MIST MAP (Drop 4b): every question type is a patch of mist that clears with practice. It counts tries, never right answers, and shows no scores. ---------- */
-  const MIST_GLYPH={impr:'½',proto:'∠',angle:'°',trap:'?',fracof:'⅖',bidmas:'( )',neg:'−',factor:'×',miss:'□',perim:'▭',compound:'+',synonym:'=',opposite:'≠',odd:'☆',deduce:'?!',code:'#',vocab:'Aa',punct:'!',homo:'to',pos:'n v',evid:'“ ”',comp:'Rd',nvodd:'△',nvseq:'→',nvmat:'▦',nvturn:'↻',nvcube:'▣',nvfold:'◧',nvhid:'◇'};
+  const MIST_GLYPH={impr:'½',proto:'∠',angle:'°',trap:'?',fracof:'⅖',bidmas:'( )',neg:'−',factor:'×',miss:'□',perim:'▭',compound:'+',synonym:'=',opposite:'≠',odd:'☆',deduce:'?!',code:'#',vocab:'Aa',punct:'!',homo:'to',pos:'n v',evid:'“ ”',comp:'Rd',nvodd:'△',nvseq:'→',nvmat:'▦',nvturn:'↻',nvcube:'▣',nvfold:'◧',nvhid:'◇',pzdigits:'7−',pzmagic:'▦',pzseat:'1 2 3',pzlink:'⟷',pzarr:'ABC',pzbal:'⚖',pzcoin:'p',pzsq:'▣'};
   const MIST_REG=()=>[
     {id:'num',name:'Number Hills',x:16,y:36,w:392,h:222,cols:5,fams:MATHS,col:'#4a7a52'},
     {id:'wrd',name:'Word Woods',x:424,y:36,w:360,h:222,cols:3,fams:ENGLISH,col:'#3f7466'},
     {id:'cod',name:'Cipher Cove',x:16,y:278,w:392,h:186,cols:3,fams:VERBAL,col:'#5b6b8a'},
-    {id:'shp',name:'Shape Shore',x:424,y:278,w:360,h:186,cols:4,fams:NVR,col:'#7a6a4a'}];
+    {id:'shp',name:'Shape Shore',x:424,y:278,w:360,h:186,cols:4,fams:NVR,col:'#7a6a4a'},
+    {id:'puz',name:'Puzzle Peaks',x:16,y:484,w:768,h:140,cols:8,fams:PUZ,col:'#8a5a5a'}];
   const mistStage=a=>a>=16?4:a>=9?3:a>=4?2:a>=1?1:0;
   const MIST_WORDS=['Deep mist','Thick mist','Thinning','Nearly clear','Clear'];
   const MIST_FOG=[.96,.8,.56,.3,0];
@@ -578,7 +788,7 @@ const Trial=(function(){
         const o=MIST_FOG[s];if(o>0){const seed=f.id.charCodeAt(0)+f.id.charCodeAt(1);
           fog+=[[-9,-4,36,24],[10,5,34,22],[0,-12,30,20],[-4,10,32,20]].map((e,k)=>`<ellipse cx="${(cx+e[0]+((seed+k*7)%5-2)).toFixed(1)}" cy="${(cy+e[1]).toFixed(1)}" rx="${e[2]}" ry="${e[3]}" fill="#e9f0f2" opacity="${(o*(.75+((seed+k)%3)*.1)).toFixed(2)}"/>`).join('')}
       })}
-    return `<svg class="mistmap" viewBox="0 0 800 480" role="img" aria-label="A map of the question types, covered by mist that clears with practice"><defs><filter id="mblur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter></defs><rect width="800" height="480" rx="16" fill="#24454b"/>${g}<g filter="url(#mblur)" pointer-events="none">${fog}</g></svg>`}
+    return `<svg class="mistmap" viewBox="0 0 800 640" role="img" aria-label="A map of the question types, covered by mist that clears with practice"><defs><filter id="mblur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter></defs><rect width="800" height="480" rx="16" fill="#24454b"/>${g}<g filter="url(#mblur)" pointer-events="none">${fog}</g></svg>`}
   function openMist(){
     const all=mistAll(),stg=all.map(x=>mistStage(mistTries(x.f.id))),clear=stg.filter(s=>s===4).length,thin=stg.filter(s=>s>=1&&s<4).length;
     const sel=M.sel&&all.find(x=>x.f.id===M.sel),s=sel?mistStage(mistTries(sel.f.id)):null;
@@ -594,14 +804,14 @@ const Trial=(function(){
     return mistAll().filter(x=>mistStage(mistTries(x.f.id))>mistStage(T.mist0[x.f.id]||0)).map(x=>x.f.name)}
   const NVR_LIVE=true;   /* Drop 4a: switched on once the picture questions are tested */
   const REASON=NVR_LIVE?VERBAL.concat(NVR):VERBAL;
-  const POOLS={maths:MATHS,reason:REASON,english:ENGLISH,mixed:MATHS.concat(VERBAL,ENGLISH,NVR_LIVE?NVR:[])};
+  const POOLS={maths:MATHS,reason:REASON,english:ENGLISH,puzzles:PUZ,mixed:MATHS.concat(VERBAL,ENGLISH,NVR_LIVE?NVR:[],PUZ)};
   const poolFor=sec=>POOLS[sec]||MATHS;
 
   /* ---------- the session ---------- */
   let T=null;
   const D=()=>esc((S.dragon&&S.dragon.name)||'Your dragon');
   function sup(){const q=st().n.q;return q<16?0:q<48?1:2}
-  function newS(){return {sel:[],typed:'',t0:Date.now(),chipDone:false,chipOpen:false,msg:'',checked:false,res:null}}
+  function newS(){return {w:null,sel:[],typed:'',t0:Date.now(),chipDone:false,chipOpen:false,msg:'',checked:false,res:null}}
   function makeQ(){
     /* after a wrong answer: the same kind of question again with new numbers, up to three tries in all */
     if(T.again&&!T.again.issued){const a=T.again,f=mistAll().map(x=>x.f).find(x=>x.id===a.fam);
@@ -646,8 +856,9 @@ const Trial=(function(){
     const chipBtn=(!s.checked&&sp>=1&&!s.chipOpen)?`<button class="btn btn-ghost btn-sm" data-th="chipopen">${sp===1?'What kind is this?':'Stuck? Tap here'}</button>`:'';
     let ans='';
     if(q.kind==='typed')ans=`<div class="th-typed"><input id="thty" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer" value="${esc(s.typed)}" ${s.checked?'disabled':''} aria-label="Your answer"></div>`;
-    else ans=`<div class="th-opts th-n${q.opts.length}">${q.opts.map((o,i)=>{const on=s.sel.includes(i),cls=s.checked?(o.ok?' right':on?' wrong':''):'';return `<button class="th-opt${on?' on':''}${cls}" data-th="opt" data-i="${i}" aria-pressed="${on}" ${s.checked?'disabled':''}><b>${'ABCDEF'[i]}</b><span>${o.t}</span></button>`}).join('')}</div>`;
-    const need=q.kind==='multi'?q.n:1,ready=q.kind==='typed'?s.typed.trim().length>0:s.sel.length>=need;
+    else if(q.kind!=='work')ans=`<div class="th-opts th-n${q.opts.length}">${q.opts.map((o,i)=>{const on=s.sel.includes(i),cls=s.checked?(o.ok?' right':on?' wrong':''):'';return `<button class="th-opt${on?' on':''}${cls}" data-th="opt" data-i="${i}" aria-pressed="${on}" ${s.checked?'disabled':''}><b>${'ABCDEF'[i]}</b><span>${o.t}</span></button>`}).join('')}</div>`;
+    if(q.ui){if(!s.w)s.w=q.ui.init();const pzh=`<div class="pz" id="pz">${q.ui.view(s.w,s.checked)}</div>`;ans=q.kind==='work'?pzh:pzh+ans}
+    const need=q.kind==='multi'?q.n:1,ready=q.kind==='work'?!!q.ui.ready(s.w):q.kind==='typed'?s.typed.trim().length>0:s.sel.length>=need;
     const isLast=T.answered>=total-1&&!T.parked.length&&(!T.tm||T.replay||tmReached);
     const canPark=!q.reserved&&!s.checked&&T.parked.length<2&&!isLast&&!T.replay;
     const foot=s.checked?`<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-ember btn-big" data-th="next">${(T.tm&&!T.replay?(T.answered>=total&&tmReached):T.answered>=total)?'Finish':'Next'}</button></div>`
@@ -661,6 +872,7 @@ const Trial=(function(){
     if(q.kind==='typed'&&!s.checked){const i=document.getElementById('thty');if(i)try{i.focus({preventScroll:true})}catch(e){}}}
   const norm=x=>String(x).replace(/[,\s£]/g,'').replace(/−/g,'-').replace(/^\+/,'');
   function correct(q,s){
+    if(q.kind==='work')return !!q.ui.ok(s.w);
     if(q.kind==='typed'){const a=norm(s.typed),b=norm(q.ans);return a===b||(a!==''&&!isNaN(+a)&&!isNaN(+b)&&+a===+b)}
     const picked=s.sel.slice().sort().join(),ok=q.opts.map((o,i)=>o.ok?i:-1).filter(i=>i>=0).join();return picked===ok}
   function record(q,s,ok,ms){
@@ -672,7 +884,7 @@ const Trial=(function(){
     T.results.push({q,ok,sel:s.sel.slice(),typed:s.typed,ms})}
   function check(){
     const q=T.q,s=T.s;if(s.checked)return;
-    const need=q.kind==='multi'?q.n:1;if(q.kind==='typed'?!s.typed.trim():s.sel.length<need)return;
+    const need=q.kind==='multi'?q.n:1;if(q.kind==='work'?!q.ui.ready(s.w):q.kind==='typed'?!s.typed.trim():s.sel.length<need)return;
     const ms=Date.now()-s.t0,ok=correct(q,s);
     record(q,s,ok,ms);T.answered++;
     if(!T.replay){const was=T.lv;T.lv=ok?Math.min(4,T.lv+1):Math.max(1,T.lv-1);T.maxLv=Math.max(T.maxLv,T.lv);
@@ -685,7 +897,7 @@ const Trial=(function(){
         else T.again=null}
       else T.again=null}
     if(ok){Audio_.fx('good');s.msg=`<b>Yes!</b>${q.again?' You used the method.':''} ${q.expl}`}
-    else{Audio_.fx('tap');let why='';if(q.kind!=='typed')why=s.sel.map(i=>q.opts[i]).filter(o=>!o.ok&&o.why).map(o=>`<br><b>Why it is tempting:</b> ${o.why}`).join('');
+    else{Audio_.fx('tap');let why='';if(q.kind!=='typed'&&q.kind!=='work')why=s.sel.map(i=>q.opts[i]).filter(o=>!o.ok&&o.why).map(o=>`<br><b>Why it is tempting:</b> ${o.why}`).join('');
       s.msg=`<b>Not this time.</b>${why}<br><b>How it works:</b> ${q.expl}${s.again?'<br><b>Next:</b> the same kind of question again with new numbers, so you can use the method.':''}`}
     render()}
   function next(){
@@ -747,6 +959,33 @@ const Trial=(function(){
       s.msg=s.chipRight?`<b>Yes.</b> One small step: ${q.first}`:`That one is <b>${esc(q.famName)}</b>. One small step: ${q.first}`;render();return}
     if(a==='replay'){replay();return}
   });
+
+  /* ---------- the puzzle area: tap a tile then a box, or drag; works with a finger or a mouse ---------- */
+  function pzRefresh(){
+    if(!T||!T.q||!T.q.ui)return;const el=document.getElementById('pz');if(!el)return;
+    el.innerHTML=T.q.ui.view(T.s.w,T.s.checked);
+    const b=document.querySelector('[data-th="check"]');if(b&&T.q.kind==='work')b.disabled=!T.q.ui.ready(T.s.w)}
+  function pzAct(k,v){
+    if(!T||!T.q||!T.q.ui||T.s.checked)return;
+    if(T.q.ui.act(T.s.w,k,v)){Audio_.fx('tap');pzRefresh()}}
+  let pzSuppress=0,pzDrag=null;
+  document.addEventListener('click',e=>{
+    if(Date.now()<pzSuppress)return;
+    const el=e.target.closest&&e.target.closest('[data-pz-t],[data-pz-s],[data-pz-b]');if(!el||!T)return;
+    if(el.dataset.pzT!==undefined)pzAct('t',+el.dataset.pzT);else if(el.dataset.pzS!==undefined)pzAct('s',+el.dataset.pzS);else pzAct('b',el.dataset.pzB)});
+  document.addEventListener('pointerdown',e=>{
+    const el=e.target.closest&&e.target.closest('.pz-tile[data-pz-t]');if(!el||!T||!T.q||!T.q.ui||T.s.checked)return;
+    pzDrag={el,t:+el.dataset.pzT,x:e.clientX,y:e.clientY,ghost:null,id:e.pointerId}});
+  document.addEventListener('pointermove',e=>{
+    if(!pzDrag)return;const d=pzDrag;
+    if(!d.ghost&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>9){d.ghost=d.el.cloneNode(true);d.ghost.className='pz-tile pz-ghost';d.ghost.removeAttribute('data-pz-t');document.body.appendChild(d.ghost);d.el.style.opacity='.35'}
+    if(d.ghost){d.ghost.style.left=(e.clientX-24)+'px';d.ghost.style.top=(e.clientY-28)+'px';e.preventDefault()}},{passive:false});
+  const pzEnd=e=>{
+    if(!pzDrag)return;const d=pzDrag;pzDrag=null;
+    if(!d.ghost)return;d.ghost.remove();d.el.style.opacity='';pzSuppress=Date.now()+60;
+    const under=document.elementFromPoint(e.clientX,e.clientY),slot=under&&under.closest&&under.closest('[data-pz-s]');
+    if(slot)pzAct('d',[d.t,+slot.dataset.pzS]);else pzRefresh()};
+  document.addEventListener('pointerup',pzEnd);document.addEventListener('pointercancel',pzEnd);
   document.addEventListener('input',e=>{if(T&&e.target&&e.target.id==='thty'){T.s.typed=e.target.value;const b=document.querySelector('[data-th="check"]');if(b)b.disabled=!e.target.value.trim()}});
   document.addEventListener('keydown',e=>{if(T&&e.target&&e.target.id==='thty'&&e.key==='Enter'){e.preventDefault();if(!T.s.checked)check()}});
 
@@ -770,5 +1009,5 @@ const Trial=(function(){
       <tr><th>Parked</th><td class="num">${n.park}</td></tr><tr><th>Answered in under 2 seconds</th><td class="num">${n.fast}</td></tr><tr><th>Named the type right</th><td class="num">${pc(n.tyOk,n.tyOk+n.tyMiss)}</td></tr>
       <tr><th>Buildings standing in Your Town</th><td class="num">${((S.yard&&S.yard.town)||[]).length}</td></tr><tr><th>Surveyor questions right (about the child's own buildings)</th><td class="num">${S.yard&&S.yard.surv?S.yard.surv.ok+' of '+S.yard.surv.q:'–'}</td></tr></table>
       <table><tr><th>Question type</th><th>Done</th><th>Right</th></tr>${fams}</table><table><tr><th>Question level</th><th>Done</th><th>Right</th></tr>${lvs}</table>`:'<p class="note">Off for this player. It is on by default for Ruan.</p>'}</div>`}
-  return {enabled,todays,doneToday,gateOK,pill,lamps,commission,pending,migrate,start,card,box,state:st,mist:{open:()=>{M.sel=null;openMist()},stage:mistStage,tries:mistTries,all:mistAll,svg:mistSVG},gen:{MATHS,VERBAL,ENGLISH,NVR,POOLS,EN_PASS,EN_POS,EN_WORDS,EN_PUNCT,EN_HOMO},opts,_t:()=>T,_render:()=>render()};
+  return {enabled,todays,doneToday,gateOK,pill,lamps,commission,pending,migrate,start,card,box,state:st,mist:{open:()=>{M.sel=null;openMist()},stage:mistStage,tries:mistTries,all:mistAll,svg:mistSVG},gen:{MATHS,VERBAL,ENGLISH,NVR,PUZ,POOLS,EN_PASS,EN_POS,EN_WORDS,EN_PUNCT,EN_HOMO},opts,_t:()=>T,_render:()=>render()};
 })();

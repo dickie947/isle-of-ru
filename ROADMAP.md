@@ -436,7 +436,7 @@ To ask Ruan: the best thing he has built, what annoys him about building, what h
 - Builder's Update (standalone, v2.9.0): BUILT Sat 12 Dec, waiting for Richard's Go (see its section above).
 - Drop 3 (v2.10.0), SHIPPED Tue 15 Dec; v2.10.1 readability fix (cream boxes had pale text in dark mode: passages, Stretch banners, Materials/Yard messages, piece tray) built, waiting for Go: Trial Hall English day (word meanings, punctuation, choose the right word, types of word multi-select, finding evidence "choose two", reading closely; 6 original passages); mini update 7a fractions rungs F2 to F5 in Stretch (fractions on a line, equal fractions, adding and taking away, different bottoms; week topic "Fractions"); Grown-ups Save check (storage working, last saved, stored copy vs game, dragon skill days); build-time lantern (Ruan only by default, 10 min, relight with 3 stretch questions, max 4 relights, Grown-ups settings); rotating pieces (Turn tool, Faces button, carried to the town and shares).
 - Drop 4, Sat 19 Dec: Non-Verbal Reasoning, fog map.
-- Drop 5, Wed 23 Dec: Puzzles and Problem Solving.
+- Drop 5, Wed 23 Dec: Puzzles and Problem Solving. BUILT Fri 18 Dec as v2.16.0 (early), waiting for Go.
 - Drop 6, Mon 28 Dec: Creative Comprehension (tabbed sources, island sources), mock-sitting mode.
 - 29 Dec to 9 Jan: fixes only.
 
@@ -501,3 +501,10 @@ To ask Ruan: what he would most like to build, and what is missing from the Yard
 - Each piece stands on its own bit of floor so rooms have no holes. Rugs join up into one big rug and walk-over; everything else blocks walking and can be turned (front, right, back, left).
 - Counted as floor squares by the storm test (and rain still flows past a bed). The surveyor's "other pieces" counts them. A bed can no longer stop a resident or use-prop from appearing in a room.
 - Later: more furniture (second set), and the Quest-style 3D block shapes if time allows.
+
+## Drop 5: Puzzles and Problem Solving (v2.16.0, built Fri 18 Dec, waiting for Go)
+- Thursday's Trial Hall is now its own Puzzles and Problem Solving sitting (it used a Maths stand-in before). Finishing it earns the Mead hall roof. Puzzles also join Saturday's mixed sitting.
+- Eight original question types, 4 levels each (4,800 generated and independently checked): Fill the column sum (tiles into a missing-digit addition or subtraction), Magic square, Who stands where (clue puzzle with exactly one answer), Join the pairs (corners of shapes, corners/edges of solids), Count the line-ups (a try-it area where he saves line-ups that follow the rule, then chooses the count), Balance scales, Ways to pay (coins), Count the shapes (squares, rectangles).
+- Interaction: tap a tile then a box, or drag with a finger or mouse; tap a filled box to take the tile back; Clear all. Check only turns on once every box is filled. Right or wrong feedback and the worked solution, then the same kind again with new numbers (same as the other days).
+- Mist Map has a fifth region, Puzzle Peaks (8 patches, 37 in all).
+- Not built (from the Quest taster, noted for later): paths between shapes that must not cross; arranging four pictures under rules in a try-it workspace with an automatic count; 3D block sets and rotation (NVR).

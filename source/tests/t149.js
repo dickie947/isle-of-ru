@@ -1,6 +1,7 @@
 const {open,create,sleep}=require('./th.js');
 const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)process.exitCode=1};
-async function answer(pg,right){const o=await pg.evaluate(()=>{const T=EmberIsle.Trial._t(),q=T.q;return {fam:q.fam,html:q.html+'|'+q.expl,again:!!q.again,kind:q.kind,n:q.n||1,okIdx:q.opts?q.opts.map((x,i)=>x.ok?i:-1).filter(i=>i>=0):[],badIdx:q.opts?q.opts.map((x,i)=>!x.ok?i:-1).filter(i=>i>=0):[],ans:q.kind==='typed'?String(q.ans):null}});
+async function answer(pg,right){const kk=await pg.evaluate(()=>EmberIsle.Trial._t().q.kind);if(kk==='work'){await pg.evaluate(()=>{const T=EmberIsle.Trial._t(),f=EmberIsle.Trial.gen.MATHS[0],q=f.gen(2);q.fam=f.id;q.famName=f.name;q.first=f.first;q.lv=2;T.q=q;EmberIsle.Trial._render()})}
+ const o=await pg.evaluate(()=>{const T=EmberIsle.Trial._t(),q=T.q;return {fam:q.fam,html:q.html+'|'+q.expl,again:!!q.again,kind:q.kind,n:q.n||1,okIdx:q.opts?q.opts.map((x,i)=>x.ok?i:-1).filter(i=>i>=0):[],badIdx:q.opts?q.opts.map((x,i)=>!x.ok?i:-1).filter(i=>i>=0):[],ans:q.kind==='typed'?String(q.ans):null}});
  if(o.kind==='typed')await pg.fill('#thty',right?o.ans:String(+o.ans+7));else{const pick=right?o.okIdx:o.badIdx.slice(0,o.n);for(const i of pick)await pg.click(`[data-th="opt"][data-i="${i}"]`)}
  await pg.click('[data-th="check"]');await sleep(150);return o}
 (async()=>{const h=await open({viewport:{width:1024,height:768},pin:'2026-12-14T12:00:00'});const pg=h.page;await pg.waitForFunction(()=>window.EmberIsle);await create(pg);const ev=(f,a)=>pg.evaluate(f,a);
