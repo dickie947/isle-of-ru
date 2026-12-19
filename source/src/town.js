@@ -198,7 +198,7 @@ function twRoomZone(b){
   z.rec=b;z.visit=!!TW.vis;z.ox=m-bb.i0;z.oy=m-bb.j0;
   const d=b.door||[bb.i0,bb.j1];let sp=null;
   for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){const k=(d[0]+dx)+','+(d[1]+dy),id2=b.p[k];
-    if(id2&&YP_BY[id2]&&YP_BY[id2].solid)continue;if(!sp||id2==='floor'||id2==='rug')sp=[z.ox+d[0]+dx,z.oy+d[1]+dy];if(id2==='floor'||id2==='rug')break}
+    if(id2&&YP_BY[id2]&&YP_BY[id2].solid&&!YD_ROOFISH.includes(id2))continue;if(!sp||id2==='floor'||id2==='rug')sp=[z.ox+d[0]+dx,z.oy+d[1]+dy];if(id2==='floor'||id2==='rug')break}
   z.spawn=sp||[z.ox+d[0],z.oy+d[1]];
   return z}
 function roomBuild(z){

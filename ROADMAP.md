@@ -513,3 +513,5 @@ To ask Ruan: what he would most like to build, and what is missing from the Yard
   - Build the solid (pieces) and Turn the solid (Shape Shore): 3D cube shapes. Which set of pieces fits together to make this shape (pieces can be turned), and which picture is the same solid turned round (mirror images are wrong). Wrong sets are checked by exact search not to fit.
   - Mist Map now has 41 patches (Shape Shore 9, Puzzle Peaks 10) and a taller layout.
   - Tests: t157 (generators with independent checks), t158 (on-screen: drag, tap, count, dark mode, portrait).
+- v2.17.1 (mini update, built, waiting for Go) from Merryn's roof test: roofs in rows now join into one sheet (no gaps between rows); roofs are walked under in the town and inside rooms, and the door now lets you in when the inside is roofed; while the roof is lifted its squares show as dashed squares, and a rug or furniture cannot silently replace a hidden roof square (a message explains). Known limit: a square holds one piece, so furniture under a roof needs a real roof layer (not built; offered).
+  - Test: t159.

@@ -576,7 +576,7 @@ button.hero-dragon{display:block;background:none;border:0}
 <script>
 (function(){
 'use strict';
-const BUILD={v:'2.17.0',d:'18 Dec 2026, 21:30 UTC'};
+const BUILD={v:'2.17.1',d:'19 Dec 2026, 07:30 UTC'};
 /* ================= art: colours, icons, dragon, egg, island ================= */
 function hex2rgb(h){h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.substr(i,2),16));}
 function rgb2hex(r,g,b){return '#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');}
@@ -6120,12 +6120,12 @@ function ydSprites(){
   P('gate',(c,h)=>{c.fillStyle=woodD;c.fillRect(1,h-44,5,44);c.fillRect(34,h-44,5,44);c.fillStyle=woodL;c.fillRect(1,h-44,4,6);c.fillRect(35,h-44,4,6);
     c.fillStyle=wood;c.save();c.beginPath();c.moveTo(6,h-36);c.lineTo(14,h-40);c.lineTo(14,h-6);c.lineTo(6,h-2);c.closePath();c.fill();c.restore();c.beginPath();c.moveTo(34,h-36);c.lineTo(26,h-40);c.lineTo(26,h-6);c.lineTo(34,h-2);c.closePath();c.fill();
     c.strokeStyle=woodD;c.lineWidth=1.4;[[7,h-30,13,h-33],[7,h-14,13,h-16],[33,h-30,27,h-33],[33,h-14,27,h-16]].forEach(([a,b,d,e])=>{c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke()})});
-  P('roof',(c,h,l,r)=>{   /* one long roof: only the first piece slopes down at the left, only the last at the right */
-    const a=l?0:8,b=r?40:32,sl=l?0:0,sr=40;
-    c.fillStyle=thatchD;c.beginPath();c.moveTo(l?0:0,h-6);c.lineTo(a,h-34);c.lineTo(b,h-34);c.lineTo(sr,h-6);c.closePath();c.fill();
-    c.fillStyle=thatch;c.beginPath();c.moveTo(l?0:3,h-8);c.lineTo(l?0:10,h-33);c.lineTo(r?40:30,h-33);c.lineTo(r?40:37,h-8);c.closePath();c.fill();
-    c.strokeStyle=thatchD;c.lineWidth=1;for(let i=0;i<9;i++){const x=i*5;if(x>=(l?0:6)&&x<=(r?40:34)){c.beginPath();c.moveTo(x,h-33);c.lineTo(x+(x<20?-2:2)*(1-(l&&r?1:0)),h-8);c.stroke()}}
-    c.fillStyle=woodD;c.fillRect(l?0:8,h-36,(r?40:32)-(l?0:8),3)});
+  P('roof',(c,h,l,r,u,d)=>{   /* one long roof: only the first piece slopes down at the left, only the last at the right; rows above and below join into one sheet */
+    const T0=u?h-40:h-34,B0=d?h:h-6,T1=u?h-40:h-33,B1=d?h:h-8,a=(l||u)?0:8,b=(r||u)?40:32;
+    c.fillStyle=thatchD;c.beginPath();c.moveTo(0,B0);c.lineTo(a,T0);c.lineTo(b,T0);c.lineTo(40,B0);c.closePath();c.fill();
+    c.fillStyle=thatch;c.beginPath();c.moveTo(l?0:(d?0:3),B1);c.lineTo((l||u)?0:10,T1);c.lineTo((r||u)?40:30,T1);c.lineTo(r?40:(d?40:37),B1);c.closePath();c.fill();
+    c.strokeStyle=thatchD;c.lineWidth=1;for(let i=0;i<9;i++){const x=i*5;if(x>=(l?0:6)&&x<=(r?40:34)){c.beginPath();c.moveTo(x,T1);c.lineTo(x+((u||d)?0:((x<20?-2:2)*(1-(l&&r?1:0)))),B1);c.stroke()}}
+    if(!u)c.fillStyle=woodD,c.fillRect(l?0:8,h-36,(r?40:32)-(l?0:8),3)});
   P('tower',(c,h,l,r)=>{const x0=l?0:5,x1=r?40:35;
     c.fillStyle=stoneD;c.fillRect(x0,h-62,x1-x0,60);c.fillStyle=stone;c.fillRect(x0,h-62,x1-x0-(r?0:4),58);c.fillStyle=stoneL;c.fillRect(x0,h-70,x1-x0,9);
     c.fillStyle=stone;for(let x=x0;x+6<=x1+.5;x+=8)c.fillRect(x,h-80,6,12);c.fillStyle=stoneL;for(let x=x0;x+6<=x1+.5;x+=8)c.fillRect(x,h-80,6,3);
@@ -6161,13 +6161,13 @@ function ydSprites(){
     c.fillStyle=wood;c.beginPath();c.moveTo(12,h-2);c.lineTo(12,h-30);c.quadraticCurveTo(12,h-58,22,h-66);c.lineTo(29,h-63);c.lineTo(33,h-66);c.quadraticCurveTo(30,h-56,24,h-56);c.quadraticCurveTo(19,h-44,19,h-30);c.lineTo(19,h-2);c.closePath();c.fill();
     c.fillStyle='#e8d9a8';c.beginPath();c.moveTo(24,h-72);c.lineTo(22,h-84);c.lineTo(28,h-72);c.closePath();c.fill();c.fillStyle='#e0b83a';c.beginPath();c.arc(26,h-64,2.1,0,6.3);c.fill();
     c.fillStyle='#d9342b';c.fillRect(10,h-14,12,3);c.fillRect(10,h-26,12,3)});
-  P('mead',(c,h,l,r)=>{const dk='#5a4029',dkL='#7a5a38',dkD='#3c2a1a',a=l?0:8,b=r?40:32;
-    c.fillStyle=dkD;c.beginPath();c.moveTo(0,h-6);c.lineTo(a,h-34);c.lineTo(b,h-34);c.lineTo(40,h-6);c.closePath();c.fill();
-    c.fillStyle=dk;c.beginPath();c.moveTo(l?0:3,h-8);c.lineTo(l?0:10,h-33);c.lineTo(r?40:30,h-33);c.lineTo(r?40:37,h-8);c.closePath();c.fill();
-    c.strokeStyle=dkD;c.lineWidth=1.2;for(let x=0;x<=40;x+=6){c.beginPath();c.moveTo(x,h-33);c.lineTo(x,h-8);c.stroke()}
-    c.fillStyle=dkL;c.fillRect(0,h-36,40,3);c.fillStyle='#e0b83a';c.fillRect(0,h-36,40,1.4);
-    if(!l){c.strokeStyle='#e8d9a8';c.lineWidth=2.4;c.beginPath();c.moveTo(10,h-34);c.lineTo(4,h-46);c.moveTo(10,h-34);c.lineTo(15,h-46);c.stroke()}
-    if(!r){c.strokeStyle='#e8d9a8';c.lineWidth=2.4;c.beginPath();c.moveTo(30,h-34);c.lineTo(36,h-46);c.moveTo(30,h-34);c.lineTo(25,h-46);c.stroke()}});
+  P('mead',(c,h,l,r,u,d)=>{const dk='#5a4029',dkL='#7a5a38',dkD='#3c2a1a',T0=u?h-40:h-34,B0=d?h:h-6,T1=u?h-40:h-33,B1=d?h:h-8,a=(l||u)?0:8,b=(r||u)?40:32;
+    c.fillStyle=dkD;c.beginPath();c.moveTo(0,B0);c.lineTo(a,T0);c.lineTo(b,T0);c.lineTo(40,B0);c.closePath();c.fill();
+    c.fillStyle=dk;c.beginPath();c.moveTo(l?0:(d?0:3),B1);c.lineTo((l||u)?0:10,T1);c.lineTo((r||u)?40:30,T1);c.lineTo(r?40:(d?40:37),B1);c.closePath();c.fill();
+    c.strokeStyle=dkD;c.lineWidth=1.2;for(let x=0;x<=40;x+=6){c.beginPath();c.moveTo(x,T1);c.lineTo(x,B1);c.stroke()}
+    if(!u){c.fillStyle=dkL;c.fillRect(0,h-36,40,3);c.fillStyle='#e0b83a';c.fillRect(0,h-36,40,1.4)}
+    if(!l&&!u){c.strokeStyle='#e8d9a8';c.lineWidth=2.4;c.beginPath();c.moveTo(10,h-34);c.lineTo(4,h-46);c.moveTo(10,h-34);c.lineTo(15,h-46);c.stroke()}
+    if(!r&&!u){c.strokeStyle='#e8d9a8';c.lineWidth=2.4;c.beginPath();c.moveTo(30,h-34);c.lineTo(36,h-46);c.moveTo(30,h-34);c.lineTo(25,h-46);c.stroke()}});
 
   /* ---- furniture and rugs ---- */
   const fb=(c,h)=>{c.save();c.translate(0,h-40);YDR.floor(c,40,1,1,1,1);c.restore()};          /* the bit of floor it stands on */
@@ -6232,7 +6232,7 @@ function ydIconURL(id){ydSprites();return ydIcon[id]||(ydIcon[id]=SPR.yp[id].toD
 /* neighbours that join up: walls, doors and windows form one wall; fences join fences and gates; roofs, towers, hulls, sails and floors join their own kind */
 const YD_WALLISH=['wallW','wallS','window','door','gate','shield'],YD_ROOFISH=['roof','mead'];
 const ydJoin=(a,b)=>!!a&&!!b&&(a===b||(YD_WALLISH.includes(a)&&YD_WALLISH.includes(b))||(a==='fence'&&b==='gate')||(a==='gate'&&b==='fence')||(YD_ROOFISH.includes(a)&&YD_ROOFISH.includes(b)));
-function ydMask(p,i,j,id,R){const f=R?(R[i+','+j]|0)&3:0;if(f&&!YD_FLAT.includes(id))return f<<4;const g=(x,y)=>ydJoin(id,p[x+','+y]);return (g(i-1,j)?1:0)|(g(i+1,j)?2:0)|(YD_FLAT.includes(id)?((g(i,j-1)?4:0)|(g(i,j+1)?8:0)):0)}
+function ydMask(p,i,j,id,R){const f=R?(R[i+','+j]|0)&3:0;if(f&&!YD_FLAT.includes(id))return f<<4;const g=(x,y)=>ydJoin(id,p[x+','+y]);return (g(i-1,j)?1:0)|(g(i+1,j)?2:0)|((YD_FLAT.includes(id)||YD_ROOFISH.includes(id))?((g(i,j-1)?4:0)|(g(i,j+1)?8:0)):0)}
 /* a piece that is turned: 1 right (seen edge-on), 2 back (mirrored, a little shaded), 3 left (edge-on the other way) */
 function ydFaceSpr(id,f){const base=SPR.yp[id],h=YP_BY[id].h;
   return mk(40,h,c=>{
@@ -6266,7 +6266,7 @@ function ydWorldPieces(p,ox,oy,R){
     const spr=ydSpr(id,ydMask(p,px,py,id,R));
     if(YD_FLAT.includes(id))addObj(spr,wx,wy,0,0,{});
     else{const it=addObj(spr,wx+.5,wy+1,20,def.h-1,def.light?{glow:[20,id==='hearth'?def.h-22:def.h-62],glowR:id==='hearth'?58:46,glowCol:'255,190,90'}:{});if(YD_ROOFISH.includes(id)){it.roof=1;it.rc=[wx,wy];roofs[px+','+py]=it}}
-    if(def.solid)block([[wx,wy]],null,null)});
+    if(def.solid&&!YD_ROOFISH.includes(id))block([[wx,wy]],null,null)});   /* roofs are walked under */
   /* roofs that touch fade together as one roof when someone walks under them */
   const seen=new Set();Object.keys(roofs).forEach(k=>{if(seen.has(k))return;const g={a:1,items:[]},q=[k];seen.add(k);
     while(q.length){const c=q.pop(),[i,j]=c.split(',').map(Number);roofs[c].rg=g;g.items.push(roofs[c]);
@@ -6345,7 +6345,9 @@ function ydDraw(ctx,p,tile,grid,cols,rows,pop,R){
   ydPieces(ctx,p,tile,0,0,0,0,pop,R)}
 function ydRedraw(){const cv=document.getElementById('ydcv');if(!cv||!YE)return;const d=ydCD();let p=ydP();
   if(YE.lift){const q={};Object.keys(p).forEach(k=>{if(!YD_ROOFISH.includes(p[k]))q[k]=p[k]});p=q}
-  ydDraw(cv.getContext('2d'),p,ydTL(d.c),true,d.c,d.r,YE.pop,ydR())}
+  const cx=cv.getContext('2d'),tl=ydTL(d.c);ydDraw(cx,p,tl,true,d.c,d.r,YE.pop,ydR());
+  if(YE.lift){const all=ydP();cx.save();cx.setLineDash([6,5]);cx.lineWidth=2.5;cx.strokeStyle='rgba(224,184,58,.95)';cx.fillStyle='rgba(224,184,58,.16)';
+    Object.keys(all).forEach(k=>{if(!YD_ROOFISH.includes(all[k]))return;const [i,j]=k.split(',').map(Number);cx.fillRect(i*tl+2,j*tl+2,tl-4,tl-4);cx.strokeRect(i*tl+3,j*tl+3,tl-6,tl-6)});cx.restore()}}
 function ydPopLoop(){
   if(!YE||!YE.pop)return;const a=(performance.now()-YE.pop.t0)/1000;
   if(a>=.2){YE.pop=null;ydRedraw();return}
@@ -6393,6 +6395,7 @@ function ydApply(c){
     try{Audio_.fx('tap')}catch(_){}ydMsg(`${YP_BY[old].name} now faces ${YD_FACES[rn].toLowerCase()}.`);YE.pop={i:c[0],j:c[1],k:1,t0:performance.now()};ydPopLoop();return}
   const nw=sel==='erase'?null:sel,rn0=nw&&!YD_FLAT.includes(nw)?(YE.face|0):0;
   if(old===nw){if(!nw||ro===rn0)return;if(rn0)R_[k]=rn0;else delete R_[k];YE.stroke.push({k,old,nw,ro,rn:rn0});try{Audio_.fx('tap')}catch(_){}YE.pop={i:c[0],j:c[1],k:1,t0:performance.now()};ydPopLoop();return}
+  if(YE.lift&&nw&&old&&YD_ROOFISH.includes(old)&&!YD_ROOFISH.includes(nw)){ydMsg('That square has a roof piece (the dashed square). A square holds one piece, so use <b>Take down</b> on it first, or put your furniture in a square without a roof.');return}
   const addC=nw?ydCost(nw):null,remC=old?ydCost(old):null;
   if(!ydCan(y.stock,addC,remC)){
     const def=YP_BY[nw],lack=YD_MATS.filter(([m])=>(y.stock[m]||0)-(def.cost[m]||0)+((remC&&remC[m])||0)<0)[0];
@@ -6699,7 +6702,7 @@ function twRoomZone(b){
   z.rec=b;z.visit=!!TW.vis;z.ox=m-bb.i0;z.oy=m-bb.j0;
   const d=b.door||[bb.i0,bb.j1];let sp=null;
   for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){const k=(d[0]+dx)+','+(d[1]+dy),id2=b.p[k];
-    if(id2&&YP_BY[id2]&&YP_BY[id2].solid)continue;if(!sp||id2==='floor'||id2==='rug')sp=[z.ox+d[0]+dx,z.oy+d[1]+dy];if(id2==='floor'||id2==='rug')break}
+    if(id2&&YP_BY[id2]&&YP_BY[id2].solid&&!YD_ROOFISH.includes(id2))continue;if(!sp||id2==='floor'||id2==='rug')sp=[z.ox+d[0]+dx,z.oy+d[1]+dy];if(id2==='floor'||id2==='rug')break}
   z.spawn=sp||[z.ox+d[0],z.oy+d[1]];
   return z}
 function roomBuild(z){
@@ -6803,7 +6806,7 @@ function twResAdd(list,c){
     list.push({y:y,fn:()=>c.drawImage(sp,x-ax,y-ay,sp.width/SC,sp.height/SC)})})}
 /* inside a building: a prop for its purpose and the resident, on floor squares that never cut the room in two */
 function twComps(p,gone){   /* how many separate walkable areas: furniture blocks walking, so a bed can already split a room */
-  const ok=k=>{const id=p[k];return id&&!gone.has(k)&&(id==='floor'||id==='door'||id==='gate'||!(YP_BY[id]&&YP_BY[id].solid))};
+  const ok=k=>{const id=p[k];return id&&!gone.has(k)&&(id==='floor'||id==='door'||id==='gate'||YD_ROOFISH.includes(id)||!(YP_BY[id]&&YP_BY[id].solid))};
   const ks=Object.keys(p).filter(ok);if(!ks.length)return 0;const seen=new Set();let n=0;
   for(const s0 of ks){if(seen.has(s0))continue;n++;seen.add(s0);const q=[s0];
     while(q.length){const [i,j]=q.pop().split(',').map(Number);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const k=(i+dx)+','+(j+dy);if(!seen.has(k)&&ok(k)){seen.add(k);q.push(k)}})}}

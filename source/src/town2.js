@@ -37,7 +37,7 @@ function twResAdd(list,c){
     list.push({y:y,fn:()=>c.drawImage(sp,x-ax,y-ay,sp.width/SC,sp.height/SC)})})}
 /* inside a building: a prop for its purpose and the resident, on floor squares that never cut the room in two */
 function twComps(p,gone){   /* how many separate walkable areas: furniture blocks walking, so a bed can already split a room */
-  const ok=k=>{const id=p[k];return id&&!gone.has(k)&&(id==='floor'||id==='door'||id==='gate'||!(YP_BY[id]&&YP_BY[id].solid))};
+  const ok=k=>{const id=p[k];return id&&!gone.has(k)&&(id==='floor'||id==='door'||id==='gate'||YD_ROOFISH.includes(id)||!(YP_BY[id]&&YP_BY[id].solid))};
   const ks=Object.keys(p).filter(ok);if(!ks.length)return 0;const seen=new Set();let n=0;
   for(const s0 of ks){if(seen.has(s0))continue;n++;seen.add(s0);const q=[s0];
     while(q.length){const [i,j]=q.pop().split(',').map(Number);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const k=(i+dx)+','+(j+dy);if(!seen.has(k)&&ok(k)){seen.add(k);q.push(k)}})}}
