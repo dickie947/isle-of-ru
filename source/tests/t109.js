@@ -29,7 +29,7 @@ const {open,create,sleep}=require('./th.js');
  await pick('wallW');let [x,y]=cellXY(2,3);await page.mouse.move(x,y);await page.mouse.down();for(let i=2;i<=8;i++){[x,y]=cellXY(i,3);await page.mouse.move(x,y,{steps:3})}await page.mouse.up();
  await pick('door');[x,y]=cellXY(5,3);await page.mouse.click(x,y);
  await pick('floor');for(let i=3;i<=7;i++){[x,y]=cellXY(i,4);await page.mouse.click(x,y)}
- await pick('roof');for(let i=2;i<=8;i++){[x,y]=cellXY(i,2);await page.mouse.click(x,y)}
+ await page.click('[data-yd="fl"][data-f="r"]');await pick('roof');for(let i=2;i<=8;i++){[x,y]=cellXY(i,3);await page.mouse.click(x,y)}await page.click('[data-yd="fl"][data-f="0"]');await remeasure();
  await pick('tower');[x,y]=cellXY(9,3);await page.mouse.click(x,y);
  await sleep(300);
  const n1=await page.evaluate(()=>Object.keys(EmberIsle.state().yard.p).length);console.log('pieces',n1,'stock',await page.evaluate(()=>JSON.stringify(EmberIsle.state().yard.stock)));
@@ -42,8 +42,8 @@ const {open,create,sleep}=require('./th.js');
  console.log('lack msg:',await page.evaluate(()=>document.getElementById('ydmsg').innerText.replace(/\n/g,' ')));
  console.log('tower placed anyway?',await page.evaluate(()=>!!EmberIsle.state().yard.p['10,5']));
  // take down one piece
- await pick('erase');[x,y]=cellXY(2,2);const pl=await page.evaluate(()=>EmberIsle.state().yard.stock.straw);await page.mouse.click(x,y);console.log('erase roof straw',pl,'->',await page.evaluate(()=>EmberIsle.state().yard.stock.straw));
- await page.click('[data-yd="name"][data-n="Fort"]');
+ await page.click('[data-yd="fl"][data-f="r"]');await pick('erase');[x,y]=cellXY(2,3);const pl=await page.evaluate(()=>EmberIsle.state().yard.stock.straw);await page.mouse.click(x,y);console.log('erase roof straw',pl,'->',await page.evaluate(()=>EmberIsle.state().yard.stock.straw));
+ await page.click('[data-yd="fl"][data-f="0"]');await page.click('[data-yd="name"][data-n="Fort"]');
  await page.click('[data-yd="show"]');await sleep(300);console.log('show msg:',await page.evaluate(()=>document.getElementById('ydmsg').innerText.slice(0,100)));
  console.log('family builds keys',await page.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('isleOfRu.family')).builds||{})));
  await page.click('[data-yd="close"]');await sleep(1500);

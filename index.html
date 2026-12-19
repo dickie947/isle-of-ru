@@ -238,6 +238,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .yd-n{font-size:13px;font-weight:600}.yd-c{font-size:12px;color:var(--ink2)}
 .yd-x{font-size:34px;line-height:52px}
 .yd-chips,.yd-st{display:flex;flex-wrap:wrap;gap:6px}
+.yd-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px;justify-content:center}
 .yd-chip.sel,.yd-st .sel{outline:3px solid var(--ember,#d9642b)}
 .yd-card{display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
 .yd-th{width:100%;height:auto;border-radius:10px;background:#8fbf5a}
@@ -576,7 +577,7 @@ button.hero-dragon{display:block;background:none;border:0}
 <script>
 (function(){
 'use strict';
-const BUILD={v:'2.17.1',d:'19 Dec 2026, 07:30 UTC'};
+const BUILD={v:'2.18.0',d:'19 Dec 2026, 08:12 UTC'};
 /* ================= art: colours, icons, dragon, egg, island ================= */
 function hex2rgb(h){h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.substr(i,2),16));}
 function rgb2hex(r,g,b){return '#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');}
@@ -6084,6 +6085,7 @@ const YP=[   /* the starter kit */
  {id:'table', name:'Table',       cost:{plank:3},          solid:1,h:52,fl:1},
  {id:'stool', name:'Stool',       cost:{plank:1},          solid:1,h:46,fl:1},
  {id:'bench', name:'Bench',       cost:{plank:2},          solid:1,h:46,fl:1},
+ {id:'stairs',name:'Stairs',      cost:{plank:3},          solid:0,h:50,fl:1,stairs:1},
  {id:'chest', name:'Chest',       cost:{plank:2,rope:1},   solid:1,h:48,fl:1},
  {id:'shelf', name:'Bookshelf',   cost:{plank:3},          solid:1,h:78,fl:1},
  {id:'hearth',name:'Hearth',      cost:{stone:4},          solid:1,h:74,fl:1,light:1},
@@ -6186,6 +6188,10 @@ function ydSprites(){
     c.fillStyle=woodD;c.beginPath();c.ellipse(20,h-22,12,6,0,0,6.3);c.fill();c.fillStyle=woodL;c.beginPath();c.ellipse(20,h-24,12,5.5,0,0,6.3);c.fill();c.strokeStyle=woodD;c.lineWidth=1;c.beginPath();c.ellipse(20,h-24,7,3,0,0,6.3);c.stroke()});
   P('bench',(c,h)=>{fb(c,h);sh(c,h,20,18);c.fillStyle=woodD;c.fillRect(4,h-22,4,18);c.fillRect(32,h-22,4,18);c.fillStyle=wood;c.fillRect(4,h-22,3,18);c.fillRect(32,h-22,3,18);
     c.fillStyle=woodD;c.fillRect(0,h-26,40,10);c.fillStyle=woodL;c.fillRect(0,h-27,40,7);c.strokeStyle=woodD;c.lineWidth=1;c.beginPath();c.moveTo(0,h-22);c.lineTo(40,h-22);c.stroke();c.fillStyle=woodD;c.fillRect(0,h-17,40,2)});
+  P('stairs',(c,h)=>{fb(c,h);sh(c,h,20,18);   /* a flight of steps climbing to the back, with a rail */
+    for(let s=0;s<5;s++){const y=h-6-s*7,x0=6+s*1.5;c.fillStyle=woodD;c.fillRect(x0,y-5,28-s*3,8);c.fillStyle=s%2?woodL:wood;c.fillRect(x0,y-7,28-s*3,5)}
+    c.fillStyle=woodD;c.fillRect(3,h-44,3,40);c.fillRect(34,h-44,3,40);c.fillStyle=woodL;c.fillRect(3,h-44,3,4);c.fillRect(34,h-44,3,4);
+    c.fillStyle='#e8d9a8';c.beginPath();c.moveTo(14,h-40);c.lineTo(20,h-47);c.lineTo(26,h-40);c.closePath();c.fill()});
   P('chest',(c,h)=>{fb(c,h);sh(c,h,20,16);c.fillStyle=woodD;c.fillRect(5,h-24,30,19);c.fillStyle=wood;c.fillRect(5,h-24,30,15);
     c.fillStyle=woodD;c.beginPath();c.moveTo(5,h-24);c.quadraticCurveTo(20,h-44,35,h-24);c.closePath();c.fill();c.fillStyle=woodL;c.beginPath();c.moveTo(7,h-25);c.quadraticCurveTo(20,h-41,33,h-25);c.closePath();c.fill();
     c.fillStyle='#8a8f98';c.fillRect(10,h-35,3,30);c.fillRect(27,h-35,3,30);c.fillStyle='#e0b83a';c.fillRect(17,h-27,6,7);c.fillStyle=woodD;c.fillRect(19,h-24,2,3)});
@@ -6242,8 +6248,22 @@ function ydSpr(id,m){ydSprites();if(!m)return SPR.yp[id];const k=id+':'+m;return
 
 /* ---------- state ---------- */
 function yd(){const y=S.yard=S.yard||{};y.stock=y.stock||Object.assign({},YD_START);y.p=y.p||{};y.crate=y.crate||'';y.name=y.name||'';y.town=y.town||[];y.rot=y.rot||{};
-  if(y.size===undefined)y.size=Object.keys(y.p).length?'hall':'';   /* a build made before v2.9.0 is a great hall */
+  ydMig(y);y.town.forEach(ydMig);
+  if(y.size===undefined)y.size=Object.keys(y.p).length||Object.keys(y.rf||{}).length?'hall':'';   /* a build made before v2.9.0 is a great hall */
   return y}
+/* ---------- floors and the roof layer: ground floor is p/rot; floors 2 and 3 are up[0], up[1]; the roof is its own layer rf ---------- */
+const YD_FLOORS=3,YD_STOREY=44;   /* one storey is 36 units tall when seen from outside */
+const ydUp=h=>{if(!h.up)h.up=[];while(h.up.length<YD_FLOORS-1)h.up.push({p:{},rot:{}});h.up.forEach((u,i)=>{if(!u)h.up[i]={p:{},rot:{}};else{u.p=u.p||{};u.rot=u.rot||{}}});return h.up};
+const ydLayP=(h,n)=>n===0?(h.p=h.p||{}):n==='r'?(h.rf=h.rf||{}):ydUp(h)[n-1].p;
+const ydLayR=(h,n)=>n===0?(h.rot=h.rot||{}):n==='r'?{}:ydUp(h)[n-1].rot;
+const ydLayers=h=>{const o=[{n:0,p:h.p||{},rot:h.rot||{}}];(h.up||[]).forEach((u,i)=>{if(u&&u.p&&Object.keys(u.p).length)o.push({n:i+1,p:u.p,rot:u.rot||{}})});if(h.rf&&Object.keys(h.rf).length)o.push({n:'r',p:h.rf,rot:{}});return o};
+const ydAllIds=h=>{const a=[];ydLayers(h).forEach(L=>Object.keys(L.p).forEach(k=>{if(YP_BY[L.p[k]])a.push(L.p[k])}));return a};
+const ydCount=h=>ydAllIds(h).length;
+const ydTop=h=>{let t=0;(h.up||[]).forEach((u,i)=>{if(u&&u.p&&Object.keys(u.p).length)t=i+1});return t};
+const ydRefund=(y,h)=>ydAllIds(h).forEach(id=>{const c=ydCost(id);YD_MATS.forEach(([m])=>{y.stock[m]=(y.stock[m]||0)+((c&&c[m])||0)})});
+const ydCloneH=h=>({p:Object.assign({},h.p||{}),rot:Object.assign({},h.rot||{}),up:(h.up||[]).map(u=>u?{p:Object.assign({},u.p||{}),rot:Object.assign({},u.rot||{})}:{p:{},rot:{}}),rf:Object.assign({},h.rf||{})});
+/* roofs used to sit in the ground floor; they now live in the roof layer */
+function ydMig(h){if(!h||!h.p)return;let moved=false;Object.keys(h.p).forEach(k=>{if(YD_ROOFISH.includes(h.p[k])){h.rf=h.rf||{};h.rf[k]=h.p[k];delete h.p[k];if(h.rot)delete h.rot[k];moved=true}});return moved}
 const ydCost=id=>(YP_BY[id]||{cost:{}}).cost;
 const ydCan=(stock,add,rem)=>{for(const [m] of YD_MATS){const net=(stock[m]||0)-((add&&add[m])||0)+((rem&&rem[m])||0);if(net<0)return false}return true};
 const ydCounters=(n,e)=>n<=0?'0':(n<=10?e.repeat(n):n+' '+e);
@@ -6285,6 +6305,8 @@ function yardBuild(){
 /* ---------- acts: crate, build sign, gallery board, and (town.js) the town ---------- */
 function yardAct(a){
   if(a==='exit')return ydExitAsk();
+  if(a==='up')return ydFloorGo(1);
+  if(a==='down')return ydFloorGo(-1);
   if(a==='use')return twUseSay();
   if(a==='res')return twResSay();
   if(typeof Trial!=='undefined'&&!Trial.gateOK()){vsay("The Builder's Yard opens after today's Trial Hall. One short session at the school house, then you can build.",[{label:'Trial Hall',fn:()=>Trial.start()},{label:'Not now'}]);return}
@@ -6321,10 +6343,10 @@ function ydIntro(){
 /* ---------- the editor (the plot, or a building already standing in Your Town) ---------- */
 let YE=null;   /* {sel, undo:[], stroke:null, name, msg, down, tgt:'plot'|index in town, pop} */
 const ydRec=()=>YE&&YE.tgt!=='plot'?yd().town[YE.tgt]:null;
-const ydP=()=>{const r=ydRec();return r?r.p:yd().p};
-const ydSetP=o=>{const r=ydRec();if(r)r.p=o;else yd().p=o;ydSetR({})};
-const ydR=()=>{const r=ydRec();if(r)return r.rot||(r.rot={});const y=yd();return y.rot||(y.rot={})};
-const ydSetR=o=>{const r=ydRec();if(r)r.rot=o;else yd().rot=o};
+const ydHost=()=>ydRec()||yd();
+const ydFl=()=>(YE&&YE.fl!==undefined)?YE.fl:0;
+const ydP=()=>ydLayP(ydHost(),ydFl());
+const ydR=()=>ydLayR(ydHost(),ydFl());
 const YD_FACES=['Front','Right','Back','Left'];
 const ydCD=()=>{const r=ydRec();if(r)return {c:r.c,r:r.r};const d=ydDim(yd().size||'hall');return {c:d.c,r:d.r}};
 const ydTL=c=>c>=20?48:c>=10?60:72;   /* canvas pixels per square: bigger squares for smaller plots */
@@ -6338,16 +6360,36 @@ function ydPieces(ctx,p,tile,dx,dy,i0,j0,pop,R){
     if(YD_FLAT.includes(id))ctx.drawImage(spr,pp?0:x,pp?-tile:y-tile,tile,tile);
     else ctx.drawImage(spr,pp?0:x,pp?-h*f:y-h*f,40*f,h*f);
     if(pp)ctx.restore()})}
-function ydDraw(ctx,p,tile,grid,cols,rows,pop,R){
+/* a whole building seen from outside: each floor stands one storey higher than the one below, and the roof layer sits on top */
+function ydPiecesH(ctx,h,tile,dx,dy,i0,j0){
+  const f=tile/40,S=YD_STOREY*f,top=ydTop(h),items=[];
+  ydLayers(h).forEach(L=>{Object.keys(L.p).forEach(k=>{const id=L.p[k];if(!YP_BY[id])return;const [i,j]=k.split(',').map(Number);items.push({i,j,id,L,lift:(L.n==='r'?top+1:L.n)})})});
+  items.sort((a,b)=>a.j-b.j||a.lift-b.lift||(YD_FLAT.includes(a.id)?0:1)-(YD_FLAT.includes(b.id)?0:1)||ydLayer(a.id)-ydLayer(b.id)||a.i-b.i);
+  items.forEach(({i,j,id,L,lift})=>{const spr=ydSpr(id,ydMask(L.p,i,j,id,L.rot)),hh=YP_BY[id].h,x=dx+(i-i0)*tile,y=dy+(j-j0+1)*tile-lift*S;
+    if(YD_FLAT.includes(id))ctx.drawImage(spr,x,y-tile,tile,tile);else ctx.drawImage(spr,x,y-hh*f,40*f,hh*f)})}
+function ydDraw(ctx,p,tile,grid,cols,rows,pop,R,under){
   ydSprites();cols=cols||YD.cols;rows=rows||YD.rows;const W_=cols*tile,Hh=rows*tile;ctx.clearRect(0,0,W_,Hh);
   if(grid){ctx.fillStyle='#8fbf5a';ctx.fillRect(0,0,W_,Hh);ctx.fillStyle='rgba(255,255,255,.07)';for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)if((i+j)%2)ctx.fillRect(i*tile,j*tile,tile,tile);
     ctx.strokeStyle='rgba(60,90,30,.35)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<=cols;i++){ctx.moveTo(i*tile+.5,0);ctx.lineTo(i*tile+.5,Hh)}for(let j=0;j<=rows;j++){ctx.moveTo(0,j*tile+.5);ctx.lineTo(W_,j*tile+.5)}ctx.stroke()}
+  if(under){ctx.save();ctx.globalAlpha=under.a||.3;ydPieces(ctx,under.p,tile,0,0,0,0,null,under.rot);ctx.restore()}
   ydPieces(ctx,p,tile,0,0,0,0,pop,R)}
-function ydRedraw(){const cv=document.getElementById('ydcv');if(!cv||!YE)return;const d=ydCD();let p=ydP();
-  if(YE.lift){const q={};Object.keys(p).forEach(k=>{if(!YD_ROOFISH.includes(p[k]))q[k]=p[k]});p=q}
-  const cx=cv.getContext('2d'),tl=ydTL(d.c);ydDraw(cx,p,tl,true,d.c,d.r,YE.pop,ydR());
-  if(YE.lift){const all=ydP();cx.save();cx.setLineDash([6,5]);cx.lineWidth=2.5;cx.strokeStyle='rgba(224,184,58,.95)';cx.fillStyle='rgba(224,184,58,.16)';
-    Object.keys(all).forEach(k=>{if(!YD_ROOFISH.includes(all[k]))return;const [i,j]=k.split(',').map(Number);cx.fillRect(i*tl+2,j*tl+2,tl-4,tl-4);cx.strokeRect(i*tl+3,j*tl+3,tl-6,tl-6)});cx.restore()}}
+function ydRedraw(){const cv=document.getElementById('ydcv');if(!cv||!YE)return;const d=ydCD(),H=ydHost(),fl=ydFl();
+  let under=null;if(fl==='r'){const tp=ydTop(H);under={p:ydLayP(H,tp),rot:ydLayR(H,tp),a:.7}}else if(fl>0)under={p:ydLayP(H,fl-1),rot:ydLayR(H,fl-1),a:.3};
+  ydDraw(cv.getContext('2d'),ydP(),ydTL(d.c),true,d.c,d.r,YE.pop,ydR(),under)}
+/* the floor tabs and the tray that goes with each */
+const YD_TABS=[[0,'Ground floor'],[1,'Floor 2'],[2,'Floor 3'],['r','Roof']];
+function ydTabsRefresh(){
+  if(!YE)return;const fl=ydFl();
+  document.querySelectorAll('[data-yd="fl"]').forEach(b=>b.classList.toggle('sel',String(b.dataset.f)===String(fl)));
+  document.querySelectorAll('.yd-p').forEach(b=>{const id=b.dataset.id;let show=true;
+    if(fl==='r')show=YD_ROOFISH.includes(id)||id==='erase';
+    else{if(YD_ROOFISH.includes(id))show=false;if(id==='stairs'&&fl>=YD_FLOORS-1)show=false}
+    b.style.display=show?'':'none'});
+  document.querySelectorAll('.yd-sec').forEach(s=>{s.style.display=fl==='r'?'none':''});
+  const sb_=document.querySelector('.yd-p[data-id="'+YE.sel+'"]');
+  if(!sb_||sb_.style.display==='none'){YE.sel=fl==='r'?'roof':'wallW'}
+  document.querySelectorAll('.yd-p').forEach(b=>b.classList.toggle('sel',YE.sel===b.dataset.id))}
+const ydTabMsg=fl=>fl==='r'?'The roof layer. Roof pieces go over your building. You see them from outside, and they fade when you walk under them. Nothing here changes your floors.':fl===0?'The ground floor.':`Floor ${fl+1}. A piece needs a wall or floor on the floor below. Put <b>Stairs</b> on the floor below to climb up here.`;
 function ydPopLoop(){
   if(!YE||!YE.pop)return;const a=(performance.now()-YE.pop.t0)/1000;
   if(a>=.2){YE.pop=null;ydRedraw();return}
@@ -6360,7 +6402,7 @@ function ydRefreshBits(){const s=document.getElementById('ydstock');if(s)s.inner
 function ydOpen(tgt){
   if(!ltOK()){ltOut(true);return}
   LT.lock=false;const y=yd();tgt=(tgt===undefined||tgt===null||typeof tgt==='object')?'plot':tgt;const rec=tgt==='plot'?null:y.town[tgt];if(tgt!=='plot'&&!rec)return;
-  YE={sel:'wallW',face:0,undo:[],stroke:null,name:(rec?rec.n:y.name)||'',msg:'',down:false,tgt,pop:null};
+  YE={sel:'wallW',fl:(typeof Z!=='undefined'&&Z&&Z.room&&tgt!=='plot'&&Z.fl)||0,face:0,undo:[],stroke:null,name:(rec?rec.n:y.name)||'',msg:'',down:false,tgt,pop:null};
   const dm=ydCD(),TL=ydTL(dm.c),wpct=Math.min(100,Math.round(dm.c/16*100));
   const earned=y.earned||[],noTrial=!(typeof Trial!=='undefined'&&Trial.enabled()),tray=YP.filter(p=>!p.earn||noTrial||earned.includes(p.id)).map((p,n,arr)=>(p.fl&&n&&!arr[n-1].fl?'<div class="yd-sec">Inside: rugs and furniture</div>':'')+`<button class="yd-p" data-yd="sel" data-id="${p.id}"><img src="${ydIconURL(p.id)}" alt=""><span class="yd-n">${p.name}</span><span class="yd-c">${YD_MATS.filter(([m])=>p.cost[m]).map(([m,nm,em])=>p.cost[m]+em).join(' ')}</span></button>`).join('')
     +`<button class="yd-p" data-yd="sel" data-id="turn"><span class="yd-x">⟳</span><span class="yd-n">Turn</span><span class="yd-c">tap a piece</span></button>`
@@ -6370,14 +6412,15 @@ function ydOpen(tgt){
   openSheet(`<div class="row spread"><h2>${rec?'Change '+esc(rec.n):'Build a '+sz.n.toLowerCase()}</h2><button class="btn btn-ghost btn-sm" data-yd="close">${ic('close',18)} Done</button></div>
     ${(!rec&&typeof Trial!=='undefined')?`<div class="yd-msg" style="min-height:0;margin:0 0 6px"><b>Today's commission:</b> ${esc(Trial.commission(0).t)}</div>`:''}
     <div id="ydstock" class="yd-stock">${ydStockHtml()}</div>
+    <div class="yd-tabs" id="ydtabs">${YD_TABS.map(([f,n])=>`<button class="btn btn-sm yd-chip${f===0?' sel':''}" data-yd="fl" data-f="${f}">${n}</button>`).join('')}</div>
     <canvas id="ydcv" width="${dm.c*TL}" height="${dm.r*TL}" style="width:${wpct}%;margin:6px auto" aria-label="Your building plot"></canvas>
     <div id="ydmsg" class="yd-msg">${rec?'Change your building. Pick a piece, then tap or drag on the plan.':'Pick a piece, then tap or drag on the plot. Tap <b>Take down</b> to put a piece back in your stock. <b>Tip:</b> put a <b>Door</b> in a wall so you can walk in.'}</div>
     <div class="yd-tray">${tray}</div>
-    <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn btn-sm" id="ydundo" data-yd="undo" disabled>Undo</button><button class="btn btn-sm" id="ydlift" data-yd="lift" title="Hide the roof so you can see inside">Lift the roof</button><button class="btn btn-sm" id="ydface" data-yd="face" title="Which way the next piece faces">Faces: Front</button><button class="btn btn-sm btn-ghost" data-yd="clear">Put everything back</button>${empty?'<button class="btn btn-sm btn-ghost" data-yd="resize">A different size</button>':''}</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn btn-sm" id="ydundo" data-yd="undo" disabled>Undo</button><button class="btn btn-sm" id="ydface" data-yd="face" title="Which way the next piece faces">Faces: Front</button><button class="btn btn-sm btn-ghost" data-yd="clear">Put everything back</button>${empty?'<button class="btn btn-sm btn-ghost" data-yd="resize">A different size</button>':''}</div>
     <p class="note" style="margin:6px 0 2px"><b>Name your build</b></p><div class="yd-chips">${chips}</div>
     <div style="margin:6px 0"><input id="ydname" class="yd-in" maxlength="18" placeholder="or type your own name" value="${esc(YE.name&&!YD_NAMES.includes(YE.name)?YE.name:'')}" aria-label="Name your build"></div>
     <div class="row" style="margin-top:8px;gap:10px;flex-wrap:wrap">${rec?'':'<button class="btn btn-ember" data-yd="raise">Raise it in Your Town</button>'}<button class="btn" data-yd="show">Show my build to the family</button></div>`,{wide:true});
-  ydRefreshBits();
+  ydRefreshBits();ydTabsRefresh();
   const cv=document.getElementById('ydcv'),inp=document.getElementById('ydname');
   if(inp)inp.addEventListener('input',()=>{if(!YE)return;YE.name=inp.value.trim();const r=ydRec();if(r)r.n=YE.name||r.n;else y.name=YE.name;document.querySelectorAll('.yd-chip').forEach(b=>b.classList.toggle('sel',b.dataset.n===YE.name));saveState()});
   const cell=e=>{const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*dm.c),yy=Math.floor((e.clientY-r.top)/r.height*dm.r);return(x>=0&&x<dm.c&&yy>=0&&yy<dm.r)?[x,yy]:null};
@@ -6391,11 +6434,26 @@ function ydApply(c){
   if(!ltOK()){ltOut(false);return}
   const y=yd(),P_=ydP(),k=c[0]+','+c[1];if(YE.last===k)return;YE.last=k;
   const R_=ydR(),old=P_[k]||null,sel=YE.sel,ro=R_[k]|0;
-  if(sel==='turn'){if(!old||YD_FLAT.includes(old)){return}const rn=(ro+1)%4;if(rn)R_[k]=rn;else delete R_[k];YE.stroke.push({k,old,nw:old,ro,rn});
+  if(sel==='turn'){if(!old||YD_FLAT.includes(old)){return}const rn=(ro+1)%4;if(rn)R_[k]=rn;else delete R_[k];YE.stroke.push({fl:ydFl(),k,old,nw:old,ro,rn});
     try{Audio_.fx('tap')}catch(_){}ydMsg(`${YP_BY[old].name} now faces ${YD_FACES[rn].toLowerCase()}.`);YE.pop={i:c[0],j:c[1],k:1,t0:performance.now()};ydPopLoop();return}
   const nw=sel==='erase'?null:sel,rn0=nw&&!YD_FLAT.includes(nw)?(YE.face|0):0;
-  if(old===nw){if(!nw||ro===rn0)return;if(rn0)R_[k]=rn0;else delete R_[k];YE.stroke.push({k,old,nw,ro,rn:rn0});try{Audio_.fx('tap')}catch(_){}YE.pop={i:c[0],j:c[1],k:1,t0:performance.now()};ydPopLoop();return}
-  if(YE.lift&&nw&&old&&YD_ROOFISH.includes(old)&&!YD_ROOFISH.includes(nw)){ydMsg('That square has a roof piece (the dashed square). A square holds one piece, so use <b>Take down</b> on it first, or put your furniture in a square without a roof.');return}
+  if(old===nw){if(!nw||ro===rn0)return;if(rn0)R_[k]=rn0;else delete R_[k];YE.stroke.push({fl:ydFl(),k,old,nw,ro,rn:rn0});try{Audio_.fx('tap')}catch(_){}YE.pop={i:c[0],j:c[1],k:1,t0:performance.now()};ydPopLoop();return}
+  {const fl=ydFl(),H=ydHost(),has=(n,kk)=>!!ydLayP(H,n)[kk];
+    if(sel==='turn'&&fl==='r')return;
+    if(nw&&fl==='r'){
+      if(!YD_ROOFISH.includes(nw)){ydMsg('Only roof pieces go on the roof layer. Tap a floor tab to build the floors.');return}
+      const near=[[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>[0,1,2].some(n=>has(n,(c[0]+a)+','+(c[1]+b))));
+      if(!near){ydMsg('A roof goes over your building. Put it over, or right next to, a wall or a floor.');return}}
+    else if(nw&&YD_ROOFISH.includes(nw)){ydMsg('Roofs go on the <b>Roof</b> tab, on top of your floors. Tap Roof above the plan.');return}
+    if(nw&&fl!=='r'&&fl>0){
+      const below=ydLayP(H,fl-1)[k];
+      if(!below){ydMsg(`Floor ${fl+1} needs a wall or floor under it. Build that square on floor ${fl} first.`);return}
+      if(below==='stairs'){ydMsg('The stairs come up through this square, so keep it clear.');return}}
+    if(nw==='stairs'){
+      if(fl==='r'||fl>=YD_FLOORS-1){ydMsg('These stairs would go up into the roof. The top floor has no stairs.');return}
+      if(has(fl+1,k)){ydMsg('There is a piece in the square above. Take it down first, so the stairs have room.');return}}
+    if(old&&!nw&&fl!=='r'&&fl<YD_FLOORS-1&&has(fl+1,k)){ydMsg(`There is a piece on floor ${fl+2} above this square. Take that down first.`);return}
+  }
   const addC=nw?ydCost(nw):null,remC=old?ydCost(old):null;
   if(!ydCan(y.stock,addC,remC)){
     const def=YP_BY[nw],lack=YD_MATS.filter(([m])=>(y.stock[m]||0)-(def.cost[m]||0)+((remC&&remC[m])||0)<0)[0];
@@ -6404,22 +6462,22 @@ function ydApply(c){
   YD_MATS.forEach(([m])=>{y.stock[m]=(y.stock[m]||0)-((addC&&addC[m])||0)+((remC&&remC[m])||0)});
   if(nw)P_[k]=nw;else delete P_[k];
   if(rn0)R_[k]=rn0;else delete R_[k];
-  YE.stroke.push({k,old,nw,ro,rn:rn0});
+  YE.stroke.push({fl:ydFl(),k,old,nw,ro,rn:rn0});
   const now=performance.now();if(!YE.snd||now-YE.snd>55){YE.snd=now;try{Audio_.fx(nw?'tap':'pop')}catch(_){}}
-  ydMsg('');const s=document.getElementById('ydstock');if(s)s.innerHTML=ydStockHtml();
+  ydMsg('');const s=document.getElementById('ydstock');if(s)s.innerHTML=ydStockHtml();if(nw==='stairs')ydMsg('Stairs placed. On the floor above, build a floor next to this square so there is room to walk.');
   if(nw){YE.pop={i:c[0],j:c[1],k:1,t0:now};ydPopLoop()}else{YE.pop=null;ydRedraw()}}
 function ydUndo(){
-  if(!YE||!YE.undo.length)return;const y=yd(),P_=ydP(),st=YE.undo.pop();
+  if(!YE||!YE.undo.length)return;const y=yd(),H=ydHost(),st=YE.undo.pop();
   for(let i=st.length-1;i>=0;i--){const a=st[i],addC=a.old?ydCost(a.old):null,remC=a.nw?ydCost(a.nw):null;
     YD_MATS.forEach(([m])=>{y.stock[m]=(y.stock[m]||0)-((addC&&addC[m])||0)+((remC&&remC[m])||0)});
-    if(a.old)P_[a.k]=a.old;else delete P_[a.k];{const R_=ydR();if(a.ro)R_[a.k]=a.ro;else delete R_[a.k]}}
+    const P_=ydLayP(H,a.fl||0);if(a.old)P_[a.k]=a.old;else delete P_[a.k];{const R_=ydLayR(H,a.fl||0);if(a.ro)R_[a.k]=a.ro;else delete R_[a.k]}}
   saveState();ydMsg('Undone.');ydRefreshBits()}
 function ydClear(){
-  const P_=ydP(),n=Object.keys(P_).length;if(!n){ydMsg('The plot is already empty.');return}
+  const n=ydCount(ydHost());if(!n){ydMsg('The plot is already empty.');return}
   openSheet(`<div class="center" style="padding:10px"><h2>Put everything back?</h2><p class="sub">All ${n} pieces go back into your stock, and nothing is lost. You can build again straight away.</p>
     <div class="row" style="justify-content:center;gap:10px"><button class="btn btn-ember" data-yd="clear-yes">Put it all back</button><button class="btn btn-ghost" data-yd="clear-no">Keep building</button></div></div>`)}
 function ydClearYes(){
-  const y=yd(),P_=ydP(),tgt=YE?YE.tgt:'plot';Object.keys(P_).forEach(k=>{const c=ydCost(P_[k]);YD_MATS.forEach(([m])=>{y.stock[m]=(y.stock[m]||0)+((c&&c[m])||0)})});ydSetP({});ydSetR({});saveState();ydOpen(tgt);ydMsg('Everything is back in your stock.')}
+  const y=yd(),H=ydHost(),tgt=YE?YE.tgt:'plot';ydRefund(y,H);H.p={};H.rot={};H.up=null;H.rf={};saveState();ydOpen(tgt);ydMsg('Everything is back in your stock.')}
 function ydClose(){
   const tgt=YE?YE.tgt:'plot';YE=null;closeSheet();
   if(tgt!=='plot'){ydReenter();return}
@@ -6429,7 +6487,7 @@ function ydClose(){
 /* ---------- raise it: check the plan, then place it in Your Town (town.js) ---------- */
 function ydRaise(){
   const y=yd(),p=y.p,keys=Object.keys(p);
-  if(keys.length<6){ydMsg('Build a bit more first. A building needs at least 6 pieces.');return}
+  if(ydCount(y)<6){ydMsg('Build a bit more first. A building needs at least 6 pieces.');return}
   if(!keys.some(k=>p[k]==='door')){ydMsg('Your building needs a <b>door</b> so you can walk in. Pick the Door piece and put it in a wall.');return}
   if(y.town.length>=twCap()){const nl=twNextLand();ydMsg(`Your land has room for ${twCap()} buildings.${nl?` It grows after ${nl.more} more day${nl.more===1?'':'s'} of practice.`:''} You can also take one down in the Town Book to make room.`);return}
   y.name=(YE&&YE.name)||y.name||ydDim(y.size).n;saveState();
@@ -6439,11 +6497,11 @@ function ydRaise(){
 const YD_STICKERS=['⭐','❤️','👏','🐉'];
 const ydWho=(f,k)=>(f.names&&f.names[k])||'Someone';
 function ydShow(){
-  const y=yd(),P_=ydP(),n=Object.keys(P_).length,rec=ydRec(),dm=ydCD();
+  const y=yd(),H=ydHost(),P_=H.p,n=ydCount(H),rec=ydRec(),dm=ydCD();
   if(!n){ydMsg('Build something first, then show it to the family.');return}
   const f=Fam.get();f.builds=f.builds||{};const old=f.builds[SAVE_KEY]||{};
   f.names[SAVE_KEY]=f.names[SAVE_KEY]||(S.hero&&S.hero.name)||'Someone';
-  f.builds[SAVE_KEY]={n:(YE&&YE.name)||(rec?rec.n:y.name)||'My build',p:Object.assign({},P_),rot:Object.assign({},ydR()),c:dm.c,r:dm.r,ts:today(),react:old.react||{}};
+  f.builds[SAVE_KEY]={n:(YE&&YE.name)||(rec?rec.n:y.name)||'My build',p:Object.assign({},P_),rot:Object.assign({},H.rot||{}),up:ydCloneH(H).up,rf:Object.assign({},H.rf||{}),c:dm.c,r:dm.r,ts:today(),react:old.react||{}};
   Fam.put(f);if(!rec)y.name=(YE&&YE.name)||y.name;y.shown=today();saveState();
   ydMsg(`Shown! Your brother or sister can see "${f.builds[SAVE_KEY].n}" on the gallery board in the Builder's Yard.`)}
 function ydGallery(){
@@ -6462,20 +6520,22 @@ function ydCopy(k){
   const f=Fam.get(),e=f.builds&&f.builds[k];if(!e)return;const y=yd();
   const need={},have=Object.assign({},y.stock);
   YD_MATS.forEach(([m])=>{need[m]=0});
-  Object.values(e.p).forEach(id=>{const c=ydCost(id);YD_MATS.forEach(([m])=>{need[m]+=(c&&c[m])||0})});
-  Object.values(y.p).forEach(id=>{const c=ydCost(id);YD_MATS.forEach(([m])=>{have[m]+=(c&&c[m])||0})});
+  ydAllIds(e).forEach(id=>{const c=ydCost(id);YD_MATS.forEach(([m])=>{need[m]+=(c&&c[m])||0})});
+  ydAllIds(y).forEach(id=>{const c=ydCost(id);YD_MATS.forEach(([m])=>{have[m]+=(c&&c[m])||0})});
   const lack=YD_MATS.filter(([m])=>have[m]<need[m]),can=!lack.length;
   const rows=YD_MATS.filter(([m])=>need[m]).map(([m,nm,em])=>`<div>${em} ${nm}: needs <b>${need[m]}</b>, you have <b>${have[m]}</b> ${have[m]>=need[m]?'✔':`(${need[m]-have[m]} more)`}</div>`).join('');
-  openSheet(`<div class="center" style="padding:10px"><h2>Build ${esc(ydWho(f,k))}'s ${esc(e.n||'build')}?</h2><p class="sub">${Object.keys(y.p).length?'What is in your yard goes back into your stock first. ':''}You can change your copy freely. The original stays as it is.</p>
+  openSheet(`<div class="center" style="padding:10px"><h2>Build ${esc(ydWho(f,k))}'s ${esc(e.n||'build')}?</h2><p class="sub">${ydCount(y)?'What is in your yard goes back into your stock first. ':''}You can change your copy freely. The original stays as it is.</p>
     <div class="yd-need">${rows}</div><div class="row" style="justify-content:center;gap:10px;margin-top:10px;flex-wrap:wrap">
     <button class="btn btn-ember" data-yd="copy-go" data-k="${k}" data-all="${can?1:0}">${can?'Build it':'Build as much as I can'}</button><button class="btn btn-ghost" data-yd="copy-no">Not now</button></div></div>`)}
 function ydCopyGo(k){
   const f=Fam.get(),e=f.builds&&f.builds[k];if(!e)return;const y=yd();
-  Object.keys(y.p).forEach(q=>{const c=ydCost(y.p[q]);YD_MATS.forEach(([m])=>{y.stock[m]=(y.stock[m]||0)+((c&&c[m])||0)})});y.p={};y.rot={};
+  ydRefund(y,y);y.p={};y.rot={};y.up=null;y.rf={};
   const ec=e.c||24,er=e.r||12;y.size=(ec<=8&&er<=6)?'hut':(ec<=12&&er<=8)?'house':'hall';
-  let placed=0,skipped=0;
-  Object.keys(e.p).sort((a,b)=>{const A=a.split(',').map(Number),B=b.split(',').map(Number);return ydLayer(e.p[a])-ydLayer(e.p[b])||A[1]-B[1]||A[0]-B[0]}).forEach(q=>{
-    const id=e.p[q];if(!YP_BY[id])return;const c=ydCost(id);if(ydCan(y.stock,c,null)){YD_MATS.forEach(([m])=>{y.stock[m]-=(c[m]||0)});y.p[q]=id;if(e.rot&&e.rot[q]&&!YD_FLAT.includes(id))y.rot[q]=e.rot[q];placed++}else skipped++});
+  const E=ydCloneH(e);ydMig(E);let placed=0,skipped=0;
+  [0,1,2,'r'].forEach(n=>{const src=ydLayP(E,n),srot=ydLayR(E,n);
+    Object.keys(src).sort((a,b)=>{const A=a.split(',').map(Number),B=b.split(',').map(Number);return ydLayer(src[a])-ydLayer(src[b])||A[1]-B[1]||A[0]-B[0]}).forEach(q=>{
+      const id=src[q];if(!YP_BY[id])return;const c=ydCost(id);
+      if(ydCan(y.stock,c,null)){YD_MATS.forEach(([m])=>{y.stock[m]-=(c[m]||0)});ydLayP(y,n)[q]=id;if(srot&&srot[q]&&!YD_FLAT.includes(id))ydLayR(y,n)[q]=srot[q];placed++}else skipped++})});
   y.name=e.n||y.name;saveState();Village.refresh&&Village.refresh();
   vsay(skipped?`Built ${placed} pieces. ${skipped} more need materials you do not have yet. Buy more at the crate and add them in the Build screen.`:`Built! All ${placed} pieces are in your yard. Tap the Build sign to change anything.`)}
 
@@ -6487,9 +6547,9 @@ document.addEventListener('click',e=>{
   if(a==='size'){const y=yd();y.size=el.dataset.k;saveState();closeSheet();Village.refresh&&Village.refresh();ydOpen('plot');return}
   if(a==='resize'){YE=null;closeSheet();ydSizeChoice();return}
   if(a==='raise'){ydRaise();return}
-  if(a==='lift'&&YE){YE.lift=!YE.lift;el.textContent=YE.lift?'Put the roof back':'Lift the roof';ydRedraw();ydMsg(YE.lift?'The roof is lifted so you can see inside. Your roof pieces are still there.':'The roof is back.');return}
+  if(a==='fl'&&YE){const f=el.dataset.f==='r'?'r':+el.dataset.f;YE.fl=f;YE.last='';ydTabsRefresh();ydRefreshBits();ydMsg(ydTabMsg(f));return}
   if(a==='face'&&YE){YE.face=(YE.face+1)%4;el.textContent='Faces: '+YD_FACES[YE.face];ydMsg(`The next pieces you place face ${YD_FACES[YE.face].toLowerCase()}. Tap Turn, then a piece, to turn one you have already placed.`);return}
-  if(a==='sel'&&YE){YE.sel=el.dataset.id;if(YE.lift&&YD_ROOFISH.includes(YE.sel)){YE.lift=false;const b=document.getElementById('ydlift');if(b)b.textContent='Lift the roof'}ydRefreshBits();const d=YE.sel==='erase'?'Tap a piece on the plot to take it down. Its materials come back to you.':YE.sel==='turn'?'Tap a piece to turn it a quarter. Front, right, back, left.':`${YP_BY[YE.sel].name}: tap or drag on the plot to place it. It faces ${YD_FACES[YE.face||0].toLowerCase()}.`;ydMsg(d);return}
+  if(a==='sel'&&YE){YE.sel=el.dataset.id;ydRefreshBits();const d=YE.sel==='erase'?'Tap a piece on the plot to take it down. Its materials come back to you.':YE.sel==='turn'?'Tap a piece to turn it a quarter. Front, right, back, left.':`${YP_BY[YE.sel].name}: tap or drag on the plot to place it. It faces ${YD_FACES[YE.face||0].toLowerCase()}.`;ydMsg(d);return}
   if(a==='undo'){ydUndo();return}
   if(a==='clear'){ydClear();return}
   if(a==='clear-yes'){ydClearYes();return}
@@ -6528,6 +6588,8 @@ function townSprites(){
     c.fillStyle='#b07a42';c.fillRect(21,22,18,9);c.fillStyle='#4a3020';c.fillRect(28,25,5,6);c.fillStyle='#d9342b';c.fillRect(40,8,10,3)});
 }
 const twSig=(p,R)=>Object.keys(p).sort().map(k=>k+p[k]+((R&&R[k])||'')).join('|');
+const twSigH=h=>twSig(h.p||{},h.rot)+'|U'+JSON.stringify(h.up||0)+'|R'+twSig(h.rf||{});
+function twBBoxH(h){const m={};ydLayers(h).forEach(L=>Object.keys(L.p).forEach(k=>{m[k]=L.p[k]}));return twBBox(m)}
 function twBBox(p){
   let i0=1e9,j0=1e9,i1=-1,j1=-1;
   for(const k in p){if(!YP_BY[p[k]])continue;const [i,j]=k.split(',').map(Number);if(i<i0)i0=i;if(j<j0)j0=j;if(i>i1)i1=i;if(j>j1)j1=j}
@@ -6535,13 +6597,13 @@ function twBBox(p){
   return {i0,j0,i1,j1,w:i1-i0+1,h:j1-j0+1}}
 /* the small outside picture of a building, made from its own pieces. 2.5 squares of the plan are 1 tile of the town */
 function twExterior(rec){
-  const sig=twSig(rec.p,rec.rot),c=TW.ext[rec.id];if(c&&c.sig===sig)return c;
-  ydSprites();const bb=twBBox(rec.p),K=TW.K,H0=TW.HEAD,fw=Math.max(1,Math.ceil(bb.w*K/40)),fh=Math.max(1,Math.ceil(bb.h*K/40)),Wd=fw*40,Ht=H0+fh*40;
+  const sig=twSigH(rec),c=TW.ext[rec.id];if(c&&c.sig===sig)return c;
+  ydSprites();const bb=twBBoxH(rec),K=TW.K,top=ydTop(rec)+((rec.rf&&Object.keys(rec.rf).length)?1:0),H0=TW.HEAD+Math.ceil(top*YD_STOREY*K/40),fw=Math.max(1,Math.ceil(bb.w*K/40)),fh=Math.max(1,Math.ceil(bb.h*K/40)),Wd=fw*40,Ht=H0+fh*40;
   const offX=(Wd-bb.w*K)/2,offY=fh*40-bb.h*K;
   const spr=mk(Wd,Ht,c=>{c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
     c.fillStyle='rgba(20,34,18,.2)';c.beginPath();c.ellipse(Wd/2,H0+offY+bb.h*K-1,bb.w*K/2+5,Math.max(5,bb.h*K*.3),0,0,6.3);c.fill();
-    ydPieces(c,rec.p,K,offX,H0+offY,bb.i0,bb.j0,null,rec.rot)});
-  const out={sig,spr,fw,fh,ax:Wd/2,ay:Ht,bb,offX,offY};TW.ext[rec.id]=out;return out}
+    ydPiecesH(c,rec,K,offX,H0+offY,bb.i0,bb.j0)});
+  const out={sig,spr,fw,fh,ax:Wd/2,ay:Ht,bb,offX,offY,head:H0};TW.ext[rec.id]=out;return out}
 
 /* ---------- the town's own ground rules: where a building may stand ---------- */
 const twLand=(i,j)=>{const x=i+.5,y=j+.5;return twOpen(i,j)&&TOWNZ.landV(x,y)>.2&&TOWNZ.pathV(x,y)<-.35&&TOWNZ.rockV(x,y)<-.8&&TOWNZ.pondV(x,y)<-.4};
@@ -6565,7 +6627,7 @@ function townBuild(){
   y.town.forEach((b,n)=>{
     const e=twExterior(b);b.fw=e.fw;b.fh=e.fh;const o={};
     if(TW.pop&&TW.pop.id===b.id)o.sqT=TW.pop.t;
-    if(daylight()>.3){const dr=b.door||[e.bb.i0,e.bb.j1];o.glow=[e.offX+(dr[0]-e.bb.i0+.5)*TW.K,TW.HEAD+e.offY+(dr[1]-e.bb.j0+.5)*TW.K-4];o.glowR=24;o.glowCol='255,190,90'}
+    if(daylight()>.3){const dr=b.door||[e.bb.i0,e.bb.j1];o.glow=[e.offX+(dr[0]-e.bb.i0+.5)*TW.K,e.head+e.offY+(dr[1]-e.bb.j0+.5)*TW.K-4];o.glowR=24;o.glowCol='255,190,90'}
     addObj(e.spr,b.x+e.fw/2,b.y+e.fh,e.ax,e.ay,o);
     const cells=[];for(let j=0;j<e.fh;j++)for(let i=0;i<e.fw;i++)cells.push([b.x+i,b.y+j]);
     block(cells,null,'yard:enter:'+n);
@@ -6576,10 +6638,10 @@ const twWarp=(x,y)=>{const [wx,wy]=nearestWalkable(x,y);P.x=wx;P.y=wy;Dg.x=wx-1;
 /* ---------- placing a building (the Age of Empires part) ---------- */
 function twTint(spr,col){const cv=document.createElement('canvas');cv.width=spr.width;cv.height=spr.height;const g=cv.getContext('2d');g.drawImage(spr,0,0);g.globalCompositeOperation='source-atop';g.fillStyle=col;g.fillRect(0,0,cv.width,cv.height);return cv}
 function twDraft(){
-  const y=yd(),p=y.p,keys=Object.keys(p);if(keys.length<6)return null;
+  const y=yd(),p=y.p,keys=Object.keys(p);if(ydCount(y)<6)return null;
   const doors=keys.filter(k=>p[k]==='door').map(k=>k.split(',').map(Number));if(!doors.length)return null;
   doors.sort((a,b)=>b[1]-a[1]||a[0]-b[0]);const d=ydDim(y.size||'hall');
-  return {n:y.name||d.n,s:y.size||'hall',c:d.c,r:d.r,p:Object.assign({},p),rot:Object.assign({},yd().rot||{}),door:doors[0]}}
+  return {n:y.name||d.n,s:y.size||'hall',c:d.c,r:d.r,p:Object.assign({},p),rot:Object.assign({},yd().rot||{}),up:ydCloneH(y).up,rf:Object.assign({},y.rf||{}),door:doors[0]}}
 async function townBegin(){
   if(!twDraft())return;
   zoneState('town').visited=true;   /* the placement bar is the welcome */
@@ -6588,7 +6650,7 @@ async function townBegin(){
   townPlaceStart()}
 function townPlaceStart(){
   const d=twDraft();if(!d)return;
-  const e=twExterior({id:'draft',p:d.p}),spot=twFind(e.fw,e.fh,24-(e.fw>>1),12,-1);
+  const e=twExterior({id:'draft',p:d.p,rot:d.rot,up:d.up,rf:d.rf}),spot=twFind(e.fw,e.fh,24-(e.fw>>1),12,-1);
   if(!spot){vsay("Your town is full. Take a building down in the Town Book to make room.");return}
   TW.TP={d,e};
   VS.place={gx:spot[0],gy:spot[1],fw:e.fw,fh:e.fh,ok:true,cd:0,drag:false,e,tint:{ok:twTint(e.spr,'rgba(80,230,110,.38)'),bad:twTint(e.spr,'rgba(240,70,60,.42)')}};
@@ -6624,8 +6686,8 @@ function townPlaceCommit(){
   const pl=VS.place;if(!pl)return;
   if(!pl.ok){vtoast('It does not fit there. Move it to a green spot.',2200);return}
   const y=yd(),d=TW.TP.d,before=ydRank(y.town.length);
-  const rec={id:'b'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),n:d.n,s:d.s,c:d.c,r:d.r,p:d.p,rot:d.rot||{},x:pl.gx,y:pl.gy,fw:pl.fw,fh:pl.fh,ts:today(),door:d.door,warm:0};
-  y.town.push(rec);y.p={};y.rot={};y.name='';y.size='';saveState();twShare();twChalCheck();
+  const rec={id:'b'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),n:d.n,s:d.s,c:d.c,r:d.r,p:d.p,rot:d.rot||{},up:d.up||[],rf:d.rf||{},x:pl.gx,y:pl.gy,fw:pl.fw,fh:pl.fh,ts:today(),door:d.door,warm:0};
+  y.town.push(rec);y.p={};y.rot={};y.up=null;y.rf={};y.name='';y.size='';saveState();twShare();twChalCheck();
   TW.pop={id:rec.id,t:G.t+.04};townPlaceCancel(true);VS.focus={x:rec.x+rec.fw/2,y:rec.y+rec.fh/2};buildObjects();hud();
   for(let k=0;k<16;k++)parts.push({t:'dust',x:(rec.x+rec.fw*(.1+.8*Math.random()))*T,y:(rec.y+rec.fh)*T+(Math.random()-.5)*8,vx:(Math.random()-.5)*70,vy:-8-Math.random()*22,age:0,life:.9});
   try{Audio_.fx('pop');setTimeout(()=>Audio_.fx('good'),160)}catch(_){}
@@ -6695,23 +6757,43 @@ function twSvDone(){
 
 /* ---------- walking in and out ---------- */
 function twRoomZone(b){
-  const bb=twBBox(b.p),m=3,W_=bb.w+2*m,H_=bb.h+2*m,id='room'+W_+'x'+H_;
+  const bb=twBBoxH(b),m=3,W_=bb.w+2*m,H_=bb.h+2*m,id='room'+W_+'x'+H_;
   let z=ROOMS[id];
   if(!z){z=ROOMS[id]={id,name:'Inside',W:W_,H:H_,pal:PAL_ROOM,room:1,bare:1,notrees:1,noshards:1,days:0,secure:0,msg:'Going inside…',blurb:'',spawn:[3,3],clear:[],stones:[],
     landV:(x,y)=>Math.min(x-1,W_-1-x,y-1,H_-1-y)*.25,rockV:()=>-9,pondV:()=>-9,chanV:()=>-9,pathV:()=>-9,build(){roomBuild(z)}}}
-  z.rec=b;z.visit=!!TW.vis;z.ox=m-bb.i0;z.oy=m-bb.j0;
+  z.rec=b;z.fl=0;z.visit=!!TW.vis;z.ox=m-bb.i0;z.oy=m-bb.j0;
   const d=b.door||[bb.i0,bb.j1];let sp=null;
   for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){const k=(d[0]+dx)+','+(d[1]+dy),id2=b.p[k];
     if(id2&&YP_BY[id2]&&YP_BY[id2].solid&&!YD_ROOFISH.includes(id2))continue;if(!sp||id2==='floor'||id2==='rug')sp=[z.ox+d[0]+dx,z.oy+d[1]+dy];if(id2==='floor'||id2==='rug')break}
   z.spawn=sp||[z.ox+d[0],z.oy+d[1]];
   return z}
 function roomBuild(z){
-  ydSprites();townSprites();const b=z.rec,p=b.p;
-  ydWorldPieces(p,z.ox,z.oy,b.rot);
-  Object.keys(p).forEach(k=>{if(p[k]!=='door')return;const [i,j]=k.split(',').map(Number);trig.set(key(z.ox+i,z.oy+j),'yard:exit')});
+  ydSprites();townSprites();const b=z.rec,fl=z.fl||0;
+  const lay=n=>n===0?(b.p||{}):((b.up&&b.up[n-1]&&b.up[n-1].p)||{}),lrot=n=>n===0?(b.rot||{}):((b.up&&b.up[n-1]&&b.up[n-1].rot)||{}),p=lay(fl);
+  ydWorldPieces(p,z.ox,z.oy,lrot(fl));
+  const cell=k=>{const [i,j]=k.split(',').map(Number);return [z.ox+i,z.oy+j]};
+  if(fl===0)Object.keys(p).forEach(k=>{if(p[k]!=='door')return;const [i,j]=cell(k);trig.set(key(i,j),'yard:exit')});
+  Object.keys(p).forEach(k=>{if(p[k]!=='stairs'||fl>=YD_FLOORS-1)return;const [i,j]=cell(k);trig.set(key(i,j),'yard:up')});
+  if(fl>0){   /* upstairs you can only stand on floor: the rest is open air, and the stairs from below arrive here */
+    const below=lay(fl-1),arr=new Set(Object.keys(below).filter(k=>below[k]==='stairs')),walk=k=>{const id=p[k];return !!id&&(ydFloorish(id)||id==='door'||id==='gate')&&!(YP_BY[id]&&YP_BY[id].solid)};
+    const voidSpr=SPR.twVoid||(SPR.twVoid=mk(40,40,c=>{c.fillStyle='rgba(12,8,24,.62)';c.fillRect(0,0,40,40);c.strokeStyle='rgba(255,255,255,.07)';c.strokeRect(.5,.5,39,39)}));
+    const cells=[];
+    for(let j=0;j<z.H;j++)for(let i=0;i<z.W;i++){const k=(i-z.ox)+','+(j-z.oy);if(walk(k)||arr.has(k))continue;cells.push([i,j]);if(!p[k])addObj(voidSpr,i,j,0,0,{})}
+    block(cells,null,null);
+    arr.forEach(k=>{const [i,j]=cell(k);addObj(ydFaceSpr('stairs',2),i+.5,j+1,20,YP_BY.stairs.h-1,{});trig.set(key(i,j),'yard:down')})}
   const sx=2.5,sy=z.H-2.2,i=Math.floor(sx),j=Math.floor(sy-.3);
   if(!z.visit){addObj(SPR.ydSign,sx,sy,25,72,{});block([[i,j]],null,'yard:edit');hitArea(i,j,[[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1]])}
-  twRoomExtras(z)}
+  if(fl===0)twRoomExtras(z)}
+/* walk onto the stairs: go up or down one floor, arriving on the matching square */
+function ydFloorGo(d){
+  const z=Z;if(!z||!z.room||!z.rec)return;const to=(z.fl||0)+d;if(to<0||to>=YD_FLOORS)return;
+  const ti=Math.floor(P.x),tj=Math.floor(P.y);
+  z.fl=to;buildObjects();hud();G.doorAsked=true;twWarp(ti+.5,tj+.5);
+  vtoast(to===0?'Ground floor':`Floor ${to+1}`,1500);try{Audio_.fx('tap')}catch(_){}
+  if(to>0){   /* if the stairs come out with nowhere to step, offer the way back down */
+    const b=z.rec,pp=(b.up&&b.up[to-1]&&b.up[to-1].p)||{},k=(ti-z.ox)+','+(tj-z.oy);
+    const free=[[1,0],[-1,0],[0,1],[0,-1]].some(([a,c])=>{const id=pp[(ti-z.ox+a)+','+(tj-z.oy+c)];return !!id&&(ydFloorish(id)||id==='door'||id==='gate')&&!(YP_BY[id]&&YP_BY[id].solid)});
+    if(!free)setTimeout(()=>{if(Z===z&&z.fl===to)vsay('You are at the top of the stairs. There is no floor to walk on up here yet. Go back down?',[{label:'Go down',fn:()=>ydFloorGo(-1)},{label:'Stay'}])},500)}}
 async function ydEnter(n){
   const y=yd(),b=y.town[n];if(!b||VS.traveling)return;
   TW.vis=null;const z=twRoomZone(b);TW.cur=n;closeSheetSafe();
@@ -6734,7 +6816,7 @@ function ydEditAsk(){
 /* after changing a building from inside: its size, outside picture and room may all be different now */
 async function ydReenter(){
   const y=yd(),n=TW.cur,b=y.town[n];if(!b)return;
-  if(!Object.keys(b.p).length){y.town.splice(n,1);TW.cur=null;saveState();twShare();await travelTo('town');if(Z===TOWNZ)vsay('That building is empty now, so it has left your town. All its materials are back in your stock.');return}
+  if(!ydCount(b)){y.town.splice(n,1);TW.cur=null;saveState();twShare();await travelTo('town');if(Z===TOWNZ)vsay('That building is empty now, so it has left your town. All its materials are back in your stock.');return}
   TW.ext[b.id]=null;const e=twExterior(b);
   if(e.fw!==b.fw||e.fh!==b.fh){b.fw=e.fw;b.fh=e.fh;if(!townFits(e.fw,e.fh,b.x,b.y,n)){const s=twFind(e.fw,e.fh,b.x,b.y,n);if(s){b.x=s[0];b.y=s[1]}}}
   const dr=Object.keys(b.p).filter(k=>b.p[k]==='door').map(k=>k.split(',').map(Number));b.door=dr.length?dr[0]:b.door;
@@ -6744,11 +6826,11 @@ async function ydReenter(){
 
 function twTakeDownAsk(n){
   const b=yd().town[n];if(!b)return;
-  openSheet(`<div class="center" style="padding:10px"><h2>Take down ${esc(b.n)}?</h2><p class="sub">All ${Object.keys(b.p).length} pieces go back into your stock, so nothing is lost. The building leaves your town.</p>
+  openSheet(`<div class="center" style="padding:10px"><h2>Take down ${esc(b.n)}?</h2><p class="sub">All ${ydCount(b)} pieces go back into your stock, so nothing is lost. The building leaves your town.</p>
     <div class="row" style="justify-content:center;gap:10px"><button class="btn btn-ember" data-yd="bk-down-yes" data-n="${n}">Take it down</button><button class="btn btn-ghost" data-yd="gclose">Keep it</button></div></div>`)}
 function twTakeDown(n){
   const y=yd(),b=y.town[n];if(!b)return;
-  Object.keys(b.p).forEach(k=>{const c=ydCost(b.p[k]);YD_MATS.forEach(([m])=>{y.stock[m]=(y.stock[m]||0)+((c&&c[m])||0)})});
+  ydRefund(y,b);
   y.town.splice(n,1);TW.ext[b.id]=null;saveState();twShare();closeSheetSafe();if(Z===TOWNZ){buildObjects();hud()}
   vtoast(`${b.n} is down. Its materials are back in your stock.`,3000)}
 /* the remaining sheet buttons (called from yard.js's click handler) */
@@ -6765,7 +6847,7 @@ function townClick(a,el){
   if(a==='bk-down-yes'){twTakeDown(+el.dataset.n);return}
   if(a==='bk-place'){closeSheetSafe();townBegin();return}
 }
-const YardApi={lbox:()=>ltGrownBox(),face:(id,f)=>ydFaceSpr(id,f),lantern:()=>({on:ltOn(),left:ltState().left,relit:ltState().relit,ok:ltOK(),frac:ltFrac()}),ltTick:()=>ltTick(),ltOut:()=>ltOut(true),gbox:()=>twGrownBox(),share:()=>twShare(),land:()=>({level:twLevel(),cap:twCap(),open:twOpen}),uses:()=>TW_USES,wet:(b)=>twWet(b),storm:(n)=>twStorm(n),useSheet:(n)=>twUseSheet(n),visitList:()=>twVisitList(),visitIn:(k,i)=>twVisitIn(k,i),chal:()=>TW_CH,chalCheck:()=>twChalCheck(),lego:()=>twLegoText(),week:()=>twWeek(),roomExtras:(z)=>twRoomExtras(z),y:()=>yd(),dims:ydDim,enter:ydEnter,exit:ydExit,begin:townBegin,commit:townPlaceCommit,cancel:townPlaceCancel,fits:townFits,find:twFind,ext:twExterior,bbox:twBBox,TW,place:()=>VS.place,zone:()=>TOWNZ,rooms:ROOMS,survey:townSurvey,questions:twQuestions,tap:townPlaceTap,tick:townPlaceTick,book:townBook,rank:ydRank,roomZone:twRoomZone,ydOpen,ydApply:(c)=>ydApply(c),editor:()=>YE};
+const YardApi={extURL:n=>twExterior(yd().town[n]).spr.toDataURL(),floor:d=>ydFloorGo(d),floorNow:()=>(Z&&Z.fl)||0,lbox:()=>ltGrownBox(),face:(id,f)=>ydFaceSpr(id,f),lantern:()=>({on:ltOn(),left:ltState().left,relit:ltState().relit,ok:ltOK(),frac:ltFrac()}),ltTick:()=>ltTick(),ltOut:()=>ltOut(true),gbox:()=>twGrownBox(),share:()=>twShare(),land:()=>({level:twLevel(),cap:twCap(),open:twOpen}),uses:()=>TW_USES,wet:(b)=>twWet(b),storm:(n)=>twStorm(n),useSheet:(n)=>twUseSheet(n),visitList:()=>twVisitList(),visitIn:(k,i)=>twVisitIn(k,i),chal:()=>TW_CH,chalCheck:()=>twChalCheck(),lego:()=>twLegoText(),week:()=>twWeek(),roomExtras:(z)=>twRoomExtras(z),y:()=>yd(),dims:ydDim,enter:ydEnter,exit:ydExit,begin:townBegin,commit:townPlaceCommit,cancel:townPlaceCancel,fits:townFits,find:twFind,ext:twExterior,bbox:twBBox,TW,place:()=>VS.place,zone:()=>TOWNZ,rooms:ROOMS,survey:townSurvey,questions:twQuestions,tap:townPlaceTap,tick:townPlaceTick,book:townBook,rank:ydRank,roomZone:twRoomZone,ydOpen,ydApply:(c)=>ydApply(c),editor:()=>YE};
 
 /* ===== Builder's Update part 2 (v2.9.0): land that grows, what a building is for, who lives there, visits, challenges,
    the storm test, the weekly real-LEGO challenge and the grown-up's sticker. Loaded after town.js; shares its scope. ===== */
@@ -6836,7 +6918,7 @@ function twUseSay(){
 function twShare(){
   try{const y=yd(),f=Fam.get();f.names[SAVE_KEY]=f.names[SAVE_KEY]||(S.hero&&S.hero.name)||'Someone';f.towns=f.towns||{};
     const old=(f.towns[SAVE_KEY]&&f.towns[SAVE_KEY].b)||[];
-    f.towns[SAVE_KEY]={b:y.town.map(b=>{const o=old.find(q=>q.id===b.id);return {id:b.id,n:b.n,s:b.s,c:b.c,r:b.r,p:b.p,rot:b.rot||{},door:b.door,use:b.use||'',res:b.res||'',storm:b.storm||0,dad:b.dad||null,react:(o&&o.react)||{}}})};
+    f.towns[SAVE_KEY]={b:y.town.map(b=>{const o=old.find(q=>q.id===b.id);return {id:b.id,n:b.n,s:b.s,c:b.c,r:b.r,p:b.p,rot:b.rot||{},up:b.up||[],rf:b.rf||{},door:b.door,use:b.use||'',res:b.res||'',storm:b.storm||0,dad:b.dad||null,react:(o&&o.react)||{}}})};
     Fam.put(f)}catch(_){}}
 const twOthers=()=>{const f=Fam.get(),t=f.towns||{};return Object.keys(t).filter(k=>k!==SAVE_KEY&&t[k]&&t[k].b&&t[k].b.length)};
 function twVisitList(){
@@ -6892,7 +6974,7 @@ function twLegoHtml(){
 
 /* ---------- the storm test ---------- */
 function twWet(b){
-  const p=b.p,bb=twBBox(p),solid=k=>{const id=p[k];if(!id)return false;if(id==='door')return true;const d=YP_BY[id];return !!(d&&d.solid&&!d.fl)};
+  const p=b.p,bb=twBBox(p),cov=k=>!!((b.rf&&b.rf[k])||(b.up&&b.up.some(u=>u&&u.p&&u.p[k]))),solid=k=>{const id=p[k];if(cov(k))return true;if(!id)return false;if(id==='door')return true;const d=YP_BY[id];return !!(d&&d.solid&&!d.fl)};
   const wet=new Set(),seen=new Set(),q=[[bb.i0-1,bb.j0-1]];seen.add((bb.i0-1)+','+(bb.j0-1));
   while(q.length){const [i,j]=q.pop();for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=i+dx,y=j+dy;if(x<bb.i0-1||x>bb.i1+1||y<bb.j0-1||y>bb.j1+1)continue;const k=x+','+y;if(seen.has(k)||solid(k))continue;seen.add(k);q.push([x,y]);if(ydFloorish(p[k]))wet.add(k)}}
   return {floors:Object.keys(p).filter(k=>ydFloorish(p[k])).length,wet:[...wet]}}

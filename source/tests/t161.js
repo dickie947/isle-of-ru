@@ -1,0 +1,21 @@
+/* a building made before floors and the roof layer: its roofs move into the roof layer, and you can still walk in */
+const {open,create,sleep}=require('./th.js');
+const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)process.exitCode=1};
+(async()=>{const {b,page,errs}=await open({viewport:{width:1024,height:768}});await page.waitForFunction(()=>window.EmberIsle);await create(page);
+ const ev=(f,a)=>page.evaluate(f,a);
+ await ev(()=>{const S=EmberIsle.state();S.day.trained=true;S.days=['a'];S.yard={stock:{plank:60,stone:40,straw:40,rope:20,cloth:20},p:{},crate:'',name:'',intro:true,size:'house'};EmberIsle.Village.travelTo('yard')});
+ await sleep(7000);
+ await ev(()=>{const S=EmberIsle.state(),p={};for(let j=1;j<=6;j++)for(let i=1;i<=10;i++)p[i+','+j]=(i===1||i===10||j===1||j===6)?'wallW':'roof';p['5,6']='door';S.yard.p=p;S.yard.size='house';S.yard.town=[];
+   S.yard.town.push({id:'old1',n:'Old hut',s:'house',c:12,r:8,p:Object.assign({},p),rot:{},x:20,y:10,fw:4,fh:3,ts:'2026-12-01',door:[5,6],warm:1})});
+ await ev(()=>EmberIsle.Village.runAct('yard:build'));await sleep(700);
+ const r=await ev(()=>{const y=EmberIsle.state().yard;return {pRoof:Object.values(y.p).filter(v=>v==='roof').length,rf:Object.keys(y.rf||{}).length,oldPRoof:Object.values(y.town[0].p).filter(v=>v==='roof').length,oldRf:Object.keys(y.town[0].rf||{}).length}});
+ console.log(JSON.stringify(r));
+ ok(r.pRoof===0&&r.rf===32,'roofs of an older plot move into the roof layer (32)');
+ ok(r.oldPRoof===0&&r.oldRf===32,'and so do roofs of a building already in the town');
+ await page.click('[data-yd="close"]');await sleep(800);
+ await ev(()=>document.querySelectorAll('#vdbtn button').forEach(b=>b.click()));
+ await ev(async()=>{await EmberIsle.Village.yard.enter(0)});await sleep(1800);
+ ok(await ev(()=>!!EmberIsle.Village.zone().room),'an older roofed building can still be entered');
+ const sp=await ev(()=>{const z=EmberIsle.Village.zone(),d=z.rec.door;return z.spawn[0]!==z.ox+d[0]||z.spawn[1]!==z.oy+d[1]});
+ ok(sp,'you arrive beside the door, not on it');
+ console.log('errs',JSON.stringify(errs));await b.close()})();

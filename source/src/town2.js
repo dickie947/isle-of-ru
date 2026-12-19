@@ -67,7 +67,7 @@ function twUseSay(){
 function twShare(){
   try{const y=yd(),f=Fam.get();f.names[SAVE_KEY]=f.names[SAVE_KEY]||(S.hero&&S.hero.name)||'Someone';f.towns=f.towns||{};
     const old=(f.towns[SAVE_KEY]&&f.towns[SAVE_KEY].b)||[];
-    f.towns[SAVE_KEY]={b:y.town.map(b=>{const o=old.find(q=>q.id===b.id);return {id:b.id,n:b.n,s:b.s,c:b.c,r:b.r,p:b.p,rot:b.rot||{},door:b.door,use:b.use||'',res:b.res||'',storm:b.storm||0,dad:b.dad||null,react:(o&&o.react)||{}}})};
+    f.towns[SAVE_KEY]={b:y.town.map(b=>{const o=old.find(q=>q.id===b.id);return {id:b.id,n:b.n,s:b.s,c:b.c,r:b.r,p:b.p,rot:b.rot||{},up:b.up||[],rf:b.rf||{},door:b.door,use:b.use||'',res:b.res||'',storm:b.storm||0,dad:b.dad||null,react:(o&&o.react)||{}}})};
     Fam.put(f)}catch(_){}}
 const twOthers=()=>{const f=Fam.get(),t=f.towns||{};return Object.keys(t).filter(k=>k!==SAVE_KEY&&t[k]&&t[k].b&&t[k].b.length)};
 function twVisitList(){
@@ -123,7 +123,7 @@ function twLegoHtml(){
 
 /* ---------- the storm test ---------- */
 function twWet(b){
-  const p=b.p,bb=twBBox(p),solid=k=>{const id=p[k];if(!id)return false;if(id==='door')return true;const d=YP_BY[id];return !!(d&&d.solid&&!d.fl)};
+  const p=b.p,bb=twBBox(p),cov=k=>!!((b.rf&&b.rf[k])||(b.up&&b.up.some(u=>u&&u.p&&u.p[k]))),solid=k=>{const id=p[k];if(cov(k))return true;if(!id)return false;if(id==='door')return true;const d=YP_BY[id];return !!(d&&d.solid&&!d.fl)};
   const wet=new Set(),seen=new Set(),q=[[bb.i0-1,bb.j0-1]];seen.add((bb.i0-1)+','+(bb.j0-1));
   while(q.length){const [i,j]=q.pop();for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=i+dx,y=j+dy;if(x<bb.i0-1||x>bb.i1+1||y<bb.j0-1||y>bb.j1+1)continue;const k=x+','+y;if(seen.has(k)||solid(k))continue;seen.add(k);q.push([x,y]);if(ydFloorish(p[k]))wet.add(k)}}
   return {floors:Object.keys(p).filter(k=>ydFloorish(p[k])).length,wet:[...wet]}}

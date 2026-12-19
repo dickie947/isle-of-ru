@@ -515,3 +515,11 @@ To ask Ruan: what he would most like to build, and what is missing from the Yard
   - Tests: t157 (generators with independent checks), t158 (on-screen: drag, tap, count, dark mode, portrait).
 - v2.17.1 (mini update, built, waiting for Go) from Merryn's roof test: roofs in rows now join into one sheet (no gaps between rows); roofs are walked under in the town and inside rooms, and the door now lets you in when the inside is roofed; while the roof is lifted its squares show as dashed squares, and a rug or furniture cannot silently replace a hidden roof square (a message explains). Known limit: a square holds one piece, so furniture under a roof needs a real roof layer (not built; offered).
   - Test: t159.
+- v2.18.0 (built, waiting for Go): multi-storey buildings and a real roof layer, from Merryn's roof test.
+  - Tabs above the plan: Ground floor, Floor 2, Floor 3, Roof. Each floor is its own plan; the floor below shows faintly underneath. A piece on an upper floor needs a wall or floor on the floor below; a piece cannot be taken down while something stands on it.
+  - Stairs piece (3 planks): walk onto it to go up; the square above becomes the top of the stairs and is kept clear. Walking onto it again goes back down. If there is nowhere to step upstairs, the game offers to go back down.
+  - Roof layer: roof pieces only go on the Roof tab, over or right next to a floor or wall. Rooms can be furnished and roofed at once. Older roofs in a build move into the roof layer automatically.
+  - From outside each floor stands one storey higher and the roof sits on top. Inside, an upper floor shows only the squares you can stand on, with dark open air elsewhere. Storm test: a square under a roof or an upper floor stays dry.
+  - Sharing, gallery copy, take-down and "Put everything back" all handle every floor and the roof. The "Lift the roof" button is gone (no longer needed).
+  - Not built: upper floors and roof are not shown on the plot in the Yard island itself (they show in the editor and the town); gallery pictures show the ground floor only.
+  - Tests: t160 (floors, rules, stairs both ways, exterior), t161 (older roofs migrate and can be entered); t150 retired.
