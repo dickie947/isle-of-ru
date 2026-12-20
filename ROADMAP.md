@@ -524,7 +524,7 @@ To ask Ruan: what he would most like to build, and what is missing from the Yard
   - Not built: upper floors and roof are not shown on the plot in the Yard island itself (they show in the editor and the town); gallery pictures show the ground floor only.
   - Tests: t160 (floors, rules, stairs both ways, exterior), t161 (older roofs migrate and can be entered); t150 retired.
 
-## v2.19.0: Merryn's Daily Quests: Map, Word and Science (built Sun 20 Dec, waiting for Go)
+## v2.19.0: Merryn's Daily Quests: Map, Word and Science (pushed Sun 20 Dec)
 - A short daily quest for Merryn on the Mist Map style: 6 questions, about 10 minutes, once a day, no timer. Wrong answer: the answer is explained, then the same kind comes again with new items (up to three tries). Reward: 3 embers. Done once a day after practice; Ruan's Trial Hall is untouched.
 - Rotation: Mon and Thu Map Quest (UK Year 2/3 geography), Tue and Fri Word Quest (English vocabulary), Wed and Sat Science Quest (Year 2/3 science), Sunday she chooses. Levels start easy and rise as she does well.
 - 20 patches on her own mist map: The Map Isles (8: capitals, the four countries, hills and rivers, seas, continents, oceans, hot and cold places, maps and compass), Word Wharf (4: same meaning, opposites, what does it mean, which word fits), Discovery Dunes (8: plants, animals and us, habitats and food chains, materials, forces and magnets, light and shadows, electricity and sound, Earth and space).
