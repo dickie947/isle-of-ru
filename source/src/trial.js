@@ -7,10 +7,10 @@
    right answers. The Builder's Yard opens only after the daily practice AND the day's Trial Hall (Sunday is a rest day).
    Ruan only by default (Grown-ups can switch it on for anyone). All questions are original; they copy the STYLE of the Abingdon
    familiarisation test, never its wording. */
-const TH_NAMES={maths:'Maths',english:'English',reason:'Verbal and Non-Verbal Reasoning',puzzles:'Puzzles and Problem Solving',cc:'Creative Comprehension',mixed:'Mixed sitting'};
+const TH_NAMES={maths:'Maths',english:'English',reason:'Verbal and Non-Verbal Reasoning',puzzles:'Puzzles and Problem Solving',cc:'Creative Comprehension',mixed:'Mixed sitting',geo:'Map Quest'};
 const TH_BY_DAY={1:'maths',2:'english',3:'reason',4:'puzzles',5:'cc',6:'mixed',0:null};   /* getDay(): 0 is Sunday */
 const TH_BUILT=['maths','reason','english','puzzles'];      /* sections that have questions so far; a day whose section is not built yet uses Maths */
-const TH_COUNT=8, TH_EMBERS=3;
+const TH_COUNT=8, TH_EMBERS=3, GEO_COUNT=6;
 /* Norse pieces for the Builder's Yard, earned by finishing a section's Trial Hall day (players with no Trial Hall have them all from the start, and everyone sees the daily commission) (the ember shop is unchanged: a piece still costs ordinary materials) */
 const TH_PIECES={maths:['rune','Rune stone'],reason:['shield','Shield wall'],english:['prow','Dragon prow'],puzzles:['mead','Mead hall roof']};
 /* one building brief a day, shown after the Trial Hall with a teaser for tomorrow (index = getDay()) */
@@ -40,6 +40,10 @@ const Trial=(function(){
     if(want===null)return {rest:true,key:null,name:'Rest day'};
     const built=want==='mixed'||TH_BUILT.includes(want);
     return {rest:false,want,key:want==='mixed'?'mixed':built?want:'maths',name:TH_NAMES[want==='mixed'?'mixed':built?want:'maths'],fallback:!built&&want!=='mixed',exam:want==='mixed'||!!(S.settings&&S.settings.trialExam)};}
+  function geoOn(){ if(!S||!S.dragon)return false; if(S.settings&&typeof S.settings.geo==='boolean')return S.settings.geo;
+    return /^merryn$/i.test(((S.hero&&S.hero.name)||'').trim()); }
+  const geoDone=()=>!!(S.day&&S.day.geo==='done');
+  const geoPending=()=>geoOn()&&!!S.day&&!!S.day.trained&&!geoDone();
   const doneToday=()=>!!(S.day&&S.day.trial==='done');
   function gateOK(){ if(!enabled()||(S.settings&&S.settings.exploreAny))return true; return doneToday()||todays().rest; }
   function pill(){ if(!enabled())return ''; return doneToday()?'Trial Hall done. ':todays().rest?'Rest day. ':'Next: the Trial Hall. '; }
@@ -228,7 +232,7 @@ const Trial=(function(){
     {id:'gift',d:'thing',w:['gift','present','donation','offering']},{id:'rubbish',d:'thing',w:['rubbish','garbage','waste','litter']},
     {id:'journey',d:'thing',w:['journey','voyage','trip','expedition']},{id:'enemy',d:'thing',w:['enemy','foe','rival','adversary']},
     {id:'danger',d:'thing',w:['danger','peril','hazard','threat']},{id:'ruler',d:'thing',w:['ruler','monarch','sovereign','emperor']}];
-  const OPP=[['tiny','huge'],['happy','sad'],['begin','finish'],['shout','whisper'],['calm','angry'],['brave','afraid']];
+  const GEO_OPP=[['tiny','huge'],['happy','sad'],['begin','finish'],['shout','whisper'],['calm','angry'],['brave','afraid']];
   const gById=id=>SYN.find(g=>g.id===id);
   const ODD=[
     {id:'birds',w:['eagle','raven','sparrow','falcon','robin','owl','swan']},{id:'trees',w:['oak','birch','willow','pine','maple','elm']},
@@ -266,7 +270,7 @@ const Trial=(function(){
       return {html:`Which word means the <b>same</b> as <b>${t}</b>?`,kind:'choice',opts:shuffle(o),expl:`"${s}" and "${t}" mean nearly the same thing.`}}},
    {id:'opposite',name:'Opposite meaning',first:'Think of what the word means first. Then look for its opposite. A word that means the same is a trap.',
     gen(lv){
-      const pr=pick(OPP),flip=Math.random()<.5,g1=gById(flip?pr[1]:pr[0]),g2=gById(flip?pr[0]:pr[1]);
+      const pr=pick(GEO_OPP),flip=Math.random()<.5,g1=gById(flip?pr[1]:pr[0]),g2=gById(flip?pr[0]:pr[1]);
       const t=pick(g1.w),a=pick(g2.w),syn=pick(g1.w.filter(x=>x!==t));
       const far=shuffle(SYN.filter(x=>x.d!==g1.d&&x.d!==g2.d)),ds=far.slice(0,3).map(x=>pick(x.w));
       const o=[{v:a,t:a,ok:true,why:''},{v:syn,t:syn,ok:false,why:`"${syn}" means the same as "${t}", not the opposite.`}].concat(ds.map(w=>({v:w,t:w,ok:false,why:`"${w}" is not the opposite of "${t}".`})));
@@ -972,9 +976,249 @@ const Trial=(function(){
    {id:'pzpath',name:'Draw the paths',first:'Count each picture first. Then start with the path that has the least room. Paths cannot cross or touch.',gen:pzPath},
    {id:'pzpics',name:'Pictures in frames',first:'Do not guess. Decide what goes in the first frame, then try every way to fill the rest. Then change the first picture.',gen:pzPics}];
 
+  /* ---------- MAP QUEST (Merryn): geography for Year 2 and 3 of the UK national curriculum ---------- */
+  const GEO_CAP={England:'London',Scotland:'Edinburgh',Wales:'Cardiff','Northern Ireland':'Belfast'};
+  const GEO_CITYX=['Dublin','Manchester','Glasgow','Birmingham','Swansea','Paris'];
+  const geoQ=(html,correct,wrongs,expl,whyFn,diag)=>{const q={html,kind:'single',opts:opts(correct,wrongs.map(v=>[v,whyFn?whyFn(v):'That is a different answer. The answer below shows how it works.']),null,{}),expl};if(diag)q.html=html+`<div style="margin:8px 0">${diag}</div>`;return q};
+  function geoCap(lv){
+    const ctry=Object.keys(GEO_CAP),c=pick(ctry),cap=GEO_CAP[c],other=ctry.filter(x=>x!==c);
+    if(lv>=2&&Math.random()<.5){   /* the other way round */
+      const rev=Object.keys(GEO_CAP).find(k=>GEO_CAP[k]===cap);
+      return geoQ(`<b>${cap}</b> is the capital city of which country?`,rev,other,`${cap} is the capital city of ${rev}. The four capitals are London (England), Edinburgh (Scotland), Cardiff (Wales) and Belfast (Northern Ireland).`,v=>`The capital of ${v} is ${GEO_CAP[v]}, not ${cap}.`)}
+    const wrong=shuffle(other.map(x=>GEO_CAP[x]).concat(lv>=2?GEO_CITYX:['Dublin'])).slice(0,4);
+    const owner=v=>{const k=Object.keys(GEO_CAP).find(x=>GEO_CAP[x]===v);return k?`${v} is the capital of ${k}. It is not the capital of ${c}.`:`${v} is a big city, but it is not the capital of ${c}.`};
+    return geoQ(`What is the capital city of <b>${c}</b>?`,cap,wrong,`The capital city of ${c} is ${cap}. The four capitals are London (England), Edinburgh (Scotland), Cardiff (Wales) and Belfast (Northern Ireland).`,owner)}
+  const GEO_UK=[
+   ['Which country is to the <b>north</b> of England?','Scotland',['Wales','Northern Ireland','France','Ireland'],'Scotland is the country north of England. Wales is to the west.'],
+   ['Which country is to the <b>west</b> of England?','Wales',['Scotland','Northern Ireland','France','Spain'],'Wales is the country on the west side of England. Scotland is to the north.'],
+   ['How many countries are in the United Kingdom?','4',['3','5','2','6'],'The United Kingdom has four countries: England, Scotland, Wales and Northern Ireland.'],
+   ['Which three countries are on the island called Great Britain?','England, Scotland and Wales',['England, Wales and Northern Ireland','Scotland, Wales and Northern Ireland','England, Scotland and Northern Ireland','England, Ireland and Wales'],'Great Britain is the big island with England, Scotland and Wales on it. Northern Ireland is on a different island, with the Republic of Ireland.'],
+   ['Which country of the United Kingdom is on the island of Ireland?','Northern Ireland',['Wales','Scotland','England','France'],'Northern Ireland shares the island of Ireland with the Republic of Ireland. It is not on Great Britain.'],
+   ['Which country is the <b>biggest</b> of the four in the United Kingdom?','England',['Scotland','Wales','Northern Ireland','Ireland'],'England is the biggest of the four countries, and most people live there. Scotland is the next biggest.'],
+   ['The flag with a red cross on white is the flag of which country?','England',['Scotland','Wales','Northern Ireland','France'],'The red cross on a white background is the flag of England, the cross of St George. Scotland has a white cross on blue. Wales has a red dragon.'],
+   ['Which country has a red dragon on its flag?','Wales',['England','Scotland','Northern Ireland','France'],'The flag of Wales has a red dragon on it. Ru and Ember would like it.']];
+  function geoUk(lv){const it=pick(GEO_UK);const k=it[1],wr=shuffle(it[2]).slice(0,4);return geoQ(it[0],k,wr,it[3],v=>`${it[3]}`)}
+  const GEO_LAND=[
+   ['Ben Nevis','the highest mountain in the United Kingdom','Scotland',['Wales','England','Northern Ireland']],
+   ['Snowdon','the highest mountain in Wales','Wales',['Scotland','England','Northern Ireland']],
+   ['Scafell Pike','the highest mountain in England','England',['Scotland','Wales','Northern Ireland']],
+   ['Slieve Donard','the highest mountain in Northern Ireland','Northern Ireland',['Scotland','Wales','England']]];
+  const GEO_RIV=[['the River Thames','London'],['the River Clyde','Glasgow'],['the River Mersey','Liverpool'],['the River Tyne','Newcastle'],['the River Severn','Gloucester']];
+  function geoLand(lv){
+    if(Math.random()<.5){const it=pick(GEO_LAND);
+      if(lv>=2&&Math.random()<.5)return geoQ(`<b>${it[0]}</b> is a mountain. In which country is it?`,it[2],it[3].concat(['Ireland']),`${it[0]} is ${it[1]}. It is in ${it[2]}.`,v=>`${it[0]} is not in ${v}. It is in ${it[2]}.`);
+      const names=GEO_LAND.map(x=>x[0]);return geoQ(`Which mountain is in <b>${it[2]}</b>?`,it[0],names.filter(n=>n!==it[0]).concat(['Mount Everest']).slice(0,4),`${it[0]} is ${it[1]}.`,v=>{const o=GEO_LAND.find(x=>x[0]===v);return o?`${v} is in ${o[2]}, not ${it[2]}.`:`Mount Everest is the highest mountain in the whole world, but it is far away in Asia.`})}
+    const it=pick(GEO_RIV);const all=GEO_RIV.map(x=>x[1]);
+    return geoQ(`<b>${it[0].replace('the ','The ')}</b> flows through which city?`,it[1],all.filter(c=>c!==it[1]).concat(['Cardiff']).slice(0,4),`${it[0].replace('the ','The ')} flows through ${it[1]}. Cities are often built beside a river.`,v=>{const o=GEO_RIV.find(x=>x[1]===v);return o?`${o[0].replace('the ','The ')} flows through ${v}.`:`That city is not on this river.`})}
+  const GEO_SEA=[
+   ['Which sea is on the <b>east</b> side of England and Scotland?','The North Sea',['The Irish Sea','The English Channel','The Mediterranean Sea','The Red Sea'],'The North Sea is on the east coast of England and Scotland.'],
+   ['Which sea is <b>between</b> Great Britain and Ireland?','The Irish Sea',['The North Sea','The English Channel','The Black Sea','The Baltic Sea'],'The Irish Sea lies between Great Britain and Ireland.'],
+   ['Which water is between the south of England and France?','The English Channel',['The North Sea','The Irish Sea','The Red Sea','The Black Sea'],'The English Channel is the narrow sea between southern England and France.'],
+   ['Which big ocean is to the <b>west</b> of the United Kingdom?','The Atlantic Ocean',['The Pacific Ocean','The Indian Ocean','The Arctic Ocean','The Southern Ocean'],'The Atlantic Ocean is to the west of the United Kingdom. It is between Europe and America.'],
+   ['The United Kingdom is an <b>island</b> country. What does island mean?','Land with water all round it',['Land with mountains all round it','A very hot place','A place with no people','A big city'],'An island is land with water all the way round it. Great Britain is an island.']];
+  function geoSea(lv){const it=pick(GEO_SEA);return geoQ(it[0],it[1],shuffle(it[2]).slice(0,4),it[3],v=>`${it[3]}`)}
+  const GEO_CONT=[['Egypt','Africa'],['Kenya','Africa'],['Nigeria','Africa'],['India','Asia'],['China','Asia'],['Japan','Asia'],['France','Europe'],['Spain','Europe'],['Italy','Europe'],['Canada','North America'],['Mexico','North America'],['the United States','North America'],['Brazil','South America'],['Peru','South America'],['Argentina','South America'],['Australia','Oceania']];
+  const GEO_CONTS=['Africa','Antarctica','Asia','Europe','North America','Oceania','South America'];
+  function geoCont(lv){
+    if(lv>=3&&Math.random()<.4){const f=pick([['How many continents are there?','7',['5','6','8','9'],'There are seven continents: Africa, Antarctica, Asia, Europe, North America, Oceania and South America.'],['Which is the <b>biggest</b> continent?','Asia',['Europe','Africa','Antarctica','Oceania'],'Asia is the biggest continent, and the most people live there.'],['Which continent is the <b>coldest</b>, covered in ice, with penguins?','Antarctica',['Africa','Asia','Europe','Oceania'],'Antarctica is the coldest continent. It is at the South Pole and nearly all of it is covered in ice.'],['Which continent do we live on?','Europe',['Asia','Africa','North America','Oceania'],'The United Kingdom is in Europe.']]);return geoQ(f[0],f[1],f[2],f[3],v=>`${f[3]}`)}
+    const it=pick(GEO_CONT);const wr=shuffle(GEO_CONTS.filter(c=>c!==it[1])).slice(0,4);
+    return geoQ(`<b>${it[0].replace(/^the /,'the ')}</b> is a country. Which continent is it in?`,it[1],wr,`${it[0].replace(/^t/,'T')} is in ${it[1]}. The seven continents are Africa, Antarctica, Asia, Europe, North America, Oceania and South America.`,v=>`It is not in ${v}. It is in ${it[1]}.`)}
+  const GEO_OC=[
+   ['Which is the <b>biggest</b> ocean in the world?','The Pacific Ocean',['The Atlantic Ocean','The Indian Ocean','The Arctic Ocean','The Southern Ocean'],'The Pacific Ocean is the biggest ocean. It is bigger than all the land put together.'],
+   ['Which ocean is round the <b>North Pole</b>, and is icy?','The Arctic Ocean',['The Pacific Ocean','The Indian Ocean','The Atlantic Ocean','The Southern Ocean'],'The Arctic Ocean is round the North Pole. Much of it is frozen.'],
+   ['Which ocean is round <b>Antarctica</b>, at the bottom of the world?','The Southern Ocean',['The Arctic Ocean','The Indian Ocean','The Atlantic Ocean','The Pacific Ocean'],'The Southern Ocean is round Antarctica, at the bottom of the world.'],
+   ['Which ocean is between <b>Europe and America</b>?','The Atlantic Ocean',['The Pacific Ocean','The Indian Ocean','The Arctic Ocean','The Southern Ocean'],'The Atlantic Ocean lies between Europe and America. A ship from the United Kingdom to New York crosses it.'],
+   ['Which ocean is to the south of <b>India</b>?','The Indian Ocean',['The Atlantic Ocean','The Arctic Ocean','The Pacific Ocean','The Southern Ocean'],'The Indian Ocean is to the south of India, and it is named after India.'],
+   ['How many oceans are there?','5',['3','4','6','7'],'There are five oceans: Pacific, Atlantic, Indian, Southern and Arctic.']];
+  function geoOcean(lv){const it=pick(GEO_OC);return geoQ(it[0],it[1],shuffle(it[2]).slice(0,4),it[3],v=>`${it[3]}`)}
+  const GEO_CLI=[
+   ['Which place is the <b>hottest</b>: near the Equator, or near the North Pole?','Near the Equator',['Near the North Pole','Near the South Pole','The same everywhere'],'The Equator is the line round the middle of the Earth. The sun shines straight down there, so it is hot. The poles are at the top and bottom, and are very cold.'],
+   ['Where do <b>polar bears</b> live?','The Arctic, near the North Pole',['Antarctica, near the South Pole','In the desert','In a hot rainforest'],'Polar bears live in the Arctic, near the North Pole. There are no polar bears in Antarctica.'],
+   ['Where do <b>penguins</b> like emperor penguins live?','Antarctica, near the South Pole',['The Arctic, near the North Pole','In the desert','In a hot rainforest'],'Emperor penguins live in Antarctica, near the South Pole. It is the coldest place on Earth.'],
+   ['Which animal lives in a hot, dry <b>desert</b>?','A camel',['A polar bear','A penguin','A seal'],'A camel can live in a hot desert, because it can go a long time without water.'],
+   ['A hot, wet forest near the Equator is called a …','Rainforest',['Desert','Glacier','Meadow'],'A rainforest is a hot, wet forest near the Equator. Parrots and monkeys live there.'],
+   ['The North Pole and the South Pole are the two …','Coldest places on Earth',['Hottest places on Earth','Biggest cities','Longest rivers'],'The North Pole and the South Pole are at the top and bottom of the Earth. They are very cold and covered in ice and snow.'],
+   ['What do we call a very hot, dry place with sand and few plants?','A desert',['A rainforest','A glacier','A harbour'],'A desert is hot and dry, with very little rain. The Sahara is the biggest hot desert.']];
+  function geoClim(lv){const it=pick(GEO_CLI);return geoQ(it[0],it[1],shuffle(it[2]).slice(0,4),it[3],v=>`${it[3]}`)}
+  const GCOMP_DIRS=['north','east','south','west'],GCOMP_OPP={north:'south',south:'north',east:'west',west:'east',northeast:'south-west','north-east':'south-west','south-west':'north-east','north-west':'south-east','south-east':'north-west'};
+  const gcCap1=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  function geoCompassSVG(items){   /* a little map: the home square is in the middle; a compass rose in the corner */
+    const S=44,w=5*S+10,h=5*S+10;let s=`<svg viewBox="0 0 ${w+90} ${h}" class="th-fig" style="max-width:360px" role="img" aria-label="A small map with a compass"><rect x="4" y="4" width="${5*S}" height="${5*S}" rx="8" fill="#e8f0d8" stroke="#8a7a58" stroke-width="2"/>`;
+    for(let i=1;i<5;i++){s+=`<line x1="${4+i*S}" y1="4" x2="${4+i*S}" y2="${4+5*S}" stroke="#c9d6b0"/><line x1="4" y1="${4+i*S}" x2="${4+5*S}" y2="${4+i*S}" stroke="#c9d6b0"/>`}
+    items.forEach(it=>{const cx=4+it.x*S+S/2,cy=4+it.y*S+S/2;s+=`<circle cx="${cx}" cy="${cy}" r="${S/2-3}" fill="#fffaf0" stroke="${it.c||'#5a4a33'}" stroke-width="2.5"/><text x="${cx}" y="${cy+8}" text-anchor="middle" font-size="22">${it.e}</text>`});
+    const rx=w+34,ry=48;s+=`<g font-family="Georgia,serif" font-weight="800" fill="#2a2118" text-anchor="middle"><polygon points="${rx},${ry-30} ${rx+7},${ry} ${rx},${ry+30} ${rx-7},${ry}" fill="#d9342b" opacity=".85"/><polygon points="${rx-30},${ry} ${rx},${ry-7} ${rx+30},${ry} ${rx},${ry+7}" fill="#2c6a72" opacity=".85"/><text x="${rx}" y="${ry-35}" font-size="15">N</text><text x="${rx}" y="${ry+50}" font-size="15">S</text><text x="${rx-39}" y="${ry+5}" font-size="15">W</text><text x="${rx+39}" y="${ry+5}" font-size="15">E</text></g></svg>`;return s}
+  function geoCompass(lv){
+    if(lv<=1&&Math.random()<.5){const d=pick(GCOMP_DIRS);return geoQ(`Which direction is <b>opposite</b> to ${d}?`,GCOMP_OPP[d],GCOMP_DIRS.filter(x=>x!==GCOMP_OPP[d]&&x!==d),`The opposite of ${d} is ${GCOMP_OPP[d]}. North and south are opposites, and so are east and west.`,v=>v===d?`That is the same direction, not the opposite.`:`${gcCap1(v)} is a different direction. The opposite of ${d} is ${GCOMP_OPP[d]}.`)}
+    if(lv>=3&&Math.random()<.4){const d=pick(['north-east','north-west','south-east','south-west']);return geoQ(`Which direction is <b>opposite</b> to ${d}?`,GCOMP_OPP[d],['north-east','north-west','south-east','south-west','north','south'].filter(x=>x!==GCOMP_OPP[d]&&x!==d).slice(0,4),`The opposite of ${d} is ${GCOMP_OPP[d]}. Flip north to south and east to west.`,v=>v===d?`That is the same direction, not the opposite.`:`The opposite of ${d} is ${GCOMP_OPP[d]}.`)}
+    const d=pick(GCOMP_DIRS),E=['⛵','🌳','⛺','🏫','🐑','🏰'];const things=shuffle(E).slice(0,2),home={x:2,y:2,e:'🏠',c:'#d9342b'};
+    const k=rr(1,2),dx={north:0,south:0,east:k,west:-k}[d],dy={north:-k,south:k,east:0,west:0}[d];
+    const items=[home,{x:2+dx,y:2+dy,e:things[0]}];
+    return geoQ(`Look at the map. The ${{'⛵':'boat','🌳':'tree','⛺':'tent','🏫':'school','🐑':'sheep','🏰':'castle'}[things[0]]} is to the … of the house.`,d,GCOMP_DIRS.filter(x=>x!==d),`Look at where the compass says north is: straight up. The ${{'⛵':'boat','🌳':'tree','⛺':'tent','🏫':'school','🐑':'sheep','🏰':'castle'}[things[0]]} is ${k} square${k>1?'s':''} ${d} of the house.`,v=>`It is not ${v}. Find the house, then count which way you go to reach it: it is ${d}.`,geoCompassSVG(items))}
+  const GEO=[
+   {id:'geocap',name:'Capital cities',first:'Say the four countries and their capitals in your head: England, Scotland, Wales, Northern Ireland.',gen:geoCap},
+   {id:'geouk',name:'The four countries',first:'Picture a map of the United Kingdom. Where is each country?',gen:geoUk},
+   {id:'geoland',name:'Hills and rivers',first:'Think of the country first, then the mountain or the river.',gen:geoLand},
+   {id:'geosea',name:'Seas and islands',first:'Picture the coast. Which water is on which side of Britain?',gen:geoSea},
+   {id:'geocont',name:'Continents',first:'There are seven continents. Picture a world map and find the country.',gen:geoCont},
+   {id:'geoocean',name:'Oceans',first:'There are five oceans. Which one is by the cold poles, and which is the biggest?',gen:geoOcean},
+   {id:'geoclim',name:'Hot and cold places',first:'The Equator is hot. The poles are cold. Which animal fits which place?',gen:geoClim},
+   {id:'geocomp',name:'Maps and compass',first:'North is up on a map. East is to the right. Find the house first.',gen:geoCompass}];
+
+  /* ---------- Merryn's Word Quest (English vocabulary) and Science Quest: Year 2/3, with rising levels ---------- */
+  function mqBank(id,name,first,items){
+    return {id,name,first,gen:lv=>{
+      const ok=items.filter(i=>(i[4]||1)<=lv),pool=ok.length?ok:items,top=pool.filter(i=>(i[4]||1)===Math.min(lv,3)),it=(top.length&&Math.random()<.6)?pick(top):pick(pool);
+      return geoQ(it[0],it[1],shuffle(it[2]).slice(0,3),it[3]||('The answer is '+it[1]+'.'),null)}}}
+  const mqSyn=(w,a,x,l)=>[`Which word means the same as <b>${w}</b>?`,a,x,`<b>${w}</b> means the same as <b>${a}</b>.`,l];
+  const mqOpp=(w,a,x,l)=>[`Which word means the opposite of <b>${w}</b>?`,a,x,`The opposite of <b>${w}</b> is <b>${a}</b>.`,l];
+  const mqMean=(w,a,x,l)=>[`What does <b>${w}</b> mean?`,a,x,`<b>${w}</b> means ${a}.`,l];
+  const mqFit=(s,a,x,l)=>[`Which word fits best? <i>${s}</i>`,a,x,`<b>${a}</b> fits best: ${s.replace('___','<b>'+a+'</b>')}`,l];
+  const GENG=[
+   mqBank('engsyn','Same meaning','Say the word in a sentence. Then try each answer in the same sentence.',[
+    mqSyn('big','huge',['tiny','soft','slow'],1),mqSyn('happy','glad',['angry','tired','hungry'],1),mqSyn('small','little',['loud','tall','cold'],1),mqSyn('fast','quick',['slow','heavy','quiet'],1),
+    mqSyn('sad','unhappy',['cheerful','excited','proud'],1),mqSyn('begin','start',['finish','stop','hide'],1),mqSyn('shout','yell',['whisper','sing','mumble'],1),mqSyn('tired','sleepy',['lively','hungry','careful'],1),
+    mqSyn('scared','frightened',['brave','calm','proud'],2),mqSyn('clever','smart',['silly','lazy','shy'],2),mqSyn('hurry','rush',['dawdle','linger','rest'],2),mqSyn('reply','answer',['question','argue','wonder'],2),
+    mqSyn('enormous','gigantic',['miniature','ordinary','gentle'],2),mqSyn('brave','bold',['timid','cruel','tidy'],2),mqSyn('seldom','rarely',['often','always','daily'],3),mqSyn('peculiar','strange',['ordinary','polite','famous'],3),
+    mqSyn('tremble','shake',['march','climb','wander'],3),mqSyn('delighted','very pleased',['very upset','very tired','very late'],3),mqSyn('ancient','very old',['brand new','very small','far away'],3)]),
+   mqBank('engopp','Opposites','Think of the word, then ask: what is the very other end of it?',[
+    mqOpp('hot','cold',['wet','dry','sweet'],1),mqOpp('up','down',['over','high','top'],1),mqOpp('day','night',['morning','light','sun'],1),mqOpp('full','empty',['heavy','round','tall'],1),
+    mqOpp('loud','quiet',['noisy','brave','fast'],1),mqOpp('open','shut',['wide','broken','tidy'],1),mqOpp('rough','smooth',['bumpy','sharp','hard'],2),mqOpp('wide','narrow',['long','short','thick'],2),
+    mqOpp('arrive','depart',['reach','enter','visit'],2),mqOpp('cheap','expensive',['small','plain','useful'],2),mqOpp('brave','cowardly',['bold','fearless','strong'],2),mqOpp('increase','decrease',['grow','rise','add'],3),
+    mqOpp('generous','selfish',['kind','rich','polite'],3),mqOpp('victory','defeat',['success','prize','match'],3),mqOpp('ancient','modern',['old','tidy','late'],3),mqOpp('sharp','blunt',['pointy','thin','shiny'],3)]),
+   mqBank('engmean','What does it mean?','Look for a smaller word inside it, or think where you have heard it before.',[
+    mqMean('gentle','soft and kind',['loud and rough','tall and thin','quick and clever'],1),mqMean('delicious','tasting very good',['smelling very bad','looking very old','feeling very cold'],1),
+    mqMean('journey','a trip from one place to another',['a kind of boat','a long sleep','a loud noise'],1),mqMean('sprint','to run very fast',['to walk slowly','to jump up and down','to sit down'],1),
+    mqMean('curious','wanting to find out',['very sleepy','very angry','very tidy'],2),mqMean('miserable','very unhappy',['very hungry','very clean','very quick'],2),mqMean('ravenous','very, very hungry',['very, very tired','very, very small','very, very loud'],2),
+    mqMean('fragile','easily broken',['very heavy','very shiny','very old'],2),mqMean('vanish','to disappear',['to arrive','to shout','to grow'],2),mqMean('dwelling','a place where someone lives',['a kind of dance','a sharp tool','a loud storm'],3),
+    mqMean('predator','an animal that hunts other animals',['an animal that eats plants','a baby animal','a pet animal'],3),mqMean('reluctant','not wanting to do something',['very keen to do something','able to do something','sorry for something'],3),
+    mqMean('stroll','a slow, relaxed walk',['a fast run','a high jump','a long swim'],3),mqMean('exhausted','extremely tired',['extremely hungry','extremely clever','extremely tall'],3)]),
+   mqBank('engfit','Which word fits?','Read the sentence with each word in the gap. Which one makes sense?',[
+    mqFit('The cat crept ___ across the room so nobody would hear.','silently',['loudly','angrily','happily'],1),mqFit('It was a ___ day, with not a cloud in the sky.','sunny',['gloomy','stormy','foggy'],1),
+    mqFit('She spoke ___ so the baby would not wake.','softly',['loudly','rudely','proudly'],1),mqFit('The ___ soup burned my tongue.','hot',['cold','dry','noisy'],1),
+    mqFit('It was so ___ outside that we wore our thickest coats.','freezing',['boiling','sunny','noisy'],2),mqFit('The baby was ___, so she fell asleep at once.','exhausted',['excited','curious','cheerful'],2),
+    mqFit('The knight was very ___ and was not afraid of the dragon.','brave',['timid','lazy','greedy'],2),mqFit('We ___ the cake equally between the four of us.','shared',['wasted','hid','dropped'],2),
+    mqFit('After the long walk, we were ___ for a drink of water.','desperate',['tidy','proud','bored'],3),mqFit('I was ___ when I saw my cake on the floor.','upset',['delighted','generous','relaxed'],3),
+    mqFit('The ___ clouds meant it was going to rain.','dark',['sticky','friendly','crunchy'],2),mqFit('The ___ old house had been empty for years.','gloomy',['cheerful','brand new','tasty'],3)])];
+  const GSCI=[
+   mqBank('sciplant','Plants','Think about the parts of a plant and what each part does.',[
+    ['Which part of a plant takes in water from the soil?','The roots',['The petals','The leaves','The fruit'],'The roots take in water from the soil and hold the plant in place.',1],
+    ['Which part of a plant holds it up and carries water to the leaves?','The stem',['The seeds','The petals','The fruit'],'The stem holds the plant up and carries water to the leaves.',1],
+    ['Which part of a plant makes food using sunlight?','The leaves',['The roots','The seeds','The soil'],'Leaves use sunlight, water and air to make food for the plant.',1],
+    ['Which part of a plant is often bright and brings insects to it?','The flower',['The root','The stem','The seed'],'Bright flowers bring insects such as bees. Flowers can then make seeds.',1],
+    ['What do plants need to grow well?','Light, water and warmth',['Only salt and sand','Darkness and ice','Sweets and milk'],'Plants need light, water and warmth, and they take what they need from the soil and the air.',1],
+    ['A plant kept in a dark cupboard will ...','turn pale and become weak',['grow big and strong','turn bright blue','grow faster'],'Plants need light to make food. Without it they turn pale and weak.',2],
+    ['What does a seed need to start to grow?','Water and warmth',['Bright light and ice','Salt and stones','Wind and noise'],'A seed starts to grow (germinate) when it has water and warmth.',2],
+    ['Which of these grows from a bulb?','A daffodil',['A sunflower','An oak tree','A pea'],'A daffodil grows from a bulb. A sunflower and a pea grow from seeds.',2],
+    ['Which type of tree keeps its leaves all year round?','Evergreen',['Deciduous','Tropical','Wild'],'Evergreen trees, like pine trees, keep their leaves all year. Deciduous trees lose theirs in autumn.',3],
+    ['Trees that lose their leaves in autumn are called ...','deciduous',['evergreen','tropical','wild'],'Deciduous trees, like oak and beech, drop their leaves in autumn.',3],
+    ['Seeds being carried away by wind, water or animals is called seed ...','dispersal',['storage','melting','freezing'],'Seed dispersal helps new plants grow far from the parent plant.',3],
+    ['Which of these is a flowering plant?','A rose',['A moss','A fern','A mushroom'],'A rose has flowers. Mosses and ferns do not, and a mushroom is not a plant at all.',3]]),
+   mqBank('sciani','Animals and us','Sort the animal or body part by what it does and how it lives.',[
+    ['A fish breathes using its ...','gills',['lungs','wings','whiskers'],'Fish breathe underwater with gills.',1],
+    ['Which of these is a bird?','A penguin',['A bat','A dolphin','A frog'],'A penguin is a bird. It has feathers and lays eggs, but cannot fly.',1],
+    ['What is a baby frog called?','A tadpole',['A caterpillar','A cub','A chick'],'A baby frog is a tadpole. It grows legs and becomes a frog.',1],
+    ['What does a caterpillar turn into?','A butterfly',['A beetle','A tadpole','A bird'],'A caterpillar makes a chrysalis and turns into a butterfly or a moth.',1],
+    ['Which sense do we use our tongue for?','Taste',['Smell','Hearing','Sight'],'We taste with our tongue. We smell with our nose.',1],
+    ['An animal that eats only plants is a ...','herbivore',['carnivore','omnivore','predator'],'Herbivores eat plants. Carnivores eat animals. Omnivores eat both.',2],
+    ['An animal that eats only other animals is a ...','carnivore',['herbivore','omnivore','insect'],'Carnivores eat only animals. A lion is a carnivore.',2],
+    ['Which of these is a reptile?','A snake',['A frog','A whale','A robin'],'A snake is a reptile. It has dry scales.',2],
+    ['Which of these is an amphibian?','A frog',['A lizard','A snake','A goldfish'],'A frog is an amphibian. It starts life in water and later lives on land too.',2],
+    ['How many legs does an insect have?','6',['4','8','10'],'An insect has 6 legs. A spider has 8, so a spider is not an insect.',2],
+    ['What does the heart do?','Pumps blood around the body',['Digests food','Helps us see','Holds up the body'],'The heart pumps blood all round the body.',2],
+    ['What do bones do?','Hold up and protect our body',['Make food','Pump blood','Help us breathe'],'Our skeleton holds us up and protects soft parts, like the brain and heart.',2],
+    ['Which animals have fur or hair and feed their babies milk?','Mammals',['Reptiles','Birds','Insects'],'Mammals, like dogs, whales and people, have hair and feed their babies milk.',3],
+    ['Which food helps to build strong bones and teeth?','Milk and cheese',['Sweets','Fizzy drinks','Crisps'],'Milk and cheese have calcium, which helps build strong bones and teeth.',3]]),
+   mqBank('scihab','Habitats and food chains','A food chain starts with a plant. Follow the arrows to see who eats whom.',[
+    ['A place where an animal or plant lives is its ...','habitat',['hobby','harvest','habit'],'A habitat is the place where a plant or animal lives, like a pond or a wood.',1],
+    ['Where would you most likely find a coral reef?','In warm seas',['In a desert','At the North Pole','In a forest'],'Coral reefs grow in warm, shallow seas.',2],
+    ['A woodlouse likes to live in a place that is ...','damp and dark',['hot and dry','bright and windy','icy and bare'],'Woodlice like damp, dark places, such as under logs.',2],
+    ['Which animal has thick fur and fat to live in a very cold place?','A polar bear',['A camel','A parrot','A frog'],'A polar bear has thick fur and a layer of fat to keep it warm.',2],
+    ['In a food chain, which living thing makes its own food?','The plant',['The rabbit','The fox','The owl'],'Plants make their own food using sunlight. Animals eat plants or other animals.',2],
+    ['What do some animals do in winter when food is hard to find?','Hibernate, which means sleep through the winter',['Make food in their leaves','Turn into plants','Lay seeds'],'Some animals, like hedgehogs, hibernate: they sleep through the winter.',2],
+    ['In the food chain grass → rabbit → fox, which is the predator?','The fox',['The grass','The rabbit','The sun'],'The predator hunts and eats. The fox hunts the rabbit.',2],
+    ['In the food chain grass → rabbit → fox, which is the prey?','The rabbit',['The fox','The sun','The soil'],'The prey is the animal that gets hunted. The fox hunts the rabbit.',3],
+    ['What is a camel\'s hump for?','It stores fat for energy',['It stores water','It helps it swim','It hides it in the sand'],'A camel\'s hump stores fat, which it can use as energy when food is hard to find.',3],
+    ['Which of these is a tiny habitat, called a micro-habitat?','Under a log',['A whole forest','The Atlantic Ocean','A mountain range'],'A micro-habitat is a very small place where small animals live, like under a log.',3],
+    ['A pond is a habitat. Which of these would live in it?','A tadpole',['A camel','A polar bear','A parrot'],'Tadpoles live in ponds. The others live somewhere else.',1],
+    ['Why do animals need a habitat?','It gives them food, water and shelter',['It gives them a car','It gives them homework','It gives them money'],'A habitat gives animals the food, water and shelter they need.',1]]),
+   mqBank('scimat','Materials','Think about what the material is like: hard or soft, bendy or stiff, see-through or not.',[
+    ['Which material is transparent, so you can see through it?','Glass',['Wood','Metal','Brick'],'Glass is transparent: light goes through it, so you can see through it.',1],
+    ['Which of these is a solid?','A brick',['Orange juice','Air','Steam'],'A brick is a solid. It keeps its shape.',1],
+    ['Which of these is a liquid?','Orange juice',['A pencil','A rock','A coin'],'A liquid flows and takes the shape of its container, like juice.',1],
+    ['Which material is waterproof?','Plastic',['Paper','Cotton','Tissue'],'Plastic is waterproof: water cannot soak through it.',1],
+    ['Why are wellies made of rubber?','It is waterproof and bendy',['It is see-through','It is magnetic','It dissolves'],'Rubber keeps water out, and it bends so you can walk.',2],
+    ['Which of these is a natural material?','Wool',['Plastic','Nylon','Concrete'],'Wool comes from sheep, so it is natural. The others are made by people.',2],
+    ['Which of these is made by people (man-made)?','Plastic',['Wood','Cotton','Stone'],'People make plastic in factories. The others come from nature.',2],
+    ['A material that bends easily is ...','flexible',['rigid','transparent','shiny'],'Flexible means easy to bend. Rigid means stiff.',2],
+    ['Which would be best to mop up a spill?','A sponge',['A plastic bag','A metal spoon','A glass cup'],'A sponge is absorbent, so it soaks up liquid.',2],
+    ['Which of these would float in water?','A cork',['A coin','A stone','A key'],'Cork is light for its size, so it floats.',2],
+    ['When ice is heated, it ...','melts',['freezes','falls','breaks'],'Heat melts ice into water.',2],
+    ['Which of these is a gas?','Air',['Milk','Sand','Ice'],'Air is a mixture of gases.',2],
+    ['What is it called when water turns into a gas, water vapour?','Evaporation',['Freezing','Melting','Hatching'],'Evaporation is when a liquid turns into a gas.',3],
+    ['Which of these dissolves in water?','Sugar',['Sand','Pebbles','Wood chips'],'Sugar dissolves: it mixes in so you cannot see it. Sand does not.',3],
+    ['Which material is rigid: stiff and hard to bend?','A steel bar',['A rubber band','A wool jumper','A paper towel'],'A steel bar is rigid. The others bend or stretch.',3]]),
+   mqBank('sciforce','Forces and magnets','A force is a push or a pull. A magnet pulls (or pushes) some things.',[
+    ['A push or a pull is called a ...','force',['light','sound','shadow'],'A force is a push or a pull.',1],
+    ['A magnet has two ends called ...','poles',['wings','roots','legs'],'A magnet has a north pole and a south pole.',1],
+    ['Which of these will a magnet pick up?','A steel paper clip',['A plastic spoon','A wooden pencil','A glass marble'],'Magnets pick up things with iron or steel in them, like a paper clip.',1],
+    ['Which of these will a magnet NOT pick up?','A plastic spoon',['An iron nail','A steel paper clip','A steel screw'],'A plastic spoon has no iron in it, so a magnet does not attract it.',1],
+    ['If you let go of a ball in the air, it ...','falls to the ground because of gravity',['floats away','turns into a bird','goes sideways'],'Gravity pulls everything down towards the ground.',1],
+    ['Which force pulls things down towards the ground?','Gravity',['Magnetism','Friction','Wind'],'Gravity pulls things towards the Earth.',2],
+    ['Which force slows things down when two surfaces rub together?','Friction',['Gravity','Magnetism','Light'],'Friction is a force when things rub together. It slows things down.',2],
+    ['A toy car will roll furthest on ...','a smooth floor',['thick carpet','long grass','sand'],'A smooth floor has the least friction, so the car rolls furthest.',2],
+    ['Two north poles of magnets are put together. They ...','push apart',['pull together','stick forever','do nothing'],'Two poles that are the same push apart. Different poles (north and south) pull together.',2],
+    ['Which surface has the most friction?','Rough carpet',['Smooth ice','A wet floor','Polished glass'],'A rough surface has lots of friction. Ice is very slippery.',2],
+    ['Why do football boots have studs on the bottom?','For grip, because more friction stops you slipping',['To make them heavier','To make them magnetic','To make them float'],'Studs grip the grass. More friction means less slipping.',3],
+    ['The unit we use to measure force is the ...','newton',['metre','kilogram','second'],'Force is measured in newtons.',3],
+    ['Which pole of a magnet will pull on the south pole of another magnet?','The north pole',['The south pole','Neither one','Both poles push'],'Different poles pull together: north pulls on south.',3]]),
+   mqBank('scilite','Light and shadows','Light comes from a source and travels in straight lines. Shadows are where light is blocked.',[
+    ['What is our main source of light in the daytime?','The Sun',['The Moon','A candle','Mars'],'The Sun is our main source of light by day.',1],
+    ['Which of these makes its own light?','A torch',['The Moon','A mirror','A window'],'A torch makes its own light. The Moon only reflects the Sun\'s light.',1],
+    ['Why should we never look straight at the Sun?','It can damage our eyes',['It is too far away','It is too small','It makes our hair grow'],'The Sun is very bright and can damage our eyes.',1],
+    ['A shadow is made when ...','light is blocked by an object',['light bends','an object makes its own light','the wind blows'],'A shadow is a dark shape where an object blocks the light.',2],
+    ['Which would make the darkest shadow?','A piece of card',['A sheet of clear glass','A clear plastic bag','A window'],'Card blocks the light. Clear things let light through.',2],
+    ['What do mirrors and shiny things do to light?','They bounce it back',['They soak it all up','They turn it into sound','They make it disappear'],'Reflective things bounce light back. That is why you see yourself in a mirror.',2],
+    ['Why do cyclists wear reflective strips at night?','Car lights bounce off them so drivers can see them',['To keep them warm','To make them faster','To make light of their own'],'Reflective strips bounce a car\'s lights back to the driver.',2],
+    ['When is your shadow longest?','When the Sun is low in the sky',['When the Sun is high up','At midnight','When it is cloudy'],'A low Sun, in the morning or late afternoon, makes long shadows.',3],
+    ['Light travels in ...','straight lines',['circles','spirals','zigzags'],'Light travels in straight lines. That is why we get sharp shadows.',3],
+    ['Which word means "lets no light through"?','Opaque',['Transparent','Translucent','Reflective'],'Opaque things, like wood, block all the light. Transparent things let it all through.',3],
+    ['Which word means "lets all the light through"?','Transparent',['Opaque','Shadow','Solid'],'Transparent things, like clear glass, let all the light through.',3],
+    ['Where do we see the Sun in the sky at midday?','High up',['Low down in the west','Not at all','Under our feet'],'At midday the Sun is at its highest in the sky.',1]]),
+   mqBank('scielec','Electricity and sound','A circuit is a loop. Sound is made when something shakes, called a vibration.',[
+    ['Which is a safe source of electricity to use for school experiments?','A battery',['A wall socket','A power line','Lightning'],'Batteries are safe for experiments. Never play with plugs or sockets.',1],
+    ['Which of these is dangerous?','Poking a fork into a socket',['Using a battery torch','Switching off a light','Reading by a lamp'],'Never put anything into a socket. Mains electricity can badly hurt you.',1],
+    ['Which part of the body do we hear with?','Ears',['Eyes','Nose','Tongue'],'We hear with our ears.',1],
+    ['What happens to a sound as you move further away from it?','It gets quieter',['It gets louder','It turns into light','It stops at once'],'Sound spreads out and gets quieter the further away you are.',1],
+    ['For a bulb to light up, the circuit must ...','be a complete loop with a battery',['have a gap in it','have no battery','have no wires'],'A circuit must be a complete loop. Any gap stops the electricity.',2],
+    ['A circuit has a gap in it. The bulb will ...','stay off',['get brighter','make a sound','melt'],'Electricity cannot flow across a gap, so the bulb stays off.',2],
+    ['Which material is a good conductor of electricity?','Metal',['Plastic','Wood','Rubber'],'Metals let electricity flow through them.',2],
+    ['Sound is made when something ...','vibrates (shakes quickly)',['is still','freezes','melts'],'Sound comes from vibrations, like a guitar string shaking.',2],
+    ['A drum is hit harder. The sound is ...','louder',['quieter','silent','a different colour'],'A harder hit makes bigger vibrations, so a louder sound.',2],
+    ['Which is an insulator, which does not let electricity flow?','Plastic',['Copper','Iron','Aluminium'],'Plastic is an insulator. Metals like copper are conductors.',3],
+    ['Why are electrical wires covered in plastic?','Plastic does not let electricity through, so it keeps us safe',['It makes them heavier','It makes them magnetic','It makes them louder'],'The plastic is an insulator, so the electricity stays in the wire.',3],
+    ['Sound cannot travel through ...','empty space',['water','air','a metal pipe'],'Sound needs something to travel through. In empty space there is nothing.',3],
+    ['How high or low a sound is, is called its ...','pitch',['volume','echo','speed'],'Pitch is how high or low a sound is. Volume is how loud it is.',3]]),
+   mqBank('sciearth','Earth and space','Think about the Earth, the Sun and the Moon, and how they move.',[
+    ['What is the name of the star at the centre of our solar system?','The Sun',['The Moon','Mars','Venus'],'The Sun is the star at the centre of our solar system.',1],
+    ['Which season comes after winter?','Spring',['Summer','Autumn','Winter'],'The seasons go spring, summer, autumn, winter.',1],
+    ['Which season has the longest days?','Summer',['Winter','Autumn','Spring'],'Summer has the longest days and the most daylight.',1],
+    ['Which tool measures temperature?','A thermometer',['A ruler','A clock','A scale'],'A thermometer measures how hot or cold something is.',1],
+    ['What causes day and night?','The Earth spinning',['The Sun going around the Earth','The Moon blocking the Sun','Clouds covering the Sun'],'The Earth spins. The side facing the Sun has day, and the other side has night.',2],
+    ['How long does the Earth take to spin round once?','One day',['One year','One week','One hour'],'The Earth spins once in about 24 hours, which is one day.',2],
+    ['How long does the Earth take to go once around the Sun?','One year',['One day','One week','One month'],'The Earth takes one year to go round the Sun.',2],
+    ['Which planet is known as the Red Planet?','Mars',['Venus','Jupiter','Mercury'],'Mars looks red because of the rusty dust on it.',2],
+    ['The Moon goes around ...','the Earth',['Mars','Jupiter','a comet'],'The Moon goes around the Earth, about once a month.',2],
+    ['Which is the biggest planet in our solar system?','Jupiter',['Earth','Mars','Mercury'],'Jupiter is the biggest planet.',3],
+    ['Which planet is closest to the Sun?','Mercury',['Neptune','Earth','Jupiter'],'Mercury is the closest planet to the Sun.',3],
+    ['The Moon seems to change shape each month. We call these its ...','phases',['seasons','tides','orbits'],'The Moon\'s phases, like a crescent or a full Moon, change over about a month.',3],
+    ['Which of these rocks is very hard?','Granite',['Chalk','Clay','Soil'],'Granite is very hard. Chalk is soft.',3],
+    ['A fossil is ...','what is left of a plant or animal from long, long ago',['a kind of seed','a type of metal','a new seashell'],'Fossils are the remains or prints of living things from very long ago, found in rock.',3],
+    ['Which tool measures how much rain has fallen?','A rain gauge',['A thermometer','A compass','A ruler'],'A rain gauge catches rain so you can measure it.',3]])];
+
   /* ---------- THE MIST MAP (Drop 4b): every question type is a patch of mist that clears with practice. It counts tries, never right answers, and shows no scores. ---------- */
-  const MIST_GLYPH={impr:'½',proto:'∠',angle:'°',trap:'?',fracof:'⅖',bidmas:'( )',neg:'−',factor:'×',miss:'□',perim:'▭',compound:'+',synonym:'=',opposite:'≠',odd:'☆',deduce:'?!',code:'#',vocab:'Aa',punct:'!',homo:'to',pos:'n v',evid:'“ ”',comp:'Rd',nvodd:'△',nvseq:'→',nvmat:'▦',nvturn:'↻',nvcube:'▣',nvfold:'◧',nvhid:'◇',pzdigits:'7−',pzmagic:'▦',pzseat:'1 2 3',pzlink:'⟷',pzarr:'ABC',pzbal:'⚖',pzcoin:'p',pzsq:'▣',nvbuild:'▦',nvrot3d:'⟳',pzpath:'~',pzpics:'▢▢'};
-  const MIST_REG=()=>[
+  const MIST_GLYPH={engsyn:'=',engopp:'≠',engmean:'Aa',engfit:'___',sciplant:'🌱',sciani:'🐾',scihab:'🌿',scimat:'⬛',sciforce:'🧲',scilite:'💡',scielec:'⚡',sciearth:'🌙',geocap:'★',geouk:'UK',geoland:'⛰',geosea:'≈',geocont:'🌍',geoocean:'〰',geoclim:'☀',geocomp:'N',impr:'½',proto:'∠',angle:'°',trap:'?',fracof:'⅖',bidmas:'( )',neg:'−',factor:'×',miss:'□',perim:'▭',compound:'+',synonym:'=',opposite:'≠',odd:'☆',deduce:'?!',code:'#',vocab:'Aa',punct:'!',homo:'to',pos:'n v',evid:'“ ”',comp:'Rd',nvodd:'△',nvseq:'→',nvmat:'▦',nvturn:'↻',nvcube:'▣',nvfold:'◧',nvhid:'◇',pzdigits:'7−',pzmagic:'▦',pzseat:'1 2 3',pzlink:'⟷',pzarr:'ABC',pzbal:'⚖',pzcoin:'p',pzsq:'▣',nvbuild:'▦',nvrot3d:'⟳',pzpath:'~',pzpics:'▢▢'};
+  const MIST_REG=()=>(enabled()||!geoOn()?MIST_REG0():[]).concat(geoOn()?[{id:'geo',name:'The Map Isles',x:16,y:enabled()?776:36,w:768,h:250,cols:4,fams:GEO,col:'#3f6f8a'},{id:'gen',name:'Word Wharf',x:16,y:(enabled()?776:36)+270,w:768,h:170,cols:4,fams:GENG,col:'#6a5a8a'},{id:'gsc',name:'Discovery Dunes',x:16,y:(enabled()?776:36)+460,w:768,h:250,cols:4,fams:GSCI,col:'#4a7a52'}]:[]);
+  const MIST_REG0=()=>[
     {id:'num',name:'Number Hills',x:16,y:36,w:392,h:222,cols:5,fams:MATHS,col:'#4a7a52'},
     {id:'wrd',name:'Word Woods',x:424,y:36,w:360,h:222,cols:3,fams:ENGLISH,col:'#3f7466'},
     {id:'cod',name:'Cipher Cove',x:16,y:278,w:392,h:262,cols:3,fams:VERBAL,col:'#5b6b8a'},
@@ -992,6 +1236,7 @@ const Trial=(function(){
     'All clear. This one is yours.'];
   let M={sel:null};
   function mistAll(){return MIST_REG().flatMap(r=>r.fams.map(f=>({f,r})))}
+  const mistH=()=>Math.max.apply(null,MIST_REG().map(r=>r.y+r.h))+16;
   function mistSVG(){
     let g='',fog='',lab='';
     for(const r of MIST_REG()){
@@ -1003,7 +1248,7 @@ const Trial=(function(){
         const o=MIST_FOG[s];if(o>0){const seed=f.id.charCodeAt(0)+f.id.charCodeAt(1);
           fog+=[[-9,-4,36,24],[10,5,34,22],[0,-12,30,20],[-4,10,32,20]].map((e,k)=>`<ellipse cx="${(cx+e[0]+((seed+k*7)%5-2)).toFixed(1)}" cy="${(cy+e[1]).toFixed(1)}" rx="${e[2]}" ry="${e[3]}" fill="#e9f0f2" opacity="${(o*(.75+((seed+k)%3)*.1)).toFixed(2)}"/>`).join('')}
       })}
-    return `<svg class="mistmap" viewBox="0 0 800 772" role="img" aria-label="A map of the question types, covered by mist that clears with practice"><defs><filter id="mblur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter></defs><rect width="800" height="772" rx="16" fill="#24454b"/>${g}<g filter="url(#mblur)" pointer-events="none">${fog}</g></svg>`}
+    return `<svg class="mistmap" viewBox="0 0 800 ${mistH()}" role="img" aria-label="A map of the question types, covered by mist that clears with practice"><defs><filter id="mblur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter></defs><rect width="800" height="${mistH()}" rx="16" fill="#24454b"/>${g}<g filter="url(#mblur)" pointer-events="none">${fog}</g></svg>`}
   function openMist(){
     const all=mistAll(),stg=all.map(x=>mistStage(mistTries(x.f.id))),clear=stg.filter(s=>s===4).length,thin=stg.filter(s=>s>=1&&s<4).length;
     const sel=M.sel&&all.find(x=>x.f.id===M.sel),s=sel?mistStage(mistTries(sel.f.id)):null;
@@ -1019,7 +1264,7 @@ const Trial=(function(){
     return mistAll().filter(x=>mistStage(mistTries(x.f.id))>mistStage(T.mist0[x.f.id]||0)).map(x=>x.f.name)}
   const NVR_LIVE=true;   /* Drop 4a: switched on once the picture questions are tested */
   const REASON=NVR_LIVE?VERBAL.concat(NVR):VERBAL;
-  const POOLS={maths:MATHS,reason:REASON,english:ENGLISH,puzzles:PUZ,mixed:MATHS.concat(VERBAL,ENGLISH,NVR_LIVE?NVR:[],PUZ)};
+  const POOLS={geo:GEO,geoeng:GENG,geosci:GSCI,maths:MATHS,reason:REASON,english:ENGLISH,puzzles:PUZ,mixed:MATHS.concat(VERBAL,ENGLISH,NVR_LIVE?NVR:[],PUZ)};
   const poolFor=sec=>POOLS[sec]||MATHS;
 
   /* ---------- the session ---------- */
@@ -1053,8 +1298,27 @@ const Trial=(function(){
     if(T.tm){T.tmTarget=tmTarget();const me=T;T.clk=tmClock(()=>T===me&&!me.fin)}
     T.mist0={};for(const k in st().fam)T.mist0[k]=st().fam[k].a||0;
     render();return true}
+  const GQ_SUBJ={geo:{name:'Map Quest',short:'maps and places',intro:'maps and places'},geoeng:{name:'Word Quest',short:'words and their meanings',intro:'words and what they mean'},geosci:{name:'Science Quest',short:'science',intro:'science and how things work'}};
+  const GQ_BY_DAY={1:'geo',2:'geoeng',3:'geosci',4:'geo',5:'geoeng',6:'geosci',0:null};
+  const geoKeyToday=()=>GQ_BY_DAY[new Date(today()+'T12:00:00').getDay()];
+  const geoName=()=>{const k=geoKeyToday();return k?GQ_SUBJ[k].name:'Quest of your choice'};
+  function geoChoose(){
+    openSheet(`<div class="center" style="padding:10px"><div class="hero-dragon" style="max-width:130px;margin:0 auto">${S.dragon.hatched?dragonSVG(S.dragon,{mood:'happy',stage:dragonStage(),wear:S.dragon.gear,uid:'th'}):eggSVG(S.dragon)}</div><h2>Sunday quest</h2><p class="sub">It is Sunday, so you choose. What shall ${D()} and you look at today?</p>
+      <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px">${Object.keys(GQ_SUBJ).map(k=>`<button class="btn btn-ember btn-big" data-th="geosub" data-k="${k}">${GQ_SUBJ[k].name}</button>`).join('')}</div><div class="row" style="justify-content:center;margin-top:8px"><button class="btn btn-ghost" data-th="close">Not now</button></div></div>`)}
+  function startGeo(sub){
+    if(!geoOn())return false;
+    if(T&&T.day===today()&&!T.fin&&T.geo){render();return true}
+    const key=sub||geoKeyToday();if(!key){geoChoose();return true}
+    T={day:today(),key,geo:true,name:GQ_SUBJ[key].name,exam:false,lv:1,maxLv:1,recent:[],day0:Date.now(),total:GEO_COUNT,tm:false,parked:[],answered:0,results:[],q:null,s:newS(),intro:true,coach:'',fin:false,hardSaid:true,replay:false,fastQs:[]};
+    T.mist0={};for(const k in st().fam)T.mist0[k]=st().fam[k].a||0;
+    render();return true}
   function render(){
     if(!T)return;
+    if(T.intro&&T.geo){
+      openSheet(`<div class="center" style="padding:6px 6px 10px"><div class="hero-dragon" style="max-width:150px;margin:0 auto">${S.dragon.hatched?dragonSVG(S.dragon,{mood:'happy',stage:dragonStage(),wear:S.dragon.gear,uid:'th'}):eggSVG(S.dragon)}</div>
+        <h2>The ${esc(T.name)}</h2><p class="sub" style="max-width:520px;margin:6px auto"><b>Today: ${GQ_SUBJ[T.key].intro}.</b> ${GEO_COUNT} short questions. There is no timer. If one is tricky, you will see how it works, then you try the same kind again. ${D()} is coming with you.</p>
+        <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn btn-ember btn-big" data-th="begin">Begin</button><button class="btn" data-th="mist">The mist map</button><button class="btn btn-ghost" data-th="close">Not now</button></div></div>`);
+      return}
     if(T.intro){
       openSheet(`<div class="center" style="padding:6px 6px 10px"><div class="hero-dragon" style="max-width:150px;margin:0 auto">${S.dragon.hatched?dragonSVG(S.dragon,{mood:'happy',stage:dragonStage(),wear:S.dragon.gear,uid:'th'}):eggSVG(S.dragon)}</div>
         <h2>The Trial Hall</h2><p class="sub" style="max-width:520px;margin:6px auto"><b>Today: ${esc(T.name)}.</b> ${T.tm?'A set of questions':TH_COUNT+' questions'}, just like the real test. ${T.exam?'This one is like the real thing: you will not see the answers until the end.':`${D()} will help you.`}</p>
@@ -1066,21 +1330,21 @@ const Trial=(function(){
     const total=T.replay?T.count:T.total,q=T.q,s=T.s,idx=Math.min(T.answered+1,total),pct=T.tm&&!T.replay?0:Math.round(T.answered/total*100),tmReached=T.tm&&!T.replay&&T.clk.ms>=T.tmTarget;
     const sp=sup();
     const types=shuffle([q.famName].concat(shuffle(poolFor(T.key).map(f=>f.name).filter(n=>n!==q.famName)).slice(0,2)));
-    const showChips=!s.checked&&((sp===0)||(sp===1&&s.chipOpen)||(sp===2&&s.chipOpen));
+    const showChips=!T.geo&&!s.checked&&((sp===0)||(sp===1&&s.chipOpen)||(sp===2&&s.chipOpen));
     const chipHtml=showChips&&!s.chipDone?`<p class="sx-step"><b>Name the type.</b> What kind of question is this? <span class="note">(optional)</span></p><div class="sx-chips">${types.map(t=>`<button class="btn" data-th="chip" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:'';
-    const chipBtn=(!s.checked&&sp>=1&&!s.chipOpen)?`<button class="btn btn-ghost btn-sm" data-th="chipopen">${sp===1?'What kind is this?':'Stuck? Tap here'}</button>`:'';
+    const chipBtn=(!T.geo&&!s.checked&&sp>=1&&!s.chipOpen)?`<button class="btn btn-ghost btn-sm" data-th="chipopen">${sp===1?'What kind is this?':'Stuck? Tap here'}</button>`:'';
     let ans='';
     if(q.kind==='typed')ans=`<div class="th-typed"><input id="thty" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer" value="${esc(s.typed)}" ${s.checked?'disabled':''} aria-label="Your answer"></div>`;
     else if(q.kind!=='work')ans=`<div class="th-opts th-n${q.opts.length}">${q.opts.map((o,i)=>{const on=s.sel.includes(i),cls=s.checked?(o.ok?' right':on?' wrong':''):'';return `<button class="th-opt${on?' on':''}${cls}" data-th="opt" data-i="${i}" aria-pressed="${on}" ${s.checked?'disabled':''}><b>${'ABCDEF'[i]}</b><span>${o.t}</span></button>`}).join('')}</div>`;
     if(q.ui){if(!s.w)s.w=q.ui.init();const pzh=`<div class="pz" id="pz">${q.ui.view(s.w,s.checked)}</div>`;ans=q.kind==='work'?pzh:pzh+ans}
     const need=q.kind==='multi'?q.n:1,ready=q.kind==='work'?!!q.ui.ready(s.w):q.kind==='typed'?s.typed.trim().length>0:s.sel.length>=need;
     const isLast=T.answered>=total-1&&!T.parked.length&&(!T.tm||T.replay||tmReached);
-    const canPark=!q.reserved&&!s.checked&&T.parked.length<2&&!isLast&&!T.replay;
+    const canPark=!T.geo&&!q.reserved&&!s.checked&&T.parked.length<2&&!isLast&&!T.replay;
     const foot=s.checked?`<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-ember btn-big" data-th="next">${(T.tm&&!T.replay?(T.answered>=total&&tmReached):T.answered>=total)?'Finish':'Next'}</button></div>`
       :`<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap;justify-content:space-between"><span>${canPark?`<button class="btn btn-ghost" data-th="park">Park it</button>`:''} ${chipBtn}</span><button class="btn btn-ember btn-big" data-th="check" ${ready?'':'disabled'}>${T.exam?(isLast?'Finish':'Next'):'Check'}</button></div>`;
     const fb=s.checked&&s.msg?`<div class="th-fb ${s.res?'good':'soft'}" role="status" aria-live="polite">${s.msg}</div>`:'';
     const coach=T.coach&&!s.checked?`<div class="sx-banner"><b>${D()}:</b> ${T.coach}</div>`:'';
-    openSheet(`<div class="row spread"><b>Trial Hall · ${esc(T.name)}</b><span class="note">${T.replay?'Looking again':T.tm?`Question ${idx}`:`Question ${idx} of ${total}`}</span><button class="btn btn-ghost btn-sm" data-th="close">${ic('close',18)} Not now</button></div>
+    openSheet(`<div class="row spread"><b>${T.geo?esc(T.name):'Trial Hall · '+esc(T.name)}</b><span class="note">${T.replay?'Looking again':T.tm?`Question ${idx}`:`Question ${idx} of ${total}`}</span><button class="btn btn-ghost btn-sm" data-th="close">${ic('close',18)} Not now</button></div>
       <div class="th-bar"${T.tm&&!T.replay?' hidden':''}><i style="width:${pct}%"></i></div>${coach}
       <div class="th-q">${q.html}</div>${q.diag?`<div class="th-diag">${q.diag}</div>`:''}${q.kind==='multi'?`<p class="th-hint">Choose ${q.n}.</p>`:''}
       ${chipHtml}${s.msg&&!s.checked?`<div class="sx-msg">${s.msg}</div>`:''}${ans}${fb}${foot}`,{wide:true});
@@ -1112,7 +1376,7 @@ const Trial=(function(){
         else T.again=null}
       else T.again=null}
     if(ok){Audio_.fx('good');s.msg=`<b>Yes!</b>${q.again?' You used the method.':''} ${q.expl}`}
-    else{Audio_.fx('tap');let why='';if(q.kind!=='typed'&&q.kind!=='work')why=s.sel.map(i=>q.opts[i]).filter(o=>!o.ok&&o.why).map(o=>`<br><b>Why it is tempting:</b> ${o.why}`).join('');
+    else{Audio_.fx('tap');let why='';if(q.kind!=='typed'&&q.kind!=='work')why=s.sel.map(i=>q.opts[i]).filter(o=>!o.ok&&o.why).map(o=>`<br><b>${T.geo?'Have a look:':'Why it is tempting:'}</b> ${o.why}`).join('');
       s.msg=`<b>Not this time.</b>${why}<br><b>How it works:</b> ${q.expl}${s.again?'<br><b>Next:</b> the same kind of question again with new numbers, so you can use the method.':''}`}
     render()}
   function next(){
@@ -1126,21 +1390,22 @@ const Trial=(function(){
   function finish(){
     const wasReplay=T.replay;
     if(!wasReplay){
-      S.day.trial='done';if(T.tm)tmMarkDay();let em=0;
-      if(!S.day.trialEmb){S.day.trialEmb=TH_EMBERS;S.embers+=TH_EMBERS;em=TH_EMBERS}
+      if(T.geo)S.day.geo='done';else S.day.trial='done';if(T.tm)tmMarkDay();let em=0;
+      if(T.geo){if(!S.day.geoEmb){S.day.geoEmb=TH_EMBERS;S.embers+=TH_EMBERS;em=TH_EMBERS}}
+      else if(!S.day.trialEmb){S.day.trialEmb=TH_EMBERS;S.embers+=TH_EMBERS;em=TH_EMBERS}
       const n=st().n;n.sessions++;if(!st().days.includes(today()))st().days.push(today());if(st().days.length>120)st().days=st().days.slice(-120);
-      const pc=TH_PIECES[T.key];if(pc){const y=S.yard=S.yard||{};y.earned=y.earned||[];if(!y.earned.includes(pc[0])){y.earned.push(pc[0]);T.newPiece=pc[1]}}
+      const pc=T.geo?null:TH_PIECES[T.key];if(pc){const y=S.yard=S.yard||{};y.earned=y.earned||[];if(!y.earned.includes(pc[0])){y.earned.push(pc[0]);T.newPiece=pc[1]}}
       T.em=em;saveState();try{Village.hud()}catch(e){}}
     T.fin=true;const res=T.results,wrong=res.filter(r=>!r.ok),fastQs=T.fastQs||[];
     const look=(T.exam&&!wasReplay&&wrong.length)?`<h3 style="margin:10px 0 4px">Let us look back</h3>${wrong.map(r=>`<div class="th-back"><div class="th-q" style="font-size:20px;margin:0">${r.q.html}</div><div class="note"><b>How it works:</b> ${r.q.expl}</div></div>`).join('')}`:'';
     const winning=T.maxLv>=3?`<p style="max-width:520px;margin:6px auto"><b>You reached the harder questions today.</b> In a test that adapts, that is what winning looks like.</p>`:'';
     const replayBtn=(!wasReplay&&fastQs.length>=3)?`<p class="note" style="max-width:520px;margin:6px auto">A few went very quickly. Want to look at them again together? There is no pressure.</p><button class="btn" data-th="replay">Look again</button>`:'';
-    const comm=(!wasReplay&&S.day.trained)?`<div class="box" style="max-width:520px;margin:8px auto;text-align:left"><b>Today's commission</b><br>${esc(commission(0).t)}<br><span class="note">Tomorrow: ${esc(commission(1).s)}.</span></div>`:'';
+    const comm=(!wasReplay&&!T.geo&&S.day.trained)?`<div class="box" style="max-width:520px;margin:8px auto;text-align:left"><b>Today's commission</b><br>${esc(commission(0).t)}<br><span class="note">Tomorrow: ${esc(commission(1).s)}.</span></div>`:'';
     const piece=(!wasReplay&&T.newPiece)?`<p style="max-width:520px;margin:6px auto"><b>New piece for your yard: ${esc(T.newPiece)}.</b></p>`:'';
     const mc=(!wasReplay)?mistChanges():[];const mist=mc.length?`<p style="max-width:520px;margin:6px auto"><b>The mist is lifting</b> over ${mc.slice(0,4).map(esc).join(', ')}${mc.length>4?' and more':''}.</p>`:'';
-    const yard=!wasReplay?`<p style="max-width:520px;margin:6px auto">${S.day.trained?`The Builder's Yard is open.`:`Do today's practice and the Builder's Yard opens.`}</p>`:'';
+    const yard=(!wasReplay&&!T.geo)?`<p style="max-width:520px;margin:6px auto">${S.day.trained?`The Builder's Yard is open.`:`Do today's practice and the Builder's Yard opens.`}</p>`:'';
     openSheet(`<div class="center" style="padding:10px"><div class="hero-dragon" style="max-width:150px;margin:0 auto">${S.dragon.hatched?dragonSVG(S.dragon,{mood:'cheer',stage:dragonStage(),wear:S.dragon.gear,uid:'th2'}):eggSVG(S.dragon)}</div>
-      <h2>${wasReplay?'Well looked':'Trial Hall done'}</h2><p class="sub">${wasReplay?'That is how you slow down and read it properly.':`${D()} is proud of you for finishing.${T.em?` <b>+${T.em} embers</b>`:''}`}</p>${winning}${mist}${yard}${piece}${comm}${look}
+      <h2>${wasReplay?'Well looked':T.geo?esc(T.name)+' done':'Trial Hall done'}</h2><p class="sub">${wasReplay?'That is how you slow down and read it properly.':`${D()} is proud of you for finishing.${T.em?` <b>+${T.em} embers</b>`:''}`}</p>${winning}${mist}${yard}${piece}${comm}${look}
       <div class="row" style="justify-content:center;gap:8px;margin-top:10px">${replayBtn}<button class="btn" data-th="mist">The mist map</button><button class="btn btn-ember btn-big" data-th="done">Done</button></div></div>`,{wide:true});
     Audio_.fx('fanfare')}
   function replay(){
@@ -1154,6 +1419,9 @@ const Trial=(function(){
     if(a==='toggle'){S.settings.trial=!enabled();saveState();openGrownups('settings');return}
     if(a==='examtoggle'){S.settings.trialExam=!S.settings.trialExam;saveState();openGrownups('settings');return}
     if(a==='skip'){S.day.trial='done';saveState();try{Village.hud()}catch(_){}openGrownups('settings');return}
+    if(a==='geosub'){startGeo(el.dataset.k);return}
+    if(a==='geo-start'){const c=$('#thCard');if(c)c.remove();startGeo();return}
+    if(a==='geotoggle'){S.settings.geo=!geoOn();saveState();openGrownups('settings');return}
     if(a==='card-start'||a==='start'){const c=$('#thCard');if(c)c.remove();start();return}
     if(a==='mist'){M.sel=null;openMist();return}
     if(a==='mistp'){M.sel=el.dataset.id;openMist();return}
@@ -1212,12 +1480,18 @@ const Trial=(function(){
 
   /* ---------- entry points ---------- */
   function card(){
+    if(geoPending()&&!pending())return `<div id="thCard" class="box" style="max-width:520px;margin:8px auto;text-align:center"><p style="margin:0 0 8px"><b>Next: the ${esc(geoName())}.</b> ${GEO_COUNT} short questions.</p>
+      <div class="row" style="justify-content:center;gap:8px"><button class="btn btn-ember" data-th="geo-start">Let us go</button></div></div>`;
     if(!pending())return '';
     return `<div id="thCard" class="box" style="max-width:520px;margin:8px auto;text-align:center"><p style="margin:0 0 8px"><b>Next: the Trial Hall.</b> ${esc(todays().name)}, ${TH_COUNT} questions. Then the Builder's Yard opens.</p>
       <div class="row" style="justify-content:center;gap:8px"><button class="btn btn-ember" data-th="card-start">Go to the Trial Hall</button></div></div>`}
 
   /* ---------- Grown-ups ---------- */
-  function box(){
+  function geoBox(){return `<div class="box"><h3>Daily Quest (Merryn)</h3><p class="note">A short daily quest (${GEO_COUNT} questions, about 10 minutes, no timer) on a rotation: Mon and Thu Map Quest (UK Year 2/3 geography), Tue and Fri Word Quest (vocabulary), Wed and Sat Science Quest (Year 2/3 science), Sunday her choice. Questions start easy and get harder as she does well. On by default for Merryn.</p>
+      <div class="setrow"><span>Daily Quest for this player</span><button class="btn btn-sm" data-th="geotoggle" aria-pressed="${geoOn()}">${geoOn()?'On':'Off'}</button></div>
+      ${geoOn()?`<p class="note">Today: ${geoDone()?'done.':'not done yet.'}</p>`:''}</div>`}
+  function box(){return enabled()?boxMain():geoBox()+boxMain()}
+  function boxMain(){
     const on=enabled(),n=st().n,pc=(a,b)=>b?Math.round(a/b*100)+'%':'–',td=todays();
     const fams=poolFor('mixed').map(f=>{const r=st().fam[f.id]||{a:0,ok:0};return `<tr><th>${esc(f.name)}</th><td class="num">${r.a}</td><td class="num">${pc(r.ok,r.a)}</td></tr>`}).join('');
     const lvs=[1,2,3,4].map(l=>{const r=st().lv[l]||{a:0,ok:0};return `<tr><th>Level ${l}</th><td class="num">${r.a}</td><td class="num">${pc(r.ok,r.a)}</td></tr>`}).join('');
@@ -1230,5 +1504,5 @@ const Trial=(function(){
       <tr><th>Parked</th><td class="num">${n.park}</td></tr><tr><th>Answered in under 2 seconds</th><td class="num">${n.fast}</td></tr><tr><th>Named the type right</th><td class="num">${pc(n.tyOk,n.tyOk+n.tyMiss)}</td></tr>
       <tr><th>Buildings standing in Your Town</th><td class="num">${((S.yard&&S.yard.town)||[]).length}</td></tr><tr><th>Surveyor questions right (about the child's own buildings)</th><td class="num">${S.yard&&S.yard.surv?S.yard.surv.ok+' of '+S.yard.surv.q:'–'}</td></tr></table>
       <table><tr><th>Question type</th><th>Done</th><th>Right</th></tr>${fams}</table><table><tr><th>Question level</th><th>Done</th><th>Right</th></tr>${lvs}</table>`:'<p class="note">Off for this player. It is on by default for Ruan.</p>'}</div>`}
-  return {enabled,todays,doneToday,gateOK,pill,lamps,commission,pending,migrate,start,card,box,state:st,mist:{open:()=>{M.sel=null;openMist()},stage:mistStage,tries:mistTries,all:mistAll,svg:mistSVG},gen:{MATHS,VERBAL,ENGLISH,NVR,PUZ,POOLS,EN_PASS,EN_POS,EN_WORDS,EN_PUNCT,EN_HOMO},opts,_t:()=>T,_render:()=>render()};
+  return {enabled,geoOn,geoPending,geoDone,startGeo,geoName,GEO,GENG,GSCI,todays,doneToday,gateOK,pill,lamps,commission,pending,migrate,start,card,box,state:st,mist:{open:()=>{M.sel=null;openMist()},stage:mistStage,tries:mistTries,all:mistAll,svg:mistSVG},gen:{MATHS,VERBAL,ENGLISH,NVR,PUZ,POOLS,EN_PASS,EN_POS,EN_WORDS,EN_PUNCT,EN_HOMO},opts,_t:()=>T,_render:()=>render()};
 })();

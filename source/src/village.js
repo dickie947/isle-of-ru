@@ -208,7 +208,7 @@ function askDoor(){
   const D=S.dragon.name;
   if(S.day.trained){const left=extraLeft(),tp=Trial.pending();
     const base=left>0?`Today's practice is done. Want some extra practice? You can earn up to ${left} more embers today.`:"You have earned all the extra embers for today. You can still practise for fun, or come back tomorrow.";
-    vsay(tp?`Today's practice is done. Next is the Trial Hall (${Trial.todays().name}). Then the Builder's Yard opens.`:base,(tp?[{label:'Trial Hall',fn:()=>Trial.start()}]:[]).concat([{label:tp?'Extra practice':'Go in',fn:()=>startTraining(true)}],Stretch.enabled()?[{label:'Stretch questions',fn:()=>Stretch.openSet()}]:[],[{label:'Not now'}]))}
+    vsay(Trial.geoPending()&&!tp?`Today's practice is done. Next is the ${Trial.geoName()}: a few short questions.`:tp?`Today's practice is done. Next is the Trial Hall (${Trial.todays().name}). Then the Builder's Yard opens.`:base,(tp?[{label:'Trial Hall',fn:()=>Trial.start()}]:[]).concat(Trial.geoPending()?[{label:Trial.geoName(),fn:()=>Trial.startGeo()}]:[]).concat([{label:tp?'Extra practice':'Go in',fn:()=>startTraining(true)}],Stretch.enabled()?[{label:'Stretch questions',fn:()=>Stretch.openSet()}]:[],[{label:'Not now'}]))}
   else vsay(hatched()?"This is the school house. Ready for today's practice?":"This is the school house. Your egg is waiting, and training will help it hatch. Ready?",[{label:"Let's go",fn:()=>startTraining(false)},{label:'Not yet'}]);
 }
 function finishStep(){
