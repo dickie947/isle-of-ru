@@ -1,7 +1,8 @@
 /* ===== The story: "Crumpet and the Case of the Missing Warm Stones" =====
    Told by Old Knut the Unreliable. Chapters open by practised days, never by scores.
    Wrong answers cost nothing, nothing is timed, and nothing here touches the maths practice. ===== */
-const STORY_EVERY=4;                     /* practised days between chapters */
+const STORY_DAILY_FROM='2026-12-26';        /* chapters 3 to 10 begin on this date */
+const STORY_EVERY=1;                     /* practised days between chapters (4 until 23 Dec 2026; now one a day) */
 const stSt=()=>S.story||(S.story={ch:{},clues:[],seen:false,embers:0});
 const stCh=n=>stSt().ch[n]||null;
 const stDone=n=>!!(stCh(n)&&stCh(n).done);
@@ -9,6 +10,7 @@ const stName=()=>S.dragon&&hatched()?S.dragon.name:'your egg';
 function stLevel(){const n=Object.keys(S.items||{}).length;return n<15?0:n<45?1:2}
 function stOpens(n){            /* has chapter n opened yet, and how many practised days remain */
   if(n===1) return {open:true,left:0};
+  if(n>=3&&today()<STORY_DAILY_FROM) return {open:false,left:null,from:STORY_DAILY_FROM};
   const p=stCh(n-1); if(!p||!p.done) return {open:false,left:null};
   const left=Math.max(0,STORY_EVERY-(S.days.length-(p.doneDays||0)));
   return {open:left===0,left};
@@ -68,13 +70,24 @@ function stMake(spec){
   }else if(spec.kind==='grp'){
     const c=spec.perRow||(L===0?RR(2,3):RR(2,5)), r=L===0?RR(2,3):L===1?RR(2,4):RR(3,6); ans=r*c; q=spec.q(r,c);
     show=Array.from({length:r},()=>spec.e[0].repeat(c)).join('\n'); opts=stChoices(ans,L===0?[1,2]:[c,2,1]);
+  }else if(spec.kind==='mul'){
+    const a=RR(4,9),b=RR(6,12); ans=a*b; q=spec.q(a,b); opts=stChoices(ans,[a,b,10]);
+  }else if(spec.kind==='two'){
+    const a=RR(12,40),b=RR(8,30),c=RR(5,Math.min(20,a+b-4)); ans=a+b-c; q=spec.q(a,b,c); opts=stChoices(ans,[1,2,10]);
+  }else if(spec.kind==='two2'){
+    const n=RR(40,90),k=RR(8,20),j=RR(6,18); ans=n-k-j; q=spec.q(n,k,j); opts=stChoices(ans,[1,2,10]);
+  }else if(spec.kind==='pat2'){
+    const st=RR(1,6),d=RR(1,3), seq=[st,st+d,st+d+(d+1),st+d+(d+1)+(d+2)]; ans=seq[3]+(d+3); q=spec.q(seq); opts=stChoices(ans,[1,2,d+3]);
+  }else if(spec.kind==='pick'){
+    ans=spec.ans; q=spec.q; opts=shuf(spec.opts);
   }else{
     const s=L===0?1:[2,5,10][RR(0,2)], st=RR(1,4)*s+(L===0?RR(0,3):0), seq=[0,1,2].map(i=>st+i*s); ans=st+3*s; q=spec.q(seq); opts=stChoices(ans,[s,s*2]);
   }
   return {q,ans,opts,show};
 }
+const stRuan=()=>typeof Trial!=='undefined'&&Trial.enabled&&Trial.enabled();
 function stPuzzle(spec,onRight){
-  const p=stMake(spec);
+  const p=stMake(stRuan()&&spec.r?spec.r:spec);
   const ask=(msg)=>vsay((msg?msg+'\n\n':'')+p.q+(p.show?'\n'+p.show:''),p.opts.map(x=>({label:String(x),fn:()=>{
     if(x===p.ans){Audio_.fx('pop');onRight()}
     else ask('Not quite. Take your time, you can try as often as you like.')}})));
@@ -97,7 +110,7 @@ SPR.stFeather=mk(44,34,c=>{c.fillStyle='rgba(60,40,20,.16)';c.beginPath();c.elli
 const KNUT=t=>'Old Knut: '+t;
 const pgs=(x,D)=>{const v=typeof x==='function'?x(D):x;return (Array.isArray(v)?v:[v]).map(t=>t.replace(/\{D\}/g,D))};
 function stScene(pages,label,fn){const go=i=>vsay(pages[i],i<pages.length-1?[{label:'Turn the page',fn:()=>go(i+1)}]:[{label,fn}]);go(0)}
-function stFull(ch,D){let a=pgs(ch.intro,D);ch.spots.forEach((p,i)=>{if(p.look)a=a.concat(pgs(p.look,D));if(p.win)a=a.concat(pgs(p.win,D));if(p.end)a=a.concat(pgs(p.end,D))});return a}
+function stFull(ch,D){let a=pgs(ch.intro,D);if(ch.mode==='book'){ch.steps.forEach(p=>{a=a.concat(pgs(p.look,D));if(p.win)a=a.concat(pgs(p.win,D));if(p.end)a=a.concat(pgs(p.end,D))});if(ch.end)a=a.concat(pgs(ch.end,D));return a}ch.spots.forEach((p,i)=>{if(p.look)a=a.concat(pgs(p.look,D));if(p.win)a=a.concat(pgs(p.win,D));if(p.end)a=a.concat(pgs(p.end,D))});return a}
 
 const CH1={n:1,title:'The Biscuit Tin Is Empty',
   intro:[
@@ -195,49 +208,71 @@ const CH2={n:2,title:'Suspect Number One',
 const CHAPTERS=[CH1,CH2];
 const stChap=n=>CHAPTERS.find(c=>c.n===n);
 
+const stZone=()=>Z.home?'home':Z.id;
 function storySpots(){
   CHAPTERS.forEach(ch=>{
+    if(ch.mode==='book')return;
     const st0=stCh(ch.n); if(!st0||st0.done) return;
-    const st=Math.min(st0.step||0,ch.spots.length-1);
-    ch.spots.forEach((p,i)=>{ if(i>st) return;
-      addObj(SPR[p.spr],p.cx,p.cy,p.ax,p.ay,p.glow?{glow:[20,24],glowR:36,glowCol:'255,170,60'}:(p.sc?{sc:p.sc}:{}));
+    const st=Math.min(st0.step||0,ch.spots.length-1),zid=stZone();
+    ch.spots.forEach((p,i)=>{ if(i>st||(p.z||'home')!==zid) return;
+      const sp=p.cast?(SPR.cast&&SPR.cast[p.cast]):SPR[p.spr]; if(!sp) return;
+      const ax=p.ax!=null?p.ax:sp.width/SC/2, ay=p.ay!=null?p.ay:sp.height/SC-6;
+      addObj(sp,p.cx,p.cy,ax,ay,p.glow?{glow:[20,24],glowR:36,glowCol:'255,170,60'}:(p.sc?{sc:p.sc}:{}));
       block([[p.x,p.y]],null,'story:'+ch.n+':'+i);hitArea(p.x,p.y,[[0,-1],[0,1],[-1,0],[1,0],[0,-2],[-1,-1],[1,-1]]);
     });
-    const p=ch.spots[st];addObj(SPR.stMark,p.cx,p.cy-1.1,12,26,{bob:true,glow:[12,12],glowR:26,glowCol:'255,214,90'});
+    const p=ch.spots[st];if((p.z||'home')===zid)addObj(SPR.stMark,p.cx,p.cy-1.1-(p.cast==='daddy'||p.cast==='andy'?.9:0),12,26,{bob:true,glow:[12,12],glowR:26,glowCol:'255,214,90'});
   });
   sceneMarkers();sceneRebuild();
 }
+const ST_ZNAME={home:'Ru',snow:'Snowcap Isle'};
+function stNext(ch,i){const p=ch.spots[i];if(!p)return 'Well done!';const z=p.z||'home';
+  return z===stZone()?'Find the bouncing ! for the next clue.':`The next clue is on ${ST_ZNAME[z]||z}. Open the Map and fly there, then look for the bouncing !.`}
 function storyAct(n,i){
   const ch=stChap(n), c=stCh(n); if(!ch||!c||c.done) return;
   const st=c.step||0, D=stName(), p=ch.spots[i];
   if(i<st){ vsay(p.seen); return }
   if(i>st){ vsay('Not this one yet. Look for the bouncing ! to find the next clue.'); return }
   const last=i===ch.spots.length-1;
-  if(!last){
+  if(!last&&!p.puz){
+    stReadPages(pgs(p.look,D),()=>{if(p.clue)stClue(...p.clue);c.step=i+1;saveState();stRefresh();if(p.win)stReadPages(pgs(p.win,D),()=>vsay(stNext(ch,i+1)));else vsay(stNext(ch,i+1))});
+  }else if(!last){
     stScene(pgs(p.look,D),p.btn,()=>stPuzzle(p.puz,()=>{
-      stClue(...p.clue);c.step=i+1;saveState();stRefresh();stReadPages(pgs(p.win,D))}));
+      stClue(...p.clue);c.step=i+1;saveState();stRefresh();stReadPages(pgs(p.win,D),()=>vsay(stNext(ch,i+1)))}));
   }else{
-    const finish=()=>{stClue(...p.clue);c.done=true;c.doneDays=S.days.length;S.embers+=6;saveState();hud();Audio_.fx('fanfare');stRefresh();stReadPages(pgs(p.end,D),()=>stRefresh())};
+    const finish=()=>{stClue(...p.clue);c.done=true;c.doneDays=S.days.length;S.embers+=(ch.reward||6);saveState();hud();Audio_.fx('fanfare');stRefresh();stReadPages(pgs(p.end,D),()=>stRefresh())};
     if(p.puz){stScene(pgs(p.look,D),p.btn,()=>stPuzzle(p.puz,finish))}
     else finish();
   }
 }
 
+/* ---- chapters 3 and later are read from the book: pages, clue puzzles, a cliffhanger ---- */
+function bookStep(ch,i){
+  const c=stCh(ch.n),D=stName(),p=ch.steps[i];if(!c||c.done)return;
+  const last=i===ch.steps.length-1;
+  stScene(pgs(p.look,D),p.btn,()=>stPuzzle(p.puz,()=>{
+    stClue(...p.clue);
+    if(!last){c.step=i+1;saveState();stRefresh();stReadPages(pgs(p.win,D),()=>bookStep(ch,i+1));return}
+    c.done=true;c.doneDays=S.days.length;S.embers+=(ch.reward||6);saveState();hud();Audio_.fx('fanfare');stRefresh();
+    stReadPages(pgs((p.end||[]).concat(ch.end||[]),D),()=>stRefresh())}));
+}
 /* ---- the book: chapters and the clue book ---- */
 function openStory(){
   const s=stSt(); if(!s.seen){s.seen=true;saveState();hud&&hud()}
-  const begin=ch=>stReadPages(ch.intro,()=>{s.ch[ch.n]={step:0,done:false};saveState();stRefresh();vsay("Chapter "+ch.n+" has begun! Find the bouncing ! on the island and tap it. Open the Story book any time from the Story button.")});
+  const begin=ch=>stReadPages(pgs(ch.intro,stName()),()=>{s.ch[ch.n]={step:0,done:false};saveState();stRefresh();
+    if(ch.mode==='book')bookStep(ch,0);else vsay("Chapter "+ch.n+" has begun! "+stNext(ch,0)+" Open the Story book any time from the Story button.")});
   if(!stCh(1)){ begin(CH1); return }
   const btns=[]; let note="Old Knut's Book of Tall Tales.";
   CHAPTERS.forEach(ch=>{
     const c=stCh(ch.n), o=stOpens(ch.n);
     if(c&&c.done) btns.push({label:`Chapter ${ch.n}: ${ch.title} (finished)`,fn:()=>stReadPages(stFull(ch,stName()))});
-    else if(c) btns.push({label:`Chapter ${ch.n}: ${ch.title} (in progress)`,fn:()=>vsay(`Chapter ${ch.n}: ${ch.title}. Look for the bouncing ! on the island and tap it to find the next clue.`)});
+    else if(c&&ch.mode==='book') btns.push({label:`Chapter ${ch.n}: ${ch.title} (carry on)`,fn:()=>bookStep(ch,Math.min(c.step||0,ch.steps.length-1))});
+    else if(c) btns.push({label:`Chapter ${ch.n}: ${ch.title} (in progress)`,fn:()=>vsay(`Chapter ${ch.n}: ${ch.title}. `+stNext(ch,Math.min(c.step||0,ch.spots.length-1)))});
     else if(o.open) btns.push({label:`Chapter ${ch.n}: ${ch.title} (new!)`,fn:()=>begin(ch)});
+    else if(o.from&&ch.n===3) note+=` Chapter 3 arrives on 26 December, and after that there is a new chapter every day you practise.`;
     else if(o.left!=null) note+=` Chapter ${ch.n} opens after ${o.left} more practised day${o.left===1?'':'s'}.`;
   });
   const lastDone=CHAPTERS.filter(ch=>stDone(ch.n)).length;
-  if(lastDone===CHAPTERS.length) note+=` The next chapter is being written and will arrive in a coming update.`;
+  if(lastDone===CHAPTERS.length) note+=` Part 2, the Ember Crown quest, will arrive in a coming update.`;
   btns.push({label:'Clue Book ('+s.clues.length+')',fn:openClues});btns.push({label:'Close'});
   vsay(note,btns);
 }

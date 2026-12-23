@@ -98,7 +98,7 @@ function buildObjects(){
   todaysMounds().forEach(([i,j],n)=>{if(!(S.day.dug||[]).includes(n)){addObj(SPR.mound,i+.5,j+.8,20,22,{});block([[i,j]],null,'dig:'+n)}});
   if(eventActive('xmas')&&okGround(16,14)){addObj(SPR.xtree,16.5,14.7,35,102,{sc:.95,glow:[35,56],glowCol:'255,220,120',glowR:30});block([[16,14]],"A Christmas tree, sparkling with lights.")}
   if(own('statue')){addObj(SPR.statue,29.6,14.6,40,110,{sc:.9});block([[29,14]],"A stone dragon, standing guard over the island.",'use:statue');hitArea(29,14,[[0,-1],[0,-2],[-1,0],[1,0],[0,1]])}else plot('statue');
-  }else buildIsle();
+  }else{buildIsle();storySpots()}
   // trees
   for(const t of TREES){
     if(t.kind==='pine'){const ts=SPR[Z.pine||'pine'];const tsp=ts[t.v%ts.length];addObj(tsp,t.px,t.py+.35,tsp.width/SC/2,tsp.height/SC-6,{tree:1})}
@@ -825,7 +825,7 @@ function frame(now){
 const idle=()=>!!(VS.ready&&!G.modal&&!overlayOpen()&&G.mode==='ground'&&!P.moving&&!P.queue.length&&!typing&&!($('#vq')&&!$('#vq').hidden));
 const busy=()=>!!(overlayOpen()||($('#vq')&&!$('#vq').hidden));
 function yawn(){if(screen!=='village')return;vtoast(`${S.dragon.name} yawns and stretches. Getting sleepy...`,4200);Audio_.fx('soft');VS.zT=0}
-return {scn:()=>SCN,openStory,warp:(x,y)=>{const [wx,wy]=nearestWalkable(x,y);P.x=wx;P.y=wy;Dg.x=wx-1;Dg.y=wy;Dg.trail=[];cam.init=false;VS.pos={x:P.x,y:P.y,dir:P.dir}},scan:()=>{const r=[];for(let j=4;j<28;j++){let s="";for(let i=0;i<42;i++){s+=blocked[j][i]?"#":(landV(i+.5,j+.5)>.05?".":" ")}r.push(String(j).padStart(2)+" "+s)}return r.join("\n")},sprDebug:(pose,prop)=>({m:millieSprite(pose||"sit",prop===undefined?0:prop),h:henSprite(0),h2:henSprite(1)}),show,preload,refresh,reset,idle,busy,yawn,feedTime,craftPuzzle,drill,travelTo,openMap,activate,ISLES,isleStatus,zone:()=>Z,heroPic,hud,onKey,onKeyUp,toggleFly,goToSchool,
+return {st:{stMake,CHAPTERS,stChap,stOpens,grid:()=>{const o=[];for(let j=0;j<H;j++){let r="";for(let i=0;i<W;i++)r+=okGround(i,j)?".":"#";o.push(r)}return o}},scn:()=>SCN,openStory,warp:(x,y)=>{const [wx,wy]=nearestWalkable(x,y);P.x=wx;P.y=wy;Dg.x=wx-1;Dg.y=wy;Dg.trail=[];cam.init=false;VS.pos={x:P.x,y:P.y,dir:P.dir}},scan:()=>{const r=[];for(let j=4;j<28;j++){let s="";for(let i=0;i<42;i++){s+=blocked[j][i]?"#":(landV(i+.5,j+.5)>.05?".":" ")}r.push(String(j).padStart(2)+" "+s)}return r.join("\n")},sprDebug:(pose,prop)=>({m:millieSprite(pose||"sit",prop===undefined?0:prop),h:henSprite(0),h2:henSprite(1)}),show,preload,refresh,reset,idle,busy,yawn,feedTime,craftPuzzle,drill,travelTo,openMap,activate,ISLES,isleStatus,zone:()=>Z,heroPic,hud,onKey,onKeyUp,toggleFly,goToSchool,
   state:{G,P,Dg,VS,OBJ,TREES,notes,acts,blocked,walk,cam,held},
   setHour:h=>{VS.hour=h},setPos:(x,y)=>{P.x=x+.5;P.y=y+.5;Dg.x=P.x-1;Dg.y=P.y;Dg.trail=[]},
   okGround,bfs,ptile,tapTile:doTapTile,say:vsay,shards:()=>VS.shards,collectAt,runAct,

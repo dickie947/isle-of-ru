@@ -22,7 +22,7 @@ const {open,create,sleep}=require('./th.js');
  st=await page.evaluate(()=>EmberIsle.state().story);console.log('ch1',JSON.stringify(st.ch[1]),'clues',st.clues.length,'story words(excl intro)',words,'pages',pages,'longest page',maxLen);
  // chapter 2
  await page.evaluate(()=>{const S=EmberIsle.state();S.story.ch[1].doneDays=0;S.days=['a','b','c','d','e','f']});
- await page.click('#vstory');await sleep(400);
+ await page.click('#vstory');await sleep(3500);
  const L=await labs();console.log('book',JSON.stringify(L));
  const bs=await page.$$('#vdbtn button');for(let k=0;k<bs.length;k++){if((await bs[k].innerText()).startsWith('Chapter 2')){await bs[k].click();break}}
  await drive();
@@ -30,7 +30,7 @@ const {open,create,sleep}=require('./th.js');
  await play(2,4,[[13,14],[30,14],[25,19],[26,12]]);
  st=await page.evaluate(()=>EmberIsle.state().story);console.log('ch2',JSON.stringify(st.ch[2]),'clues',st.clues.length,'words',words,'pages',pages,'longest page',maxLen,'embers',await page.evaluate(()=>EmberIsle.state().embers));
  // replay finished chapter 1 from the book
- words=0;pages=0;await page.click('#vstory');await sleep(400);
+ words=0;pages=0;await page.click('#vstory');await sleep(3500);
  const b2=await page.$$('#vdbtn button');for(let k=0;k<b2.length;k++){if((await b2[k].innerText()).startsWith('Chapter 1')){await b2[k].click();break}}
  await drive();console.log('replay ch1 words',words,'pages',pages);
  console.log('errs',JSON.stringify(errs));await b.close()})();

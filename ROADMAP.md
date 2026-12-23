@@ -531,3 +531,12 @@ To ask Ruan: what he would most like to build, and what is missing from the Yard
 - Gated by player name (Merryn); a Grown-ups switch (Progress tab) turns it on or off for any player. Reached from the school house door and the practice finish screen.
 - Tests: t162 (every question family: one right answer, no repeats, explanations; geography checked against independent fact tables and the compass picture), t163 (full session, landscape, portrait, dark), t164 (the weekly rotation and Sunday choice).
 - Later ideas: tap a patch to practise that type (Ruan too), English spelling, grammar and short reading, more places and weather.
+
+## v2.20.0: A new story chapter every day, as an island trail (built Wed 23 Dec, waiting for Go)
+- Starts Sat 26 Dec. Chapters 3 to 10 (the rest of Part 1, the caper) are written and built as island trails, like chapters 1 and 2: walk to the bouncing ! markers, talk to Daddy, Andy and Crumpet, read the clues, solve a puzzle at each puzzle spot. One chapter opens per practised day, for Ruan and for Merryn (each on their own save).
+- New props and cast on Ru and Snowcap Isle: rinds, hatch, shelf, rock, fern, desk, stones, map board, planks, basket, flag, penguin, ice door, caddy, table, ring, eye; Daddy, Andy and Crumpet stand at their spots. Chapters 7, 8, 9 (part) and 10 happen on Snowcap Isle, so the Map takes the child there ("Open the Map and fly there" hint). Snowcap must be open for the child (3 practised days).
+- Rewards: ch3 8, ch4 6, ch5 6, ch6 8, ch7 6, ch8 6, ch9 8, ch10 10 embers (58 in all).
+- Ruan gets harder puzzles (times tables, two-step sums, growing patterns, logic); Merryn the gentler ones. Same story for both. Shared finales dropped: neither child waits for the other.
+- Part 2 (the Ember Crown quest) to write for a second drop by about 2 Jan.
+- Not built: acted-out scenes for chapters 3 to 10; read-aloud button. Not tested on a real iPad.
+- Tests: t165 (6000 generated puzzles checked against independent sums), t166 (26 Dec start gate), t167 (spot geometry, every chapter played along its trail incl. zone travel, Ruan and Merryn).
