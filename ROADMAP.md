@@ -543,3 +543,18 @@ To ask Ruan: what he would most like to build, and what is missing from the Yard
 
 ## v2.20.1: Uncle Andy has a beard (built Sat 26 Dec, waiting for Go)
 - Uncle Andy now has a brown beard on Snowcap Isle and in the story trails (one sprite, cast.js). Cosmetic only; checked by screenshot.
+
+## v2.21.0: five more Non-Verbal Reasoning types, after the school's NVR booklet (built Sat 26 Dec, waiting for Go)
+- Richard shared photos of Ruan's school booklet (sections: detective method, sequences, rotations and reflections, relationships and odd ones out, matrices and missing parts, spatial reasoning, then 12 practice questions). Booklet pages are NOT stored in this repo; only the question types are noted here.
+- Fit with the real test: Abingdon's Quest NVR is 10 minutes, adaptive (published on the Quest/Abingdon page); the live taster (6 Dec) showed fold-and-punch, 3D block sets and hidden shapes. Not confirmed for the real paper: analogies, codes, two-rule sequences. Standard 11+ NVR types (series, odd one out, matrices, rotation and reflection, nets) are likely to appear in an adaptive test, especially in its early, easier questions.
+- Already covered before this drop: odd one out (shape, fill), what comes next (turn, count, fill), 3 by 3 missing square, turn or flip, counting cubes, fold and cut, hidden pattern, build the solid, turn the solid.
+- New families (all drawn by code, five options A to E):
+  - Analogies (A is to B as C is to ?): shading, size, turn, count, and shading plus size together.
+  - What comes next, two rules: count AND shading together; a dot travelling round the corners; two sequences woven together (every second picture).
+  - Odd one out by a property: curved against straight sides; odd against even number of sides.
+  - Missing square, adding up (and taking away) circle counts across rows.
+  - Cube nets: which of five flat shapes folds to a cube. Wrong shapes are real hexominoes that fail to fold (a block of four, five in a row, and so on); the explanation says why.
+- The booklet's method (look, name, find, check; number, position, direction, appearance) is used in the hint wording for the new families.
+- Mist Map: Shape Shore now has 14 patches (46 in all for Ruan), laid out in five columns.
+- Checks: t170 (900 questions per new family, each answer re-derived independently; nets checked by a separate 3D folding method; all 11 cube nets appear and no wrong shape is ever a net). t145 (all picture questions, 14,560) and t148/t149/t156 still pass.
+- Not done: codes, jigsaw "missing piece" edge matching, overlay and combine pictures, views of a solid. Add if wanted.

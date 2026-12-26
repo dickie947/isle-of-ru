@@ -637,6 +637,119 @@ const Trial=(function(){
       opts:nvOpts(items.map(i=>tile(i.cells)),0,i=>items[i].why),
       expl:`Pick one cube that sticks out, and follow it. Hold the shape in your mind and turn it. The right answer has every cube in the same place relative to the others. ${chiral?'Take care with the mirror image: it looks very similar but the cubes are the other way round.':'Count the cubes in each row and column to compare.'}`}}
 
+  /* ---------- v2.22.0: more Non-Verbal Reasoning types, after the school's NVR booklet (analogies, two rules, odd one out by a property, sums in grids, cube nets) ---------- */
+  const nvCircPos=n=>({1:[[50,50]],2:[[33,50],[67,50]],3:[[22,50],[50,50],[78,50]],4:[[34,34],[66,34],[34,66],[66,66]],5:[[34,34],[66,34],[50,50],[34,66],[66,66]],6:[[22,34],[50,34],[78,34],[22,66],[50,66],[78,66]]})[n]||[];
+  const nvCircles=(n,fill)=>{const r=n<=3?11:n===4?12:n===5?9:10;return nvCircPos(n).map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${fill==='s'?NV_FILL:'none'}" stroke="${NV_INK}" stroke-width="3"/>`).join('')};
+  const nvDotAt=(x,y)=>`<circle cx="${x}" cy="${y}" r="9" fill="${NV_FILL}" stroke="${NV_INK}" stroke-width="2.5"/>`;
+  const NV_CORNERS=[[24,24],[76,24],[76,76],[24,76]],NV_CORNER_NAME=['top left','top right','bottom right','bottom left'];
+  const nvDistinct=(arr,cap)=>{const seen=new Set(),out=[];for(const x of arr){const k=JSON.stringify(x);if(!seen.has(k)&&out.length<cap){seen.add(k);out.push(x)}}return out};
+
+  /* A. analogies: the first picture changes into the second; do the same to the third */
+  function nvAna(lv){
+    const types=lv>=3?['fill','size','turn','count','both']:lv>=2?['fill','size','turn','count']:['fill','size','count'];
+    const type=pick(types),p=nvPat();
+    let A,B,C,right,cands,rule,wrongWhy;
+    const shp=(k,f,r)=>`${nvShape(k,50,50,r,f,0,p.id)}`;
+    if(type==='fill'||type==='size'||type==='both'){
+      const k1=pick(NV_SHAPES),k2=pick(NV_SHAPES.filter(s=>s!==k1)),f1=pick(NV_FILLS),f2=pick(NV_FILLS.filter(f=>f!==f1)),f3=pick(NV_FILLS.filter(f=>f!==f1&&f!==f2));
+      const s1=type==='fill'?28:15,s2=type==='fill'?28:34;
+      const fa=type==='size'?f1:f1,fb=type==='size'?f1:f2;
+      const from={k:k1,f:fa,r:s1},to={k:k1,f:fb,r:s2},cFrom={k:k2,f:fa,r:s1},cTo={k:k2,f:fb,r:s2};
+      A=shp(from.k,from.f,from.r);B=shp(to.k,to.f,to.r);C=shp(cFrom.k,cFrom.f,cFrom.r);right=cTo;
+      cands=[cTo,{k:k2,f:fa,r:s1}];
+      if(type==='fill')cands.push({k:k2,f:f3,r:28},{k:k1,f:fb,r:28},{k:pick(NV_SHAPES.filter(s=>s!==k1&&s!==k2)),f:fb,r:28});
+      else if(type==='size')cands.push({k:k2,f:fa,r:s1===15?22:22},{k:k1,f:fa,r:34},{k:pick(NV_SHAPES.filter(s=>s!==k1&&s!==k2)),f:fa,r:34},{k:k2,f:f3,r:34});
+      else cands.push({k:k2,f:fb,r:15},{k:k2,f:fa,r:34},{k:k1,f:fb,r:34},{k:k2,f:f3,r:34});
+      rule=type==='fill'?`The first picture goes from ${NV_FILLN[fa]} to ${NV_FILLN[fb]}, and nothing else changes. So the ${nvNames[k2].slice(0,-1)} must go from ${NV_FILLN[fa]} to ${NV_FILLN[fb]}.`
+        :type==='size'?`The first picture gets bigger and nothing else changes. So the ${nvNames[k2].slice(0,-1)} must get bigger too.`
+        :`The first picture gets bigger and goes from ${NV_FILLN[fa]} to ${NV_FILLN[fb]}. Both changes happen to the ${nvNames[k2].slice(0,-1)} too.`;
+      cands=nvDistinct(cands,5);
+      var tiles=cands.map(c=>nvOptTile(shp(c.k,c.f,c.r)).replace('</svg>',p.def+'</svg>'));
+      var chk={type,right:cands[0]};
+    } else if(type==='turn'){
+      const q=pick([90,180,270]),a=pick([0,90,180,270]),c0=pick([0,45,90,135,180,225,270,315].filter(x=>x!==a));
+      const ang=x=>((x%360)+360)%360;
+      A=nvArrow(a,50,50,22);B=nvArrow(ang(a+q),50,50,22);C=nvArrow(c0,50,50,22);right=ang(c0+q);
+      cands=nvDistinct([right,ang(c0-q),c0,ang(c0+180),ang(c0+q+90),ang(c0+q+45),ang(c0+q-45)].map(Number),5);
+      var tiles=cands.map(x=>nvOptTile(nvArrow(x,50,50,22)));
+      rule=`The arrow turns ${q===90?'a quarter-turn clockwise':q===180?'a half-turn':'a quarter-turn anticlockwise'} (${q}° clockwise). Turn the third arrow the same way.`;
+      var chk={type,right:cands[0]};
+    } else {
+      const k=pick([1,2,3]),a=rr(1,6-k),c0=rr(1,6-k);const a2=a+k,c2=c0+k;
+      A=nvCircles(a,'o');B=nvCircles(a2,'o');C=nvCircles(c0,'o');right=c2;
+      cands=nvDistinct([c2,c2-1,c2+1,c0,c2+2,c2-2,k].filter(x=>x>=1&&x<=6),5);
+      let g=1;while(cands.length<5){if(!cands.includes(g))cands.push(g);g++}
+      var tiles=cands.map(n=>nvOptTile(nvCircles(n,'o')));
+      rule=`${k===1?'One more circle is':k+' more circles are'} added: ${a} becomes ${a2}. So ${c0} becomes ${c2}.`;
+      var chk={type,right:cands[0],k,a,c0};
+    }
+    const diag=nvStrip([A,B,C,nvQ]).replace('</svg>',p.def+'</svg>');
+    return {html:'The first picture changes into the second. <b>Make the same change to the third picture. Which picture goes at the ?</b><span class="note" style="display:block">Say the change out loud: what is different in the second picture?</span>',diag,kind:'single',opts:nvOpts(tiles,0,()=>'This does not make exactly the same change as the first pair.',cands),expl:rule,chk}}
+
+  /* B. what comes next, with two rules at once, or a picture that moves round the corners, or two sequences woven together */
+  function nvSeq2(lv){
+    const type=pick(lv>=2?['both','corner','alt','both']:['both','corner']);
+    if(type==='both'){
+      const s=pick([1,2]),f0=pick(['o','s']),f1=f0==='o'?'s':'o',cnt=i=>s+i,fil=i=>i%2?f1:f0;
+      const tiles=[0,1,2].map(i=>nvCircles(cnt(i),fil(i))).concat([nvQ]);const R={n:cnt(3),f:fil(3)};
+      const c=nvDistinct([R,{n:R.n,f:R.f==='o'?'s':'o'},{n:R.n-1,f:R.f},{n:R.n+1,f:R.f},{n:cnt(2),f:R.f},{n:R.n+1,f:R.f==='o'?'s':'o'}].filter(x=>x.n>=1&&x.n<=6),5);
+      let g=1;while(c.length<4){const x={n:g,f:R.f};if(!c.some(y=>y.n===x.n&&y.f===x.f))c.push(x);g++}
+      return {html:'Look at the pattern. <b>Which picture comes next?</b><span class="note" style="display:block">Two things change at once. Check the number AND the shading.</span>',diag:nvStrip(tiles),kind:'single',opts:nvOpts(c.map(x=>nvOptTile(nvCircles(x.n,x.f))),0,()=>'Check both things: the number of circles and whether they are empty or solid.',c),expl:`The number goes up by one each time (${cnt(0)}, ${cnt(1)}, ${cnt(2)}, so ${cnt(3)}). The circles also alternate ${NV_FILLN[f0]}, ${NV_FILLN[f1]}, ${NV_FILLN[f0]}, so the next ones are ${NV_FILLN[R.f]}.`,chk:{type,right:R,s,f0}}}
+    if(type==='corner'){
+      const a0=rr(0,3),dir=Math.random()<.5?1:-1,at=i=>((a0+dir*i)%4+4)%4;
+      const tiles=[0,1,2].map(i=>nvDotAt(...NV_CORNERS[at(i)])).concat([nvQ]);const right=at(3);
+      const c=[right].concat([0,1,2,3].filter(x=>x!==right)).slice(0,4);c.push('mid');
+      return {html:'Look at the pattern. <b>Where does the dot go next?</b><span class="note" style="display:block">Follow the dot from one picture to the next. Which way is it travelling?</span>',diag:nvStrip(tiles),kind:'single',opts:nvOpts(c.map(x=>nvOptTile(x==='mid'?nvDotAt(50,50):nvDotAt(...NV_CORNERS[x]))),0,i=>c[i]==='mid'?'The dot only ever sits in a corner.':'The dot keeps moving the same way round, one corner at a time. This is not the next corner.',c),expl:`The dot moves one corner ${dir>0?'clockwise':'anticlockwise'} each time: ${[0,1,2].map(i=>NV_CORNER_NAME[at(i)]).join(', ')}. Next is ${NV_CORNER_NAME[right]}.`,chk:{type,a0,dir,right}}}
+    /* alt: pictures 1, 3, 5 follow one rule and 2, 4, 6 follow another */
+    const a=rr(1,3),b=rr(5,6),odd=i=>a+i,even=i=>b-i,seq=[odd(0),even(0),odd(1),even(1),odd(2)];const right=even(2);
+    const c=nvDistinct([right,right+2,right+1,right-1,odd(3),even(1)+0,odd(2)].filter(x=>x>=1&&x<=6),5);let g=1;while(c.length<5){if(!c.includes(g))c.push(g);g++}
+    return {html:'Look at the pattern. <b>Which picture comes next?</b><span class="note" style="display:block">Every second picture follows its own rule. Compare pictures 1, 3 and 5, then 2, 4 and 6.</span>',diag:nvStrip(seq.map(n=>nvCircles(n,'s')).concat([nvQ])),kind:'single',opts:nvOpts(c.map(n=>nvOptTile(nvCircles(n,'s'))),0,()=>'Work out the rule for the pictures in the same places (1, 3, 5 or 2, 4, 6). This number does not fit it.',c),expl:`Pictures 1, 3 and 5 go up by one: ${odd(0)}, ${odd(1)}, ${odd(2)}. Pictures 2, 4 and 6 go down by one: ${even(0)}, ${even(1)}, so picture 6 has ${even(2)}.`,chk:{type,a,b,right}}}
+
+  /* C. odd one out by a property (curved or straight, odd or even number of sides) */
+  function nvOddP(lv){
+    const mode=pick(['curve','parity']),fill=pick(NV_FILLS),p=nvPat();let oddK,pool,why,expl;
+    if(mode==='curve'){oddK='circle';pool=['triangle','square','pentagon','hexagon'];why=()=>'This shape has straight sides and corners, like the other four.';expl='Four shapes have straight sides and corners. The circle has one curved edge and no corners.'}
+    else{const evenOnes=Math.random()<.5;pool=evenOnes?['square','hexagon']:['triangle','pentagon'];oddK=pick(evenOnes?['triangle','pentagon']:['square','hexagon']);
+      const nm=evenOnes?'even':'odd',om=evenOnes?'odd':'even',sd={triangle:3,square:4,pentagon:5,hexagon:6};
+      why=()=>`This shape has an ${nm} number of sides, like the other four.`;expl=`Count the sides: four shapes have an ${nm} number of sides (${pool.map(k=>sd[k]).join(' or ')}). The ${oddK} has ${sd[oddK]}, an ${om} number.`}
+    const four=mode==='curve'?shuffle(pool):shuffle([pool[0],pool[1],pool[0],pool[1]]);const oi=rr(0,4),ks=four.slice();ks.splice(oi,0,oddK);
+    return {html:'Four of these shapes belong together. <b>Which one is the odd one out?</b><span class="note" style="display:block">Look for something all the others share. Count before you trust how it looks.</span>',kind:'single',opts:ks.map((k,i)=>({v:i,t:nvTile(k,fill,rr(0,359)),ok:i===oi,why:i===oi?'':why(),_d:{k,f:fill}})),expl,chk:{type:mode,kinds:ks,oi}}}
+
+  /* D. grids where the pictures add up (or take away) */
+  function nvMatSum(lv){
+    const minus=lv>=3&&Math.random()<.5;const rows=[];let guard=0;
+    while(rows.length<3&&guard++<200){let a,b,c;if(minus){a=rr(3,6);b=rr(1,a-1);c=a-b}else{a=rr(1,4);b=rr(1,5-a+1);c=a+b;if(c>6)continue}
+      if(!rows.some(r=>r[0]===a&&r[1]===b))rows.push([a,b,c])}
+    const right=rows[2][2];
+    let g='';for(let r=0;r<3;r++)for(let c=0;c<3;c++){g+=`<g transform="translate(${8+c*84},${8+r*84})"><rect width="76" height="76" rx="8" fill="#fff" stroke="#d8cba8" stroke-width="2"/>`;
+      if(r===2&&c===2)g+=`<text x="38" y="56" text-anchor="middle" font-size="46" font-weight="800" fill="#d9531e">?</text>`;else g+=`<g transform="scale(.76)">${nvCircles(rows[r][c],'o')}</g>`;g+='</g>'}
+    const c=nvDistinct([right,right+1,right-1,rows[2][0],rows[2][1],right+2,right-2].filter(x=>x>=1&&x<=6),5);let k=1;while(c.length<5){if(!c.includes(k))c.push(k);k++}
+    return {html:'Each row follows a rule. <b>Which picture goes in the empty square?</b><span class="note" style="display:block">Start with a complete row. Does the third box have more circles or fewer than the first two?</span>',diag:nvSvg(260,260,g),kind:'single',opts:nvOpts(c.map(n=>nvOptTile(nvCircles(n,'o'))),0,()=>'Test your rule on a complete row first. This does not fit it.',c),expl:minus?`In each row, the circles in the second box are taken away from the first box: ${rows[0][0]} − ${rows[0][1]} = ${rows[0][2]}. So the last row gives ${rows[2][0]} − ${rows[2][1]} = ${right}.`:`In each row, the circles in the first two boxes add up to the number in the third: ${rows[0][0]} + ${rows[0][1]} = ${rows[0][2]}. So the last row gives ${rows[2][0]} + ${rows[2][1]} = ${right}.`,chk:{type:minus?'diff':'sum',rows,right}}}
+
+  /* E. cube nets: which flat shape folds up into a cube? */
+  const NV_DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+  const nvCanon=cs=>{let best=null;for(let r=0;r<4;r++){const a=pnRotN(cs,r);for(const m of [a,pnFlipX(a)]){const k=pnKey(m);if(best===null||k<best)best=k}}return best};
+  function nvCubeNet(cs){ /* roll a cube over the squares: a net works when every square meets a different face */
+    const has=(x,y)=>cs.some(c=>c[0]===x&&c[1]===y),seen=new Set(),faces=new Set();
+    const roll=(s,dx,dy)=>{const n=Object.assign({},s);
+      if(dx===1){n.b=s.e;n.e=s.t;n.t=s.w;n.w=s.b}else if(dx===-1){n.b=s.w;n.w=s.t;n.t=s.e;n.e=s.b}
+      else if(dy===1){n.b=s.s;n.s=s.t;n.t=s.n;n.n=s.b}else{n.b=s.n;n.n=s.t;n.t=s.s;n.s=s.b}return n};
+    let ok=true;const go=(x,y,s)=>{const k=x+','+y;if(seen.has(k))return;seen.add(k);if(faces.has(s.b))ok=false;faces.add(s.b);for(const [dx,dy] of NV_DIRS)if(has(x+dx,y+dy))go(x+dx,y+dy,roll(s,dx,dy))};
+    go(cs[0][0],cs[0][1],{t:0,b:1,n:2,s:3,e:4,w:5});return ok&&faces.size===6}
+  let NV_NETS=null;
+  function nvNetSet(){
+    if(NV_NETS)return NV_NETS;let level=new Map([[nvCanon([[0,0]]),[[0,0]]]]);
+    for(let n=1;n<6;n++){const nxt=new Map();for(const cs of level.values())for(const [x,y] of cs)for(const [dx,dy] of NV_DIRS){const c=[x+dx,y+dy];if(cs.some(q=>q[0]===c[0]&&q[1]===c[1]))continue;const ns=pnNorm(cs.concat([c])),k=nvCanon(ns);if(!nxt.has(k))nxt.set(k,ns)}level=nxt}
+    const all=[...level.values()];NV_NETS={good:all.filter(nvCubeNet),bad:all.filter(c=>!nvCubeNet(c))};return NV_NETS}
+  const nvNetWhy=cs=>{const set=new Set(cs.map(c=>c[0]+','+c[1]));const block=cs.some(([x,y])=>set.has((x+1)+','+y)&&set.has(x+','+(y+1))&&set.has((x+1)+','+(y+1)));
+    const rowRun=Math.max(...[0,1].map(ax=>{let best=0;const lines={};cs.forEach(c=>{const key=ax?c[0]:c[1];(lines[key]=lines[key]||[]).push(ax?c[1]:c[0])});Object.values(lines).forEach(a=>{a.sort((p,q)=>p-q);let run=1;for(let i=1;i<a.length;i++){run=a[i]===a[i-1]+1?run+1:1;best=Math.max(best,run)}best=Math.max(best,a.length?1:0)});return best}));
+    return block?'Four of these squares make a block. When you fold, two of them land on the same face, so one face of the cube is left empty.':rowRun>=5?'Five squares in a row wrap right round the cube and the next one lands on the first. Two squares land on the same face.':'Fold it in your head, one square at a time. Two squares land on the same face, so one face of the cube is left empty.'};
+  function nvNet(lv){
+    const S=nvNetSet(),moves=cs=>{let m=pnRotN(cs,rr(0,3));if(Math.random()<.5)m=pnFlipX(m);return m};
+    const good=moves(pick(S.good));let bads=shuffle(S.bad.slice());if(lv<=1){const easy=bads.filter(c=>nvNetWhy(c).startsWith('Four')||nvNetWhy(c).startsWith('Five'));if(easy.length>=3)bads=easy}
+    const pickB=[];for(const b of bads){if(pickB.length<4)pickB.push(moves(b))}
+    const all=[good].concat(pickB);
+    return {html:'One of these five flat shapes can be folded up to make a cube. <b>Which one?</b><span class="note" style="display:block">Each square becomes one face of the cube. Imagine folding the squares up around one in the middle.</span>',kind:'single',opts:nvOpts(all.map(c=>nvSvg(100,100,pnDraw(c,100))),0,i=>nvNetWhy(all[i]),all.map(c=>nvCanon(c))),expl:'Pick one square as the bottom and fold the others up around it. A net works when the six squares become six different faces. Opposite faces can never touch along an edge, and four squares in a row (or a block of four) is the clue to check.',chk:{type:'net',nets:all}}}
   const NVR=[
    {id:'nvodd',name:'Odd one out (shapes)',first:'Look at the shapes one at a time. What is the same about four of them? Which one breaks it?',gen:nvOdd},
    {id:'nvseq',name:'What comes next (pictures)',first:'Cover the question mark. Say what changes from one picture to the next. Then do it once more.',gen:nvSeq},
@@ -646,6 +759,11 @@ const Trial=(function(){
    {id:'nvfold',name:'Fold and cut',first:'Unfold it in your head. The fold is like a mirror. Where will the hole appear on the other side?',gen:nvFold},
    {id:'nvhid',name:'Hidden pattern',first:'Trace the pattern with your finger, one line at a time. Which picture has every line?',gen:nvHidden},
    {id:'nvbuild',name:'Build the solid (pieces)',first:'Count the cubes in the shape, then in each set of pieces. Then try fitting the biggest piece in first.',gen:nvBuild},
+   {id:'nvana',name:'Analogies (A is to B as C is to ?)',first:'Look at the first picture and the second. Say what changed: number, shading, size or direction. Then do exactly that to the third.',gen:nvAna},
+   {id:'nvseq2',name:'What comes next (two rules)',first:'Name the number. Name the shading or the place. Does every second picture have its own rule? Check each rule on every picture.',gen:nvSeq2},
+   {id:'nvoddp',name:'Odd one out (sides and corners)',first:'Count the sides of each shape. Is any curved? What do four of them share that one does not?',gen:nvOddP},
+   {id:'nvmatsum',name:'Missing square (adding up)',first:'Take a complete row. Do the first two boxes join together or take away to make the third? Test it on the next row.',gen:nvMatSum},
+   {id:'nvnet',name:'Cube nets',first:'Pick one square as the bottom. Fold the others up around it in your head. Do two squares land on the same face?',gen:nvNet},
    {id:'nvrot3d',name:'Turn the solid',first:'Pick one cube that sticks out and follow it as you turn the shape in your mind. Watch out for mirror images.',gen:nvRot3}];
   /* ---------- Puzzles and Problem Solving families (Drop 5). Interactive areas: tiles to place, pairs to join, line-ups to try. All questions are original. ---------- */
   const pzPlain=h=>String(h).replace(/<[^>]+>/g,'');
@@ -1222,7 +1340,7 @@ const Trial=(function(){
     {id:'num',name:'Number Hills',x:16,y:36,w:392,h:222,cols:5,fams:MATHS,col:'#4a7a52'},
     {id:'wrd',name:'Word Woods',x:424,y:36,w:360,h:222,cols:3,fams:ENGLISH,col:'#3f7466'},
     {id:'cod',name:'Cipher Cove',x:16,y:278,w:392,h:262,cols:3,fams:VERBAL,col:'#5b6b8a'},
-    {id:'shp',name:'Shape Shore',x:424,y:278,w:360,h:262,cols:3,fams:NVR,col:'#7a6a4a'},
+    {id:'shp',name:'Shape Shore',x:424,y:278,w:360,h:262,cols:5,fams:NVR,col:'#7a6a4a'},
     {id:'puz',name:'Puzzle Peaks',x:16,y:560,w:768,h:196,cols:5,fams:PUZ,col:'#8a5a5a'}];
   const mistStage=a=>a>=16?4:a>=9?3:a>=4?2:a>=1?1:0;
   const MIST_WORDS=['Deep mist','Thick mist','Thinning','Nearly clear','Clear'];
