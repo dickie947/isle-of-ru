@@ -32,6 +32,44 @@ const Trial=(function(){
   const frFmt=s=>{let m=String(s).match(/^(\d+) (\d+)\/(\d+)$/);if(m)return mixedH(m[1],m[2],m[3]);m=String(s).match(/^(\d+)\/(\d+)$/);return m?fr(m[1],m[2]):s};
   const st=()=>{const s=S.trial=S.trial||{};s.n=s.n||{sessions:0,q:0,ok:0,fast:0,park:0,tyOk:0,tyMiss:0};s.fam=s.fam||{};s.lv=s.lv||{};s.log=s.log||[];s.days=s.days||[];return s};
 
+  /* ---------- v2.23.0: measurement. Daily history (fresh questions only), the error queue, weakness weighting, statistics ---------- */
+  const mx=()=>{const s=st();s.daily=s.daily||{};s.queue=s.queue||[];s.miss=s.miss||{};s.reviews=s.reviews||[];s.paper=s.paper||[];return s};
+  const dayRec=()=>{const m=mx(),d=today();if(!m.daily[d]){m.daily[d]={q:0,ok:0,ms:0,slow:0,park:0,began:0,fin:0,rep:0,repOk:0,fam:{},ctx:{}};const ks=Object.keys(m.daily).sort();while(ks.length>70)delete m.daily[ks.shift()]}return m.daily[d]};
+  const smartOn=()=>!(S.settings&&S.settings.smart===false);
+  const revSlots=()=>{const v=S.settings&&S.settings.revSlots;return v==null||v===''?3:+v};
+  const REVPOS=[[],[3],[2,5],[2,5,8],[1,3,5,7]];
+  /* sums of fresh-question stats for days between fromAgo and toAgo days ago (0 is today); one family or everything */
+  function agg(fromAgo,toAgo,famId){
+    const m=mx(),r={a:0,ok:0,ms:0,lv:0,ra:0,rok:0,slow:0,park:0,began:0,fin:0,days:0};
+    for(const d in m.daily){const k=daysBetween(d,today());if(k<fromAgo||k>toAgo)continue;const x=m.daily[d];
+      if(famId){const f=x.fam[famId];if(f&&(f[0]||f[4])){r.a+=f[0];r.ok+=f[1];r.ms+=f[2];r.lv+=f[3];r.ra+=f[4];r.rok+=f[5];if(f[0])r.days++}}
+      else{r.a+=x.q;r.ok+=x.ok;r.ms+=x.ms;r.ra+=x.rep;r.rok+=x.repOk;r.slow+=x.slow;r.park+=x.park;r.began+=x.began;r.fin+=x.fin;for(const k in x.fam)r.lv+=x.fam[k][3];if(x.q)r.days++}}
+    return r}
+  function wilson(k,n,z){if(!n)return [0,1];const p=k/n,z2=z*z,den=1+z2/n,c=p+z2/(2*n),h=z*Math.sqrt(p*(1-p)/n+z2/(4*n*n));return [(c-h)/den,(c+h)/den]}
+  /* how one question type is going, on first tries only. Needs 8 answers before any verdict. */
+  function famStat(id){
+    const all=agg(0,999,id),a1=agg(0,6,id),a0=agg(7,13,id),n=all.a,acc=n?all.ok/n:null,w=wilson(all.ok,n,1.28);
+    let status='few';if(n>=8)status=(acc>=.8&&w[0]>=.62)?'strong':(acc<.6&&w[1]<.78)?'help':'build';
+    let trend=null;if(a1.a>=5&&a0.a>=5){const dA=a1.ok/a1.a-a0.ok/a0.a,dL=a1.lv/a1.a-a0.lv/a0.a;trend=(dA>=.1||(dL>=.5&&dA>=-.05))?'up':(dA<=-.1||(dL<=-.5&&dA<=.05))?'down':'flat'}
+    return {id,n,ok:all.ok,acc,lo:w[0],hi:w[1],avgLv:n?all.lv/n:null,avgMs:n?all.ms/n:null,ra:all.ra,rok:all.rok,status,trend,days:all.days,recent:a1,prior:a0}}
+  /* accuracy for each of the last 14 days (oldest first), null where he did none */
+  function spark(id){const m=mx(),o=[];for(let k=13;k>=0;k--){const d=addDays(today(),-k),x=m.daily[d],f=x&&(id?x.fam[id]:null);
+    if(id)o.push(f&&f[0]?{d,a:f[0],ok:f[1]}:{d,a:0,ok:0});else o.push(x&&x.q?{d,a:x.q,ok:x.ok}:{d,a:0,ok:0})}return o}
+  function missFor(id){const m=(mx().miss[id])||{};return Object.keys(m).filter(k=>m[k]>=2).sort((a,b)=>m[b]-m[a]).slice(0,3).map(k=>({t:k,n:m[k]}))}
+  function noteMiss(q,s){
+    if(!q.opts||!s.sel)return;const o=s.sel.map(i=>q.opts[i]).filter(x=>x&&!x.ok&&x.why)[0];if(!o)return;
+    const t=String(o.why).replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim().slice(0,110),m=mx().miss[q.fam]=mx().miss[q.fam]||{};
+    m[t]=(m[t]||0)+1;const ks=Object.keys(m);if(ks.length>8){ks.sort((a,b)=>m[a]-m[b]);delete m[ks[0]]}}
+  /* the error queue: a missed type comes back after 1 day, then 3 days, and leaves after two successes in a row */
+  function queueUpdate(q,ok){
+    const m=mx(),t=today();let e=m.queue.find(x=>x.id===q.fam);
+    if(!ok){const d=addDays(t,1);if(e){e.due=d;e.streak=0;e.lv=q.lv||e.lv}else m.queue.push({id:q.fam,lv:q.lv||1,due:d,streak:0,since:t});
+      if(m.queue.length>24)m.queue=m.queue.sort((a,b)=>a.since<b.since?1:-1).slice(0,24)}
+    else if(e&&e.due<=t){e.streak++;if(e.streak>=2)m.queue=m.queue.filter(x=>x!==e);else e.due=addDays(t,3)}}
+  const dueEntries=()=>{const t=today();return mx().queue.filter(e=>e.due<=t).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0)};
+  function wpick(pool){const ws=pool.map(f=>{const s=famStat(f.id);return s.status==='help'?3:s.status==='build'?(s.acc<.7?2:1.3):s.status==='few'?1.4:.6});
+    let r=Math.random()*ws.reduce((a,b)=>a+b,0);for(let i=0;i<pool.length;i++){r-=ws[i];if(r<=0)return pool[i]}return pool[pool.length-1]}
+
   /* ---------- the schedule and the building gate ---------- */
   function enabled(){ if(!S||!S.dragon)return false; if(S.settings&&typeof S.settings.trial==='boolean')return S.settings.trial;
     return /^ruan$/i.test(((S.hero&&S.hero.name)||'').trim()); }
@@ -1522,11 +1560,18 @@ const Trial=(function(){
       if(f){let q,g=0;do{q=f.gen(a.lv||T.lv);g++}while(g<14&&(a.html||[]).includes(q.html+'|'+q.expl));
         a.issued=true;q.fam=f.id;q.famName=f.name;q.first=f.first;q.lv=a.lv||T.lv;q.again=true;return q}
       T.again=null}
+    if(smartOn()&&!T.replay&&revSlots()>0){const pos=REVPOS[Math.min(4,revSlots())][T.revDone||0];
+      if(pos!=null&&T.answered>=pos){T.revDone=(T.revDone||0)+1;
+        const all=mistAll().map(x=>x.f),prev=T.recent[0];let f=null,lvl=T.lv;
+        const due=dueEntries().filter(e=>e.id!==prev&&all.some(x=>x.id===e.id));
+        if(due.length){f=all.find(x=>x.id===due[0].id);lvl=Math.max(1,Math.min(due[0].lv||1,T.lv))}
+        else{const wk=all.filter(x=>x.id!==prev).map(x=>({x,s:famStat(x.id)})).filter(o=>o.s.status==='help'||(o.s.status==='build'&&o.s.acc<.7)).sort((a,b)=>a.s.acc-b.s.acc)[0];if(wk)f=wk.x}
+        if(f){const q=f.gen(lvl);q.fam=f.id;q.famName=f.name;q.first=f.first;q.lv=lvl;q.rev=true;T.recent.unshift(f.id);T.recent=T.recent.slice(0,3);T.coach='This kind came up a few days ago. A second look helps it stick.';return q}}}
     let pool=poolFor(T.key);let fam,g=0;
     if(T.key==='reason'&&NVR_LIVE)pool=(T.answered%2)?NVR:VERBAL;
     const wk=(S.settings&&S.settings.weekTopic)||'',wf=wk==='negatives'?'neg':wk==='bidmas'?'bidmas':wk==='fractions'?pick(['impr','fracof']):'';
     if(wf&&(T.key==='maths'||T.key==='mixed')&&Math.random()<.4&&!T.recent.includes(wf)){const f=pool.find(x=>x.id===wf);if(f){T.recent.unshift(f.id);T.recent=T.recent.slice(0,3);const q=f.gen(T.lv);q.fam=f.id;q.famName=f.name;q.first=f.first;q.lv=T.lv;return q}}
-    do{fam=pick(pool);g++}while((T.recent.includes(fam.id)||(T.recent.length>1&&T.recent[0]===fam.id))&&g<20);
+    do{fam=smartOn()?wpick(pool):pick(pool);g++}while((T.recent.includes(fam.id)||(T.recent.length>1&&T.recent[0]===fam.id))&&g<20);
     T.recent.unshift(fam.id);T.recent=T.recent.slice(0,3);
     const q=fam.gen(T.lv);q.fam=fam.id;q.famName=fam.name;q.first=fam.first;q.lv=T.lv;return q}
   function nextQ(){
@@ -1603,7 +1648,12 @@ const Trial=(function(){
     if(!T.replay){n.q++;if(ok)n.ok++;f.a++;if(ok)f.ok++;l.a++;if(ok)l.ok++;
       if(s.chipTried){if(s.chipRight)n.tyOk++;else n.tyMiss++}
       const fast=ms<2000;if(fast){n.fast++;T.fastQs.push(q)}
-      st().log.push({d:today(),s:T.key,f:q.fam,lv:q.lv,ok:ok?1:0,ms:Math.min(ms,600000),fast:fast?1:0});if(st().log.length>160)st().log=st().log.slice(-160)}
+      st().log.push({d:today(),s:T.key,f:q.fam,lv:q.lv,ok:ok?1:0,ms:Math.min(ms,600000),fast:fast?1:0});if(st().log.length>160)st().log=st().log.slice(-160);
+      const dd=dayRec(),fe=dd.fam[q.fam]=dd.fam[q.fam]||[0,0,0,0,0,0];
+      if(!q.again){const ms2=Math.min(ms,180000);dd.q++;if(ok)dd.ok++;dd.ms+=ms2;if(ms>120000)dd.slow++;fe[0]++;if(ok)fe[1]++;fe[2]+=ms2;fe[3]+=q.lv||1;
+        const cx=T.geo?'quest':T.exam?'mock':T.tm?'clock':'count',c=dd.ctx[cx]=dd.ctx[cx]||[0,0];c[0]++;if(ok)c[1]++;
+        if(!ok)noteMiss(q,s);queueUpdate(q,ok)}
+      else{dd.rep++;if(ok)dd.repOk++;fe[4]++;if(ok)fe[5]++}}
     T.results.push({q,ok,sel:s.sel.slice(),typed:s.typed,ms})}
   function check(){
     const q=T.q,s=T.s;if(s.checked)return;
@@ -1630,14 +1680,14 @@ const Trial=(function(){
     T.q=null;render()}
   function park(){
     const q=T.q;if(!q||q.reserved||T.parked.length>=2||T.s.checked)return;
-    st().n.park++;T.parked.push(q);T.q=null;Audio_.fx('tap');render()}
+    st().n.park++;dayRec().park++;T.parked.push(q);T.q=null;Audio_.fx('tap');render()}
   function finish(){
     const wasReplay=T.replay;
     if(!wasReplay){
       if(T.geo)S.day.geo='done';else S.day.trial='done';if(T.tm)tmMarkDay();let em=0;
       if(T.geo){if(!S.day.geoEmb){S.day.geoEmb=TH_EMBERS;S.embers+=TH_EMBERS;em=TH_EMBERS}}
       else if(!S.day.trialEmb){S.day.trialEmb=TH_EMBERS;S.embers+=TH_EMBERS;em=TH_EMBERS}
-      const n=st().n;n.sessions++;if(!st().days.includes(today()))st().days.push(today());if(st().days.length>120)st().days=st().days.slice(-120);
+      dayRec().fin++;const n=st().n;n.sessions++;if(!st().days.includes(today()))st().days.push(today());if(st().days.length>120)st().days=st().days.slice(-120);
       const pc=T.geo?null:TH_PIECES[T.key];if(pc){const y=S.yard=S.yard||{};y.earned=y.earned||[];if(!y.earned.includes(pc[0])){y.earned.push(pc[0]);T.newPiece=pc[1]}}
       T.em=em;saveState();try{Village.hud()}catch(e){}}
     T.fin=true;const res=T.results,wrong=res.filter(r=>!r.ok),fastQs=T.fastQs||[];
@@ -1673,7 +1723,7 @@ const Trial=(function(){
     if(a==='close'){closeSheet();return}
     if(a==='done'){closeSheet();T=null;try{Village.hud()}catch(_){}return}
     if(!T)return;
-    if(a==='begin'){T.intro=false;render();return}
+    if(a==='begin'){if(!T.began&&!T.replay){T.began=true;dayRec().began++}T.intro=false;render();return}
     if(a==='opt'){const q=T.q,s=T.s;if(s.checked)return;const i=+el.dataset.i;
       if(q.kind==='multi'){if(s.sel.includes(i))s.sel=s.sel.filter(x=>x!==i);else{s.sel.push(i);if(s.sel.length>q.n)s.sel.shift()}}
       else s.sel=[i];
@@ -1744,9 +1794,9 @@ const Trial=(function(){
       ${on?`<div class="setrow"><span>Real-test mode every day (no answers until the end)</span><button class="btn btn-sm" data-th="examtoggle" aria-pressed="${!!S.settings.trialExam}">${S.settings.trialExam?'On':'Off'}</button></div>
       <p class="note">Today: ${td.rest?'rest day':esc(td.name)}${td.fallback?' (stand-in until '+esc(TH_NAMES[td.want])+' is built)':''}. ${doneToday()?'Done.':td.rest?'':'Not done yet.'}</p>
       ${(!doneToday()&&!td.rest)?`<div class="setrow"><span>Skip today's Trial Hall (opens the Builder's Yard)</span><button class="btn btn-sm" data-th="skip">Skip today</button></div>`:''}
-      <table><tr><th>Sessions finished</th><td class="num">${n.sessions}</td></tr><tr><th>Questions done</th><td class="num">${n.q}</td></tr><tr><th>Right at the first try</th><td class="num">${pc(n.ok,n.q)}</td></tr>
+      <table><tr><th>Sessions finished</th><td class="num">${n.sessions}</td></tr><tr><th>Questions done</th><td class="num">${n.q}</td></tr><tr><th>Right (counts repeats after a mistake too; see the Metrics tab for first tries)</th><td class="num">${pc(n.ok,n.q)}</td></tr>
       <tr><th>Parked</th><td class="num">${n.park}</td></tr><tr><th>Answered in under 2 seconds</th><td class="num">${n.fast}</td></tr><tr><th>Named the type right</th><td class="num">${pc(n.tyOk,n.tyOk+n.tyMiss)}</td></tr>
       <tr><th>Buildings standing in Your Town</th><td class="num">${((S.yard&&S.yard.town)||[]).length}</td></tr><tr><th>Surveyor questions right (about the child's own buildings)</th><td class="num">${S.yard&&S.yard.surv?S.yard.surv.ok+' of '+S.yard.surv.q:'–'}</td></tr></table>
       <table><tr><th>Question type</th><th>Done</th><th>Right</th></tr>${fams}</table><table><tr><th>Question level</th><th>Done</th><th>Right</th></tr>${lvs}</table>`:'<p class="note">Off for this player. It is on by default for Ruan.</p>'}</div>`}
-  return {enabled,geoOn,geoPending,geoDone,startGeo,geoName,GEO,GENG,GSCI,todays,doneToday,gateOK,pill,lamps,commission,pending,migrate,start,card,box,state:st,mist:{open:()=>{M.sel=null;openMist()},stage:mistStage,tries:mistTries,all:mistAll,svg:mistSVG},gen:{MATHS,VERBAL,ENGLISH,NVR,PUZ,POOLS,EN_PASS,EN_POS,EN_WORDS,EN_PUNCT,EN_HOMO},opts,_t:()=>T,_render:()=>render()};
+  return {enabled,geoOn,geoPending,geoDone,startGeo,geoName,GEO,GENG,GSCI,todays,doneToday,gateOK,pill,lamps,commission,pending,migrate,start,card,box,state:st,mist:{open:()=>{M.sel=null;openMist()},stage:mistStage,tries:mistTries,all:mistAll,svg:mistSVG},gen:{MATHS,VERBAL,ENGLISH,NVR,PUZ,POOLS,EN_PASS,EN_POS,EN_WORDS,EN_PUNCT,EN_HOMO},opts,M:{mx,agg,famStat,spark,missFor,wilson,dueEntries,smartOn,revSlots,fams:()=>mistAll().map(x=>({id:x.f.id,name:x.f.name,first:x.f.first,region:x.r.name,rid:x.r.id})),regions:()=>MIST_REG().map(r=>({id:r.id,name:r.name,fams:r.fams.map(f=>f.id)}))},_t:()=>T,_makeQ:()=>makeQ(),_render:()=>render()};
 })();
