@@ -558,3 +558,14 @@ To ask Ruan: what he would most like to build, and what is missing from the Yard
 - Mist Map: Shape Shore now has 14 patches (46 in all for Ruan), laid out in five columns.
 - Checks: t170 (900 questions per new family, each answer re-derived independently; nets checked by a separate 3D folding method; all 11 cube nets appear and no wrong shape is ever a net). t145 (all picture questions, 14,560) and t148/t149/t156 still pass.
 - Not done: codes, jigsaw "missing piece" edge matching, overlay and combine pictures, views of a solid. Add if wanted.
+
+## v2.22.0: four more Non-Verbal Reasoning types, after the school's second booklet (built Sat 26 Dec, waiting for Go)
+- Richard shared a second set of booklet photos (Matching 2D and 3D shapes, Matching features, Applying changes). Pages are NOT stored in this repo; only the question types are noted.
+- New families (drawn by code, five options A to E):
+  - Opposite face on a net: a labelled cube net (all 11 shapes, turned and flipped at random); which face ends up opposite the named one. Wrong answers explain "that face touches it".
+  - Which cube can be made from this net: six symbols on the net, five cubes shown corner-on (three faces visible). Wrong cubes show opposite faces together, show a face the net does not have beside the other two, or have the right three faces in the wrong order. Symbols look the same when turned, so only the order matters.
+  - Belongs to the group: three pictures share two things (shape, shading or number of small circles) while the third thing changes; pick the picture that keeps both.
+  - Analogies, two changes at once: count plus shading, turn plus background, or corner plus shading.
+- Not built (judged too hard to draw clearly or unlikely): finding features common to a group of free-form drawings with distractors, the "draw the missing pattern on the net" tasks (free drawing, not a choice), hexagonal and octagonal nets, and cubes with patterns that have a direction (arrows, half-shapes).
+- Mist Map: 50 patches for Ruan (Shape Shore now 18). Shape Shore widened to six columns by three rows; Cipher Cove narrowed.
+- Checks: t171 (600 questions per new family; cube nets and views re-derived with a separate rotation-matrix fold over all 24 cube orientations; answers re-derived for the rest). t172 (on-screen play and screenshots). t145 (18,720 picture questions), t148 (50 patches), t149, t156 and t170 still pass.

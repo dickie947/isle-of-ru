@@ -5,7 +5,7 @@ const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)process.exitCode=1};
  await ev(()=>{const S=EmberIsle.state();S.day.trained=true;S.settings.timed=false;S.trial={n:{sessions:3,q:0,ok:0,fast:0,park:0,tyOk:0,tyMiss:0},fam:{impr:{a:20,ok:5},angle:{a:9,ok:5},neg:{a:4,ok:1},bidmas:{a:1,ok:0},synonym:{a:30,ok:30},nvodd:{a:2,ok:0}},lv:{},log:[],days:[]}});
  const st=await ev(()=>{const M=EmberIsle.Trial.mist;return ['impr','angle','neg','bidmas','synonym','nvodd','trap'].map(i=>M.stage(M.tries(i)))});
  ok(JSON.stringify(st)==='[4,3,2,1,4,1,0]','stages: 16+ clear, 9 nearly clear, 4 thinning, 1 thick, 0 deep: '+st);
- ok(await ev(()=>EmberIsle.Trial.mist.all().length===46),'46 patches across five regions');
+ ok(await ev(()=>EmberIsle.Trial.mist.all().length===50),'50 patches across five regions');
  await ev(()=>EmberIsle.Trial.mist.open());await sleep(400);
  await pg.screenshot({path:'pshots/mist1.png'});
  ok(await ev(()=>/The Mist Map/.test(document.body.innerText)&&/patches clear/.test(document.body.innerText)),'the mist map opens');
