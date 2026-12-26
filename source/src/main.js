@@ -495,6 +495,7 @@ document.addEventListener('click',e=>{
     case 'swapdragon': swapDragon(+el.dataset.k); break;
     case 'cuddle': Audio_.fx('heart'); toast(`${S.dragon.name} loves the cuddle!`); break;
     case 'vschool': Village.goToSchool(); break;
+    case 'vstgo': Village.goToStory(); break;
     case 'vfly': Village.toggleFly(); break;
     case 'feed': closeSheet(); Village.feedTime(); break;
     case 'dragonbook': openBook(); break;

@@ -582,3 +582,9 @@ To ask Ruan: what he would most like to build, and what is missing from the Yard
 - Test date is a Grown-ups setting (default 9 Jan 2027). Everything stays adult-side.
 - Checks: t175 (verdict thresholds, trends, repeats counted apart, queue timing and review placement, weighting at 36% vs 10% by chance), t176 (page with seeded data, tile detail, review save, paper scores, settings, Merryn). t149, t156, t148, t158, t170, t171, t172, t119, t108 still pass.
 - Not done: not tested on a real iPad; maths daily practice (the older number-facts engine) is not covered by this page; the metrics start counting from the day this version is installed.
+
+## v2.23.1 (26 Dec): "Where is the kitchen?" fix
+- Bug: Daddy and Uncle Andy are drawn from the family-cast sprites, which were only made on demand (Snowcap visits, scenes). On the home isle the story trail never made them, so chapters 3, 6 and 9 started with no Daddy/Andy on screen. Fixed: storySpots() now makes the cast sprites first.
+- Wording: chapter 3 said "by the kitchen" (there is no kitchen); now "on the path outside the school house". Chapter 4 "kitchen door" is now "garden gate" / "garden table".
+- New: "Take me to the next clue" button on the village screen; walks to the current clue (avoids gate pop-ups); on another isle it says to fly there via the Map.
+- Tests: t178 (button reaches every clue), t182 (screenshots every trail spot).

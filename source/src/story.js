@@ -207,9 +207,12 @@ const CH2={n:2,title:'Suspect Number One',
          KNUT("Uncle Andy swears on his best teaspoon that Crumpet was in bed all night. But if that is a pillow, then WHERE was Crumpet? And where is Uncle Andy's best teaspoon? Come back soon for Chapter 3: The Cheese Cellar Job.")]}]};
 const CHAPTERS=[CH1,CH2];
 const stChap=n=>CHAPTERS.find(c=>c.n===n);
+/* the clue the child is on now (lowest chapter that is started and not finished): used by the "Take me to the next clue" button */
+function stTarget(){for(const ch of CHAPTERS.slice().sort((a,b)=>a.n-b.n)){const s0=stCh(ch.n);if(!s0||s0.done)continue;const i=Math.min(s0.step||0,ch.spots.length-1),p=ch.spots[i];return {n:ch.n,i,x:p.x,y:p.y,z:p.z||'home'}}return null}
 
 const stZone=()=>Z.home?'home':Z.id;
 function storySpots(){
+  castSprites();castSprites2();/* Daddy and Uncle Andy are cast sprites, made on demand: without this they never drew on the home isle (v2.23.1) */
   CHAPTERS.forEach(ch=>{
     if(ch.mode==='book')return;
     const st0=stCh(ch.n); if(!st0||st0.done) return;

@@ -45,7 +45,7 @@ CHAPTERS.push(
   K("Last time: a pillow in a tiny hat, a missing teaspoon, and a very small, very smug bark. Today the thief has gone BIGGER. Today he has gone for the cheese."),
   K("Mummy keeps her cheese in the cellar under the kitchen. It is cool and dark and it smells like a very old sock that has done well in life. There are wheels of cheese on every shelf. Mummy loves each wheel more than she loves most people. (She loves the people too. Just slightly less.)"),
   "Mummy stands at the cellar door, white as a sheet. “Somebody has been in my cellar,” she whispers. “And before you ask, no, I will NOT be going down to look. The door handle is round. You know how I feel about round handles.”",
-  K("Mummy is terrified of round door handles. Nobody knows why. They are only trying to be helpful. Rule of Detecting Number 3: when the grown-ups are too scared to look, the detective gets the job. That is you. Find the bouncing ! by the kitchen and start with Daddy. Bring a torch.")],
+  K("Mummy is terrified of round door handles. Nobody knows why. They are only trying to be helpful. Rule of Detecting Number 3: when the grown-ups are too scared to look, the detective gets the job. That is you. Find the bouncing ! on the path outside the school house and start with Daddy. Bring a torch. (If you get lost, tap “Take me to the next clue”.)")],
  spots:[
   DADDY(19,11,{seen:'Daddy is still peering over the barrel. “Anything?” he asks. “Anything at all? ... No? Good.”',
    look:["Daddy is crouched behind a barrel, holding a wooden spoon like a sword. “I have not seen a THING,” he says. “I am very brave. I am just also very low down.”",
@@ -78,8 +78,8 @@ CHAPTERS.push(
 {n:4,title:'Following Footprints',reward:6,
  intro:[
   K("Last time: an empty cellar, two warm stones, and a note saying PLEASE DO NOT FOLLOW ME. In my whole career as a storyteller, nobody has ever not followed a note like that."),
-  "Early next morning, {D} finds paw prints in the dew outside the kitchen door. Tiny ones. Neat ones. Each one is a little bit deeper on the left, as if the thief was carrying something heavy on one side. Something round. Something cheesy.",
-  K("These are going to be a long walk. Pack a sandwich. Not a cheese one. We are TRYING to be sensible. Find the bouncing ! by the kitchen door.")],
+  "Early next morning, {D} finds paw prints in the dew by the garden gate. Tiny ones. Neat ones. Each one is a little bit deeper on the left, as if the thief was carrying something heavy on one side. Something round. Something cheesy.",
+  K("These are going to be a long walk. Pack a sandwich. Not a cheese one. We are TRYING to be sensible. Find the bouncing ! by the garden table. (Lost? Tap “Take me to the next clue”.)")],
  spots:[
   SP(20,14,'stPaws',{ax:26,ay:24,seen:'The first tiny prints, deep on the left.',
    look:["Dew sparkles on the grass, and in it a line of tiny paw prints, neat as stitches. “Tiny,” says {D}, crouching. “Tiny, tidy and a little bit smug.”",

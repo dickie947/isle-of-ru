@@ -148,6 +148,14 @@ function bfs(si,sj,ti,tj){
       if(prev.has(k)||!okGround(ni,nj))continue;prev.set(k,[i,j,d]);q.push([ni,nj])}}
   if(!prev.has(key(ti,tj)))return null;
   const out=[];let c=key(ti,tj);while(prev.get(c)){const [i,j,d]=prev.get(c);out.unshift(d);c=key(i,j)}return out}
+/* like bfs, but never steps on a doorway or gate trigger (the school door, the Dragon Dash gate), so a guided walk is not interrupted by their pop-ups */
+function bfsClear(si,sj,ti,tj){
+  const prev=new Map(),q=[[si,sj]];prev.set(key(si,sj),null);
+  while(q.length){const [i,j]=q.shift();if(i===ti&&j===tj)break;
+    for(const d of ['u','d','l','r']){const ni=i+DIRS[d][0],nj=j+DIRS[d][1],k=key(ni,nj);
+      if(prev.has(k)||!okGround(ni,nj)||trig.has(k))continue;prev.set(k,[i,j,d]);q.push([ni,nj])}}
+  if(!prev.has(key(ti,tj)))return null;
+  const out=[];let c=key(ti,tj);while(prev.get(c)){const [i,j,d]=prev.get(c);out.unshift(d);c=key(i,j)}return out}
 function line(si,sj,ti,tj){const out=[];let i=si,j=sj;
   while(i!==ti||j!==tj){const di=ti-i,dj=tj-j;if(Math.abs(di)>=Math.abs(dj)){out.push(di>0?'r':'l');i+=di>0?1:-1}else{out.push(dj>0?'d':'u');j+=dj>0?1:-1}}return out}
 const stepDur=()=>flying()?(skillOwned(S.dragon,'speed')?.075:.105):.165;
@@ -237,6 +245,10 @@ function doTapTile(i,j){
   const p=bfs(ti,tj,i,j);if(p)P.queue=p;else vtoast(done()?'Fly there with your dragon.':"Can't walk there yet.",1800);
 }
 function goToSchool(){const [ti,tj]=ptile();const p=bfs(ti,tj,18,11);if(p)P.queue=p}
+function goToStory(){const t=stTarget();if(!t)return;
+  if(t.z!==stZone()){vtoast(`The next clue is on ${ST_ZNAME[t.z]||t.z}. Open the Map and fly there.`,3400);return}
+  const [ti,tj]=ptile();let best=null;[[0,1],[1,0],[-1,0],[0,-1],[0,2],[1,1],[-1,1]].forEach(([dx,dy])=>{const p=bfsClear(ti,tj,t.x+dx,t.y+dy);if(p&&(!best||p.length<best.length))best=p});
+  if(best)P.queue=best;else vtoast("Can't walk there yet.",1800)}
 
 /* ---------- flying ---------- */
 function toggleFly(){
@@ -469,7 +481,8 @@ function markup(){
    <div class="vtop">
     <div class="vleft"><button class="vname" data-act="switch" aria-label="Switch player" title="Switch player"><b id="vnm"></b><span id="vst"></span></button>
       <div class="vchip" id="vquest"><i></i><span></span></div>
-      <button class="vchip vbtn" id="vschool" data-act="vschool">Take me to the school house</button></div>
+      <button class="vchip vbtn" id="vschool" data-act="vschool">Take me to the school house</button>
+      <button class="vchip vbtn" id="vstgo" data-act="vstgo" hidden>Take me to the next clue</button></div>
     <div class="vright">
       <span class="pill vsun" id="vsun" hidden></span>
       <span class="pill num" id="vstreak" title="Days trained in a row">${ic('flame',18)} <b>0</b></span>
@@ -499,7 +512,7 @@ function hud(){
   const ex=shardState();
   {let lp=q.querySelector('.lamps');const html=Trial.lamps(dn);if(html){if(!lp){const w=document.createElement('div');w.innerHTML=html;lp=w.firstChild;q.insertBefore(lp,q.querySelector('span'))}else lp.outerHTML=html}else if(lp)lp.remove()}
   q.querySelector('span').textContent=!dn?(d.hatched?"Today: practice at the school house":"Today: practice to hatch your egg"):(`Practice done. ${Trial.pill()}Shards found: ${ex.found.length} of ${SHARDS}`);
-  $('#vschool').hidden=dn;
+  $('#vschool').hidden=dn;{const sg=$('#vstgo');if(sg)sg.hidden=!stTarget()}
   const sb=$('#vstory');if(sb)sb.classList.toggle('new',storyNew());
   const mp=$('#vmap');if(mp)mp.hidden=!(dn&&d.hatched);
   const f=$('#vfly');f.classList.toggle('locked',!dn||!d.hatched);f.classList.toggle('up',G.mode!=='ground');
@@ -825,7 +838,7 @@ function frame(now){
 const idle=()=>!!(VS.ready&&!G.modal&&!overlayOpen()&&G.mode==='ground'&&!P.moving&&!P.queue.length&&!typing&&!($('#vq')&&!$('#vq').hidden));
 const busy=()=>!!(overlayOpen()||($('#vq')&&!$('#vq').hidden));
 function yawn(){if(screen!=='village')return;vtoast(`${S.dragon.name} yawns and stretches. Getting sleepy...`,4200);Audio_.fx('soft');VS.zT=0}
-return {st:{stMake,CHAPTERS,stChap,stOpens,grid:()=>{const o=[];for(let j=0;j<H;j++){let r="";for(let i=0;i<W;i++)r+=okGround(i,j)?".":"#";o.push(r)}return o}},scn:()=>SCN,openStory,warp:(x,y)=>{const [wx,wy]=nearestWalkable(x,y);P.x=wx;P.y=wy;Dg.x=wx-1;Dg.y=wy;Dg.trail=[];cam.init=false;VS.pos={x:P.x,y:P.y,dir:P.dir}},scan:()=>{const r=[];for(let j=4;j<28;j++){let s="";for(let i=0;i<42;i++){s+=blocked[j][i]?"#":(landV(i+.5,j+.5)>.05?".":" ")}r.push(String(j).padStart(2)+" "+s)}return r.join("\n")},sprDebug:(pose,prop)=>({m:millieSprite(pose||"sit",prop===undefined?0:prop),h:henSprite(0),h2:henSprite(1)}),show,preload,refresh,reset,idle,busy,yawn,feedTime,craftPuzzle,drill,travelTo,openMap,activate,ISLES,isleStatus,zone:()=>Z,heroPic,hud,onKey,onKeyUp,toggleFly,goToSchool,
+return {st:{stMake,CHAPTERS,stChap,stOpens,grid:()=>{const o=[];for(let j=0;j<H;j++){let r="";for(let i=0;i<W;i++)r+=okGround(i,j)?".":"#";o.push(r)}return o}},scn:()=>SCN,openStory,warp:(x,y)=>{const [wx,wy]=nearestWalkable(x,y);P.x=wx;P.y=wy;Dg.x=wx-1;Dg.y=wy;Dg.trail=[];cam.init=false;VS.pos={x:P.x,y:P.y,dir:P.dir}},scan:()=>{const r=[];for(let j=4;j<28;j++){let s="";for(let i=0;i<42;i++){s+=blocked[j][i]?"#":(landV(i+.5,j+.5)>.05?".":" ")}r.push(String(j).padStart(2)+" "+s)}return r.join("\n")},sprDebug:(pose,prop)=>({m:millieSprite(pose||"sit",prop===undefined?0:prop),h:henSprite(0),h2:henSprite(1)}),show,preload,refresh,reset,idle,busy,yawn,feedTime,craftPuzzle,drill,travelTo,openMap,activate,ISLES,isleStatus,zone:()=>Z,heroPic,hud,onKey,onKeyUp,toggleFly,goToSchool,goToStory,
   state:{G,P,Dg,VS,OBJ,TREES,notes,acts,blocked,walk,cam,held},
   setHour:h=>{VS.hour=h},setPos:(x,y)=>{P.x=x+.5;P.y=y+.5;Dg.x=P.x-1;Dg.y=P.y;Dg.trail=[]},
   okGround,bfs,ptile,tapTile:doTapTile,say:vsay,shards:()=>VS.shards,collectAt,runAct,
