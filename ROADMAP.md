@@ -540,3 +540,6 @@ To ask Ruan: what he would most like to build, and what is missing from the Yard
 - Part 2 (the Ember Crown quest) to write for a second drop by about 2 Jan.
 - Not built: acted-out scenes for chapters 3 to 10; read-aloud button. Not tested on a real iPad.
 - Tests: t165 (6000 generated puzzles checked against independent sums), t166 (26 Dec start gate), t167 (spot geometry, every chapter played along its trail incl. zone travel, Ruan and Merryn).
+
+## v2.20.1: Uncle Andy has a beard (built Sat 26 Dec, waiting for Go)
+- Uncle Andy now has a brown beard on Snowcap Isle and in the story trails (one sprite, cast.js). Cosmetic only; checked by screenshot.

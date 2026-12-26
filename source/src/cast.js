@@ -28,7 +28,7 @@ const CAST=[
   tip:"When you share biscuits out, count in twos: 2, 4, 6, 8. It is quicker than one at a time.",
   quest:{btn:'Can I help?',story:"I have hidden some biscuits in the snow, for tea. I cannot remember how many. Can you help me with three problems? Seriously.",kinds:['add10','bonds','missing'],done:"Splendid! A detective AND a mathematician. Take these, and do not tell Uncle Andy where I keep them.",embers:10,treats:{berry:3}}},
  {id:'andy',name:'Uncle Andy',role:'dog owner',isle:'snow',x:19.7,y:13.7,
-  look:{build:'boy',skin:'#e8bd94',hair:'#6a4a30',style:'short',tunic:'#3a6fc4',scarf:'#f4f7fa',wear:{}},prop:'photo',
+  look:{build:'boy',skin:'#e8bd94',hair:'#6a4a30',style:'short',tunic:'#3a6fc4',scarf:'#f4f7fa',wear:{}},prop:'photo',beard:'#5a3c24',
   intro:"Hello, hello! Have you met Crumpet? Of course you have, he is the cutest dog on any island. Look at his ears. LOOK at them.",
   chat:["I have 412 photos of Crumpet today. Would you like to see photos 1 to 412?","Crumpet never gets up to mischief. He is far too cute for mischief.","Funny thing. Crumpet was right here a minute ago, and so was my sandwich.","Geese! Are there geese? There are no geese, are there? ...Good. Carry on.","I knitted Crumpet a hat. He took it somewhere. I am sure it is fine.","Crumpet was with me ALL morning. I was asleep for some of it, but I am sure."],
   tip:"Count photos in tens: 10, 20, 30, 40. It is much faster than counting one by one.",
@@ -65,6 +65,8 @@ function castSprites(){
     }else if(v.id!=='murphy'){
       SPR.cast[v.id]=mk(60,92,c=>{shadowBlob(c,30,80,17,4.4,.3);c.translate(30,76);c.scale(1.55,1.55);
         drawKid(c,'d',0,false,{hero:{name:v.name,look:v.look,wear:v.look.wear||{}}});
+        if(v.beard){c.fillStyle=v.beard;c.beginPath();c.moveTo(-7.4,-37.5);c.quadraticCurveTo(-8.2,-26.5,0,-25.2);c.quadraticCurveTo(8.2,-26.5,7.4,-37.5);c.quadraticCurveTo(5.4,-32.6,3.2,-33.2);c.quadraticCurveTo(0,-31.4,-3.2,-33.2);c.quadraticCurveTo(-5.4,-32.6,-7.4,-37.5);c.closePath();c.fill();
+          c.fillStyle='rgba(255,255,255,.12)';c.beginPath();c.ellipse(-2.6,-29,1.6,.8,.3,0,6.3);c.fill()}
         if(v.prop==='cup'){c.fillStyle='#f4efe4';c.strokeStyle='#8a7a60';c.lineWidth=.8;c.beginPath();c.rect(9,-17,6,5);c.fill();c.stroke();c.beginPath();c.arc(15.2,-14.5,2,-1.4,1.4);c.stroke();c.fillStyle='#b88a52';c.fillRect(9.6,-16.6,5,1.3);
           c.fillStyle='#c79556';c.beginPath();c.arc(-3,-27,.9,0,6.3);c.arc(-1,-26,.7,0,6.3);c.fill()}
         if(v.prop==='wool'){c.fillStyle='#d9342b';c.beginPath();c.arc(10,-12,4.2,0,6.3);c.fill();c.strokeStyle='#a8241c';c.lineWidth=.7;c.beginPath();c.arc(10,-12,4.2,.4,2.4);c.moveTo(6.5,-13);c.lineTo(13.5,-11);c.stroke();c.strokeStyle='#d8c8a0';c.lineWidth=1;c.beginPath();c.moveTo(13,-20);c.lineTo(7,-8);c.moveTo(15,-19);c.lineTo(9,-7);c.stroke()}
