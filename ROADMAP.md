@@ -588,3 +588,10 @@ To ask Ruan: what he would most like to build, and what is missing from the Yard
 - Wording: chapter 3 said "by the kitchen" (there is no kitchen); now "on the path outside the school house". Chapter 4 "kitchen door" is now "garden gate" / "garden table".
 - New: "Take me to the next clue" button on the village screen; walks to the current clue (avoids gate pop-ups); on another isle it says to fly there via the Map.
 - Tests: t178 (button reaches every clue), t182 (screenshots every trail spot).
+
+## v2.24.0 (28 Dec): fixed-length sets replace the hidden clock
+- Ruan's daily practice and Trial Hall (not the Saturday mock) now run a set number of questions: 10 on Tue 29 Dec, one more each day, up to 20 (reached 8 Jan). Date-based, so it keeps climbing even on a missed day. Progress bar only, no "Question n of N" text.
+- No extra questions after a wrong answer: the "same kind again" repeats (Trial Hall) and the "come back to it later" repeat and extra easy question (daily practice) are off for these sets. Wrong answers still feed the error queue and the weekly review in Metrics.
+- The hidden clock, bonus batches and 5-to-10-minute climb are gone. Grown-ups, Progress: "Set number of questions" box (Off / On / Ruan only; first-day number 10; top 20).
+- Test t183 replaces t143. The old time-based decision of 18 Dec is superseded.
+- No question counts anywhere the child sees (Trial Hall start screen, header, home card, Merryn's quest intro): progress bars only. The end-of-sitting summary still shows how many he did. Grown-ups pages still give the numbers. Test t185.

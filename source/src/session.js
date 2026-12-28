@@ -112,7 +112,7 @@ function startTraining(bonus){
   rollDay(); Audio_.ensure();
   SESS={bonus:!!bonus,plan:null,idx:0,startedAt:Date.now(),startDelayMs:HOME_SHOWN?Date.now()-HOME_SHOWN:null,faceStart:null,faceEnd:null,firstAnswerMs:null,
         qShownAt:null,earned:0,ok:0,clean:0,help:0,strat:0,hardAsked:0,hardGuess:0,hardTry:0,struggleRun:0,newItems:0,total:0,capAt:Date.now()+11*60000,pips:[]};
-  SESS.tm=!bonus&&tmOn(); if(SESS.tm){ SESS.tmTarget=tmTarget(); SESS.capAt=Date.now()+(SESS.tmTarget/60000+8)*60000; const me=SESS; SESS.clk=tmClock(()=>SESS===me&&!me.done); }
+  SESS.tm=!bonus&&tmOn(); /* fixed-length set (v2.24.0): no clock */
   if(bonus){ beginPlan(); return; }
   screen='face'; renderFace('start');
 }
@@ -148,6 +148,12 @@ function beginPlan(){
   if(SESS.faceStart===1){ max=Math.min(max,8); nw=Math.max(1,nw-1); }
   SESS.max=max;
   SESS.plan=buildPlan(max,nw);
+  if(SESS.tm){ /* fixed set: top the plan up to exactly N questions, the last one an easy finisher */
+    const N=fixedN(); let base=SESS.plan.filter(e=>e.role!=='finish'),g=0;
+    while(base.length<N-1&&g++<12){ SESS.plan=base.slice(); if(!tmExtendPlan())break; base=SESS.plan.filter(e=>e.role!=='finish'); }
+    base=base.slice(0,Math.max(1,N-1)); const fin=easiestKnown(base.map(e=>e.id))||(base.length?base[0].id:null);
+    SESS.plan=base.concat(fin?[{id:fin,role:'finish'}]:[]); SESS.max=N;
+  }
   SESS.newItems=SESS.plan.filter(e=>e.role==='new').length;
   if(!SESS.plan.length){ toast('Nothing to practise yet.'); goHome(); return; }
   if(!S.tutorialSeen){ showTutorial(); return; }
@@ -175,14 +181,7 @@ function tmExtendPlan(){
   return true;
 }
 function nextQuestion(){
-  if(SESS.tm){
-    const reached=SESS.clk.ms>=SESS.tmTarget;
-    /* time is up part-way through a bonus batch: skip to its easy closing question */
-    if(reached) while(SESS.idx<SESS.plan.length-1&&SESS.plan[SESS.idx].ext&&SESS.plan[SESS.idx].role!=='finish') SESS.idx++;
-    if(SESS.idx>=SESS.plan.length){
-      if(reached||Date.now()>SESS.capAt||!tmExtendPlan()) return finishSession();
-    }
-  } else if(SESS.idx>=SESS.plan.length||(Date.now()>SESS.capAt&&SESS.idx>=6)) return finishSession();
+  if(SESS.idx>=SESS.plan.length||(!SESS.tm&&Date.now()>SESS.capAt&&SESS.idx>=6)) return finishSession();
   const entry=SESS.plan[SESS.idx]; SESS.idx++;
   const it=ITEM[entry.id]; const q=makeQ(it);
   const st=S.items[entry.id];
@@ -304,7 +303,7 @@ function answerRight(){
   if(!clean){ SESS.struggleRun++; } else SESS.struggleRun=0;
   S.log.push({t:Date.now(),id:entry.id,ok:true,clean,hints:Q.hints,att:Q.attempts,rapid:Q.rapid,ms,tool:toolUsed,strat:!!strat,hard:Q.hard,gap,role:entry.role,kind:SESS.checkup?'checkup':'train'});
   /* come back to it later in the same session if it needed help */
-  if(!SESS.checkup&&!clean&&entry.role!=='repeat'&&entry.role!=='rebuild'&&!entry.again){ SESS.plan.splice(Math.min(SESS.plan.length,SESS.idx+3),0,{id:entry.id,role:'repeat',again:true}); }
+  if(!SESS.tm&&!SESS.checkup&&!clean&&entry.role!=='repeat'&&entry.role!=='rebuild'&&!entry.again){ SESS.plan.splice(Math.min(SESS.plan.length,SESS.idx+3),0,{id:entry.id,role:'repeat',again:true}); }
   /* feedback */
   let msg;
   if(clean&&strat&&q.kind==='skip') msg='You hopped along and counted on. Nice!';
@@ -326,7 +325,7 @@ function afterQuestion(){
   /* two tough ones in a row: put an easy one next and offer a breather */
   if(SESS.struggleRun>=2&&SESS.idx<SESS.plan.length+1){
     SESS.struggleRun=0;
-    const easy=easiestKnown(SESS.plan.slice(SESS.idx).map(e=>e.id));
+    const easy=SESS.tm?null:easiestKnown(SESS.plan.slice(SESS.idx).map(e=>e.id));
     if(easy) SESS.plan.splice(SESS.idx,0,{id:easy,role:'rebuild'});
     openSheet(`<h2>That was a tricky bit</h2><p class="sub">Tricky ones are how brains grow. Want a quick breather before the next one?</p>
       <div class="row" style="justify-content:flex-end"><button class="btn btn-ghost" data-act="close-next">Keep going</button><button class="btn btn-primary" data-act="breathe-next">${ic('wind',20)} Take a breather</button></div>`);

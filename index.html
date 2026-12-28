@@ -577,7 +577,7 @@ button.hero-dragon{display:block;background:none;border:0}
 <script>
 (function(){
 'use strict';
-const BUILD={v:'2.23.1',d:'26 Dec 2026, 17:22 UTC'};
+const BUILD={v:'2.24.0',d:'28 Dec 2026, 10:17 UTC'};
 /* ================= art: colours, icons, dragon, egg, island ================= */
 function hex2rgb(h){h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.substr(i,2),16));}
 function rgb2hex(r,g,b){return '#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');}
@@ -1348,7 +1348,13 @@ function tmClock(live){const c={ms:0,iv:null};c.iv=setInterval(()=>{if(!live(c))
   if(document.visibilityState==='visible'&&Date.now()-TM_LAST<60000)c.ms+=1000},1000);return c}
 const tmFmt=ms=>{const s=Math.round(ms/1000);return `${Math.floor(s/60)} min ${String(s%60).padStart(2,'0')} s`};
 /* Grown-ups box */
-function tmBox(){
+/* v2.24.0: fixed-length sets replace the hidden clock. Ruan's daily practice and Trial Hall run a set number of questions:
+   10 on the start date (default 29 Dec 2026), one more each day, up to 20. No extra questions after a wrong answer. */
+const FX_START='2026-12-29',FX_LEN0=10,FX_LEN1=20;
+function fixedDays(){const sd=String((S.settings||{}).fixedStart||FX_START).split('-').map(Number),td=String(today()).split('-').map(Number);
+  if(sd.length<3||td.length<3||sd.some(isNaN)||td.some(isNaN))return 0;return Math.max(0,Math.round((Date.UTC(td[0],td[1]-1,td[2])-Date.UTC(sd[0],sd[1]-1,sd[2]))/864e5))}
+function fixedN(){const a=Math.max(3,Math.round(+(S.settings||{}).lenStart||FX_LEN0)),b=Math.max(a,Math.round(+(S.settings||{}).lenMax||FX_LEN1));return Math.min(b,a+fixedDays())}
+function tmBoxOld(){
   const on=tmOn(),sel=(k,opts,cur)=>`<select data-set="${k}">${opts.map(([v,t])=>`<option value="${v}"${String(cur)===String(v)?' selected':''}>${t}</option>`).join('')}</select>`;
   const cur=S.settings.timed===true?'on':S.settings.timed===false?'off':'auto';
   return `<div class="box"><h3>Timed practice</h3><p class="note">${on?`On for ${esc((S.hero&&S.hero.name)||'this player')}.`:'Off for this player.'} Practice and the Trial Hall run the usual questions, then extra ones until a hidden clock reaches the target. Nothing is shown on screen. Today's target: <b>${tmFmt(tmTarget())}</b>. Days finished so far: ${tmStore().days.length}.</p>
@@ -1356,6 +1362,14 @@ function tmBox(){
     <div class="setrow"><span>Starting minutes</span>${sel('timedStart',[3,4,5,6,8].map(m=>[m,m]),Math.round(+S.settings.timedStart||TM_START))}</div>
     <div class="setrow"><span>Top minutes</span>${sel('timedMax',[8,10,12,15].map(m=>[m,m]),Math.round(+S.settings.timedMax||TM_MAX))}</div>
     <div class="setrow"><span>Start the 5% climb again from the beginning</span><button class="btn btn-sm" data-act="tm-reset">Reset</button></div></div>`}
+
+function tmBox(){
+  const on=tmOn(),sel=(k,opts,cur)=>`<select data-set="${k}">${opts.map(([v,t])=>`<option value="${v}"${String(cur)===String(v)?' selected':''}>${t}</option>`).join('')}</select>`;
+  const cur=S.settings.timed===true?'on':S.settings.timed===false?'off':'auto';
+  return `<div class="box"><h3>Set number of questions</h3><p class="note">${on?`On for ${esc((S.hero&&S.hero.name)||'this player')}: the daily practice and the Trial Hall each run <b>${fixedN()}</b> questions today.`:'Off for this player: the usual set.'} The number grows by one every day up to the top. A wrong answer never adds extra questions, and there is no clock.</p>
+    <div class="setrow"><span>Set number for this player</span><select data-set="timed">${[['auto','Ruan only (default)'],['on','On'],['off','Off']].map(([v,t])=>`<option value="${v}"${cur===v?' selected':''}>${t}</option>`).join('')}</select></div>
+    <div class="setrow"><span>Questions on the first day</span>${sel('lenStart',[6,8,10,12,15].map(m=>[m,m]),Math.round(+S.settings.lenStart||FX_LEN0))}</div>
+    <div class="setrow"><span>Top number of questions</span>${sel('lenMax',[12,15,18,20,25].map(m=>[m,m]),Math.round(+S.settings.lenMax||FX_LEN1))}</div></div>`}
 
 /* ================= teaching tools: counters + ten-frames, number line ================= */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -3520,8 +3534,7 @@ const Trial=(function(){
     if(T&&T.day===today()&&!T.fin){render();return true}
     const td=todays();
     if(td.rest){openSheet(`<div class="center" style="padding:10px"><h2>Rest day</h2><p class="sub">There is no Trial Hall on Sundays. The Builder's Yard is open once practice is done.</p><button class="btn btn-ember btn-big" data-th="close">Okay</button></div>`);return true}
-    T={day:today(),key:td.key,name:td.name,exam:td.exam,lv:2,maxLv:2,recent:[],day0:Date.now(),total:TH_COUNT,tm:tmOn()&&!td.exam,parked:[],answered:0,results:[],q:null,s:newS(),intro:true,coach:'',fin:false,hardSaid:false,replay:false,fastQs:[]};
-    if(T.tm){T.tmTarget=tmTarget();const me=T;T.clk=tmClock(()=>T===me&&!me.fin)}
+    T={day:today(),key:td.key,name:td.name,exam:td.exam,lv:2,maxLv:2,recent:[],day0:Date.now(),total:(tmOn()&&!td.exam)?fixedN():TH_COUNT,fixed:tmOn()&&!td.exam,tm:false,parked:[],answered:0,results:[],q:null,s:newS(),intro:true,coach:'',fin:false,hardSaid:false,replay:false,fastQs:[]};
     T.mist0={};for(const k in st().fam)T.mist0[k]=st().fam[k].a||0;
     render();return true}
   const GQ_SUBJ={geo:{name:'Map Quest',short:'maps and places',intro:'maps and places'},geoeng:{name:'Word Quest',short:'words and their meanings',intro:'words and what they mean'},geosci:{name:'Science Quest',short:'science',intro:'science and how things work'}};
@@ -3542,12 +3555,12 @@ const Trial=(function(){
     if(!T)return;
     if(T.intro&&T.geo){
       openSheet(`<div class="center" style="padding:6px 6px 10px"><div class="hero-dragon" style="max-width:150px;margin:0 auto">${S.dragon.hatched?dragonSVG(S.dragon,{mood:'happy',stage:dragonStage(),wear:S.dragon.gear,uid:'th'}):eggSVG(S.dragon)}</div>
-        <h2>The ${esc(T.name)}</h2><p class="sub" style="max-width:520px;margin:6px auto"><b>Today: ${GQ_SUBJ[T.key].intro}.</b> ${GEO_COUNT} short questions. There is no timer. If one is tricky, you will see how it works, then you try the same kind again. ${D()} is coming with you.</p>
+        <h2>The ${esc(T.name)}</h2><p class="sub" style="max-width:520px;margin:6px auto"><b>Today: ${GQ_SUBJ[T.key].intro}.</b> A few short questions. There is no timer. If one is tricky, you will see how it works, then you try the same kind again. ${D()} is coming with you.</p>
         <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn btn-ember btn-big" data-th="begin">Begin</button><button class="btn" data-th="mist">The mist map</button><button class="btn btn-ghost" data-th="close">Not now</button></div></div>`);
       return}
     if(T.intro){
       openSheet(`<div class="center" style="padding:6px 6px 10px"><div class="hero-dragon" style="max-width:150px;margin:0 auto">${S.dragon.hatched?dragonSVG(S.dragon,{mood:'happy',stage:dragonStage(),wear:S.dragon.gear,uid:'th'}):eggSVG(S.dragon)}</div>
-        <h2>The Trial Hall</h2><p class="sub" style="max-width:520px;margin:6px auto"><b>Today: ${esc(T.name)}.</b> ${T.tm?'A set of questions':TH_COUNT+' questions'}, just like the real test. ${T.exam?'This one is like the real thing: you will not see the answers until the end.':`${D()} will help you.`}</p>
+        <h2>The Trial Hall</h2><p class="sub" style="max-width:520px;margin:6px auto"><b>Today: ${esc(T.name)}.</b> Questions just like the real test. ${T.exam?'This one is like the real thing: you will not see the answers until the end.':`${D()} will help you.`}</p>
         <p style="max-width:520px;margin:6px auto">Some questions will get <b>harder when you do well</b>. That means you are winning. There is no timer on screen. After each answer you will see whether it was right, and if not, how it works. Then you get the same kind of question again with new numbers. Every question has the same plan: <b>read it, name the type, do one small step.</b></p>
         ${todays().fallback?`<p class="note" style="max-width:520px;margin:6px auto">${esc(TH_NAMES[todays().want])} questions are coming soon. Maths today.</p>`:''}
         <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn btn-ember btn-big" data-th="begin">Begin</button><button class="btn" data-th="mist">The mist map</button><button class="btn btn-ghost" data-th="close">Not now</button></div></div>`);
@@ -3570,7 +3583,7 @@ const Trial=(function(){
       :`<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap;justify-content:space-between"><span>${canPark?`<button class="btn btn-ghost" data-th="park">Park it</button>`:''} ${chipBtn}</span><button class="btn btn-ember btn-big" data-th="check" ${ready?'':'disabled'}>${T.exam?(isLast?'Finish':'Next'):'Check'}</button></div>`;
     const fb=s.checked&&s.msg?`<div class="th-fb ${s.res?'good':'soft'}" role="status" aria-live="polite">${s.msg}</div>`:'';
     const coach=T.coach&&!s.checked?`<div class="sx-banner"><b>${D()}:</b> ${T.coach}</div>`:'';
-    openSheet(`<div class="row spread"><b>${T.geo?esc(T.name):'Trial Hall · '+esc(T.name)}</b><span class="note">${T.replay?'Looking again':T.tm?`Question ${idx}`:`Question ${idx} of ${total}`}</span><button class="btn btn-ghost btn-sm" data-th="close">${ic('close',18)} Not now</button></div>
+    openSheet(`<div class="row spread"><b>${T.geo?esc(T.name):'Trial Hall · '+esc(T.name)}</b><span class="note">${T.replay?'Looking again':''}</span><button class="btn btn-ghost btn-sm" data-th="close">${ic('close',18)} Not now</button></div>
       <div class="th-bar"${T.tm&&!T.replay?' hidden':''}><i style="width:${pct}%"></i></div>${coach}
       <div class="th-q">${q.html}</div>${q.diag?`<div class="th-diag">${q.diag}</div>`:''}${q.kind==='multi'?`<p class="th-hint">Choose ${q.n}.</p>`:''}
       ${chipHtml}${s.msg&&!s.checked?`<div class="sx-msg">${s.msg}</div>`:''}${ans}${fb}${foot}`,{wide:true});
@@ -3603,7 +3616,7 @@ const Trial=(function(){
     if(T.exam&&!T.replay){s.msg='';Audio_.fx('tap');next();return}
     if(!T.replay){const ag=T.again;
       if(!ok){const n=(ag&&ag.fam===q.fam?ag.n:0)+1;
-        if(n<3){T.again={fam:q.fam,n,lv:q.lv,html:((ag&&ag.fam===q.fam&&ag.html)||[]).concat([q.html+'|'+q.expl])};T.total++;T.coach='Same kind of question again, with new numbers. Use the method you have just seen.';s.again=true}
+        if(!T.fixed&&n<3){T.again={fam:q.fam,n,lv:q.lv,html:((ag&&ag.fam===q.fam&&ag.html)||[]).concat([q.html+'|'+q.expl])};T.total++;T.coach='Same kind of question again, with new numbers. Use the method you have just seen.';s.again=true}
         else T.again=null}
       else T.again=null}
     if(ok){Audio_.fx('good');s.msg=`<b>Yes!</b>${q.again?' You used the method.':''} ${q.expl}`}
@@ -3621,7 +3634,7 @@ const Trial=(function(){
   function finish(){
     const wasReplay=T.replay;
     if(!wasReplay){
-      if(T.geo)S.day.geo='done';else S.day.trial='done';if(T.tm)tmMarkDay();let em=0;
+      if(T.geo)S.day.geo='done';else S.day.trial='done';if(T.fixed)tmMarkDay();let em=0;
       if(T.geo){if(!S.day.geoEmb){S.day.geoEmb=TH_EMBERS;S.embers+=TH_EMBERS;em=TH_EMBERS}}
       else if(!S.day.trialEmb){S.day.trialEmb=TH_EMBERS;S.embers+=TH_EMBERS;em=TH_EMBERS}
       dayRec().fin++;const n=st().n;n.sessions++;if(!st().days.includes(today()))st().days.push(today());if(st().days.length>120)st().days=st().days.slice(-120);
@@ -3711,10 +3724,10 @@ const Trial=(function(){
 
   /* ---------- entry points ---------- */
   function card(){
-    if(geoPending()&&!pending())return `<div id="thCard" class="box" style="max-width:520px;margin:8px auto;text-align:center"><p style="margin:0 0 8px"><b>Next: the ${esc(geoName())}.</b> ${GEO_COUNT} short questions.</p>
+    if(geoPending()&&!pending())return `<div id="thCard" class="box" style="max-width:520px;margin:8px auto;text-align:center"><p style="margin:0 0 8px"><b>Next: the ${esc(geoName())}.</b> A few short questions.</p>
       <div class="row" style="justify-content:center;gap:8px"><button class="btn btn-ember" data-th="geo-start">Let us go</button></div></div>`;
     if(!pending())return '';
-    return `<div id="thCard" class="box" style="max-width:520px;margin:8px auto;text-align:center"><p style="margin:0 0 8px"><b>Next: the Trial Hall.</b> ${esc(todays().name)}, ${TH_COUNT} questions. Then the Builder's Yard opens.</p>
+    return `<div id="thCard" class="box" style="max-width:520px;margin:8px auto;text-align:center"><p style="margin:0 0 8px"><b>Next: the Trial Hall.</b> ${esc(todays().name)}. Then the Builder's Yard opens.</p>
       <div class="row" style="justify-content:center;gap:8px"><button class="btn btn-ember" data-th="card-start">Go to the Trial Hall</button></div></div>`}
 
   /* ---------- Grown-ups ---------- */
@@ -4008,7 +4021,7 @@ function startTraining(bonus){
   rollDay(); Audio_.ensure();
   SESS={bonus:!!bonus,plan:null,idx:0,startedAt:Date.now(),startDelayMs:HOME_SHOWN?Date.now()-HOME_SHOWN:null,faceStart:null,faceEnd:null,firstAnswerMs:null,
         qShownAt:null,earned:0,ok:0,clean:0,help:0,strat:0,hardAsked:0,hardGuess:0,hardTry:0,struggleRun:0,newItems:0,total:0,capAt:Date.now()+11*60000,pips:[]};
-  SESS.tm=!bonus&&tmOn(); if(SESS.tm){ SESS.tmTarget=tmTarget(); SESS.capAt=Date.now()+(SESS.tmTarget/60000+8)*60000; const me=SESS; SESS.clk=tmClock(()=>SESS===me&&!me.done); }
+  SESS.tm=!bonus&&tmOn(); /* fixed-length set (v2.24.0): no clock */
   if(bonus){ beginPlan(); return; }
   screen='face'; renderFace('start');
 }
@@ -4044,6 +4057,12 @@ function beginPlan(){
   if(SESS.faceStart===1){ max=Math.min(max,8); nw=Math.max(1,nw-1); }
   SESS.max=max;
   SESS.plan=buildPlan(max,nw);
+  if(SESS.tm){ /* fixed set: top the plan up to exactly N questions, the last one an easy finisher */
+    const N=fixedN(); let base=SESS.plan.filter(e=>e.role!=='finish'),g=0;
+    while(base.length<N-1&&g++<12){ SESS.plan=base.slice(); if(!tmExtendPlan())break; base=SESS.plan.filter(e=>e.role!=='finish'); }
+    base=base.slice(0,Math.max(1,N-1)); const fin=easiestKnown(base.map(e=>e.id))||(base.length?base[0].id:null);
+    SESS.plan=base.concat(fin?[{id:fin,role:'finish'}]:[]); SESS.max=N;
+  }
   SESS.newItems=SESS.plan.filter(e=>e.role==='new').length;
   if(!SESS.plan.length){ toast('Nothing to practise yet.'); goHome(); return; }
   if(!S.tutorialSeen){ showTutorial(); return; }
@@ -4071,14 +4090,7 @@ function tmExtendPlan(){
   return true;
 }
 function nextQuestion(){
-  if(SESS.tm){
-    const reached=SESS.clk.ms>=SESS.tmTarget;
-    /* time is up part-way through a bonus batch: skip to its easy closing question */
-    if(reached) while(SESS.idx<SESS.plan.length-1&&SESS.plan[SESS.idx].ext&&SESS.plan[SESS.idx].role!=='finish') SESS.idx++;
-    if(SESS.idx>=SESS.plan.length){
-      if(reached||Date.now()>SESS.capAt||!tmExtendPlan()) return finishSession();
-    }
-  } else if(SESS.idx>=SESS.plan.length||(Date.now()>SESS.capAt&&SESS.idx>=6)) return finishSession();
+  if(SESS.idx>=SESS.plan.length||(!SESS.tm&&Date.now()>SESS.capAt&&SESS.idx>=6)) return finishSession();
   const entry=SESS.plan[SESS.idx]; SESS.idx++;
   const it=ITEM[entry.id]; const q=makeQ(it);
   const st=S.items[entry.id];
@@ -4200,7 +4212,7 @@ function answerRight(){
   if(!clean){ SESS.struggleRun++; } else SESS.struggleRun=0;
   S.log.push({t:Date.now(),id:entry.id,ok:true,clean,hints:Q.hints,att:Q.attempts,rapid:Q.rapid,ms,tool:toolUsed,strat:!!strat,hard:Q.hard,gap,role:entry.role,kind:SESS.checkup?'checkup':'train'});
   /* come back to it later in the same session if it needed help */
-  if(!SESS.checkup&&!clean&&entry.role!=='repeat'&&entry.role!=='rebuild'&&!entry.again){ SESS.plan.splice(Math.min(SESS.plan.length,SESS.idx+3),0,{id:entry.id,role:'repeat',again:true}); }
+  if(!SESS.tm&&!SESS.checkup&&!clean&&entry.role!=='repeat'&&entry.role!=='rebuild'&&!entry.again){ SESS.plan.splice(Math.min(SESS.plan.length,SESS.idx+3),0,{id:entry.id,role:'repeat',again:true}); }
   /* feedback */
   let msg;
   if(clean&&strat&&q.kind==='skip') msg='You hopped along and counted on. Nice!';
@@ -4222,7 +4234,7 @@ function afterQuestion(){
   /* two tough ones in a row: put an easy one next and offer a breather */
   if(SESS.struggleRun>=2&&SESS.idx<SESS.plan.length+1){
     SESS.struggleRun=0;
-    const easy=easiestKnown(SESS.plan.slice(SESS.idx).map(e=>e.id));
+    const easy=SESS.tm?null:easiestKnown(SESS.plan.slice(SESS.idx).map(e=>e.id));
     if(easy) SESS.plan.splice(SESS.idx,0,{id:easy,role:'rebuild'});
     openSheet(`<h2>That was a tricky bit</h2><p class="sub">Tricky ones are how brains grow. Want a quick breather before the next one?</p>
       <div class="row" style="justify-content:flex-end"><button class="btn btn-ghost" data-act="close-next">Keep going</button><button class="btn btn-primary" data-act="breathe-next">${ic('wind',20)} Take a breather</button></div>`);
@@ -9519,7 +9531,7 @@ document.addEventListener('click',e=>{
     case 'breathe-next': showBreather('close-next'); break;
     case 'close-next': closeSheet(); nextQuestion(); break;
     case 'gtab': openGrownups(el.dataset.k); break;
-    case 'tm-reset': S.tm={days:[]}; saveState(); openGrownups('progress'); toast('The timed practice climb starts again from the beginning.'); break;
+    case 'tm-reset': break;
     case 'savecheck': saveState(); openGrownups('progress'); break;
     case 'gset': { const k=el.dataset.k; S.settings[k]=!S.settings[k]; saveState(); if(k==='music') Audio_.syncMusic(); openGrownups('settings'); break; }
     case 'copy-bk': { const t=$('#bk'); t.select(); let ok=false; try{ navigator.clipboard.writeText(t.value).then(()=>toast('Backup code copied.'),()=>{try{document.execCommand('copy');toast('Backup code copied.');}catch(_){toast('Select the text and copy it.');}}); ok=true; }catch(_){} if(!ok){try{document.execCommand('copy');toast('Backup code copied.');}catch(_){toast('Select the text and copy it.');}} break; }
@@ -9558,7 +9570,7 @@ document.addEventListener('keyup',e=>{ if(screen==='village') Village.onKeyUp(e)
 
 /* ---- boot ---- */
 S=loadState(); rollDay();
-window.EmberIsle={Stretch,Trial,Village,Allow,Fam,Timed:{on:tmOn,minutes:tmMinutes,target:tmTarget,markDay:tmMarkDay,fmt:tmFmt},sess:()=>SESS,startTraining:b=>startTraining(b),act:(a,d={})=>{const el=document.createElement('button');el.dataset.act=a;Object.assign(el.dataset,d);document.body.appendChild(el);el.click();el.remove();},state:()=>S,setToday:d=>{TODAY_OVERRIDE=d;rollDay();},save:saveState,ITEM,SKILLS,buildPlan,dueItems,applyResult,makeQ,Q:()=>Q,SESS:()=>SESS,DASH:()=>DASH,goHome,openGrownups,fresh:()=>{S=freshState();draft=null;}};
+window.EmberIsle={Stretch,Trial,Village,Allow,Fam,Timed:{on:tmOn,fixedN,minutes:tmMinutes,target:tmTarget,markDay:tmMarkDay,fmt:tmFmt},sess:()=>SESS,startTraining:b=>startTraining(b),act:(a,d={})=>{const el=document.createElement('button');el.dataset.act=a;Object.assign(el.dataset,d);document.body.appendChild(el);el.click();el.remove();},state:()=>S,setToday:d=>{TODAY_OVERRIDE=d;rollDay();},save:saveState,ITEM,SKILLS,buildPlan,dueItems,applyResult,makeQ,Q:()=>Q,SESS:()=>SESS,DASH:()=>DASH,goHome,openGrownups,fresh:()=>{S=freshState();draft=null;}};
 Village.preload(); Allow.start();
 { const profs=listProfiles();
   if(!profs.length){ SAVE_KEY=SLOTS[0]; showSplash(null,()=>startNewPlayer(SLOTS[0])); }

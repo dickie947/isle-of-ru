@@ -551,7 +551,7 @@ document.addEventListener('click',e=>{
     case 'breathe-next': showBreather('close-next'); break;
     case 'close-next': closeSheet(); nextQuestion(); break;
     case 'gtab': openGrownups(el.dataset.k); break;
-    case 'tm-reset': S.tm={days:[]}; saveState(); openGrownups('progress'); toast('The timed practice climb starts again from the beginning.'); break;
+    case 'tm-reset': break;
     case 'savecheck': saveState(); openGrownups('progress'); break;
     case 'gset': { const k=el.dataset.k; S.settings[k]=!S.settings[k]; saveState(); if(k==='music') Audio_.syncMusic(); openGrownups('settings'); break; }
     case 'copy-bk': { const t=$('#bk'); t.select(); let ok=false; try{ navigator.clipboard.writeText(t.value).then(()=>toast('Backup code copied.'),()=>{try{document.execCommand('copy');toast('Backup code copied.');}catch(_){toast('Select the text and copy it.');}}); ok=true; }catch(_){} if(!ok){try{document.execCommand('copy');toast('Backup code copied.');}catch(_){toast('Select the text and copy it.');}} break; }
@@ -590,7 +590,7 @@ document.addEventListener('keyup',e=>{ if(screen==='village') Village.onKeyUp(e)
 
 /* ---- boot ---- */
 S=loadState(); rollDay();
-window.EmberIsle={Stretch,Trial,Village,Allow,Fam,Timed:{on:tmOn,minutes:tmMinutes,target:tmTarget,markDay:tmMarkDay,fmt:tmFmt},sess:()=>SESS,startTraining:b=>startTraining(b),act:(a,d={})=>{const el=document.createElement('button');el.dataset.act=a;Object.assign(el.dataset,d);document.body.appendChild(el);el.click();el.remove();},state:()=>S,setToday:d=>{TODAY_OVERRIDE=d;rollDay();},save:saveState,ITEM,SKILLS,buildPlan,dueItems,applyResult,makeQ,Q:()=>Q,SESS:()=>SESS,DASH:()=>DASH,goHome,openGrownups,fresh:()=>{S=freshState();draft=null;}};
+window.EmberIsle={Stretch,Trial,Village,Allow,Fam,Timed:{on:tmOn,fixedN,minutes:tmMinutes,target:tmTarget,markDay:tmMarkDay,fmt:tmFmt},sess:()=>SESS,startTraining:b=>startTraining(b),act:(a,d={})=>{const el=document.createElement('button');el.dataset.act=a;Object.assign(el.dataset,d);document.body.appendChild(el);el.click();el.remove();},state:()=>S,setToday:d=>{TODAY_OVERRIDE=d;rollDay();},save:saveState,ITEM,SKILLS,buildPlan,dueItems,applyResult,makeQ,Q:()=>Q,SESS:()=>SESS,DASH:()=>DASH,goHome,openGrownups,fresh:()=>{S=freshState();draft=null;}};
 Village.preload(); Allow.start();
 { const profs=listProfiles();
   if(!profs.length){ SAVE_KEY=SLOTS[0]; showSplash(null,()=>startNewPlayer(SLOTS[0])); }

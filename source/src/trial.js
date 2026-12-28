@@ -1583,8 +1583,7 @@ const Trial=(function(){
     if(T&&T.day===today()&&!T.fin){render();return true}
     const td=todays();
     if(td.rest){openSheet(`<div class="center" style="padding:10px"><h2>Rest day</h2><p class="sub">There is no Trial Hall on Sundays. The Builder's Yard is open once practice is done.</p><button class="btn btn-ember btn-big" data-th="close">Okay</button></div>`);return true}
-    T={day:today(),key:td.key,name:td.name,exam:td.exam,lv:2,maxLv:2,recent:[],day0:Date.now(),total:TH_COUNT,tm:tmOn()&&!td.exam,parked:[],answered:0,results:[],q:null,s:newS(),intro:true,coach:'',fin:false,hardSaid:false,replay:false,fastQs:[]};
-    if(T.tm){T.tmTarget=tmTarget();const me=T;T.clk=tmClock(()=>T===me&&!me.fin)}
+    T={day:today(),key:td.key,name:td.name,exam:td.exam,lv:2,maxLv:2,recent:[],day0:Date.now(),total:(tmOn()&&!td.exam)?fixedN():TH_COUNT,fixed:tmOn()&&!td.exam,tm:false,parked:[],answered:0,results:[],q:null,s:newS(),intro:true,coach:'',fin:false,hardSaid:false,replay:false,fastQs:[]};
     T.mist0={};for(const k in st().fam)T.mist0[k]=st().fam[k].a||0;
     render();return true}
   const GQ_SUBJ={geo:{name:'Map Quest',short:'maps and places',intro:'maps and places'},geoeng:{name:'Word Quest',short:'words and their meanings',intro:'words and what they mean'},geosci:{name:'Science Quest',short:'science',intro:'science and how things work'}};
@@ -1605,12 +1604,12 @@ const Trial=(function(){
     if(!T)return;
     if(T.intro&&T.geo){
       openSheet(`<div class="center" style="padding:6px 6px 10px"><div class="hero-dragon" style="max-width:150px;margin:0 auto">${S.dragon.hatched?dragonSVG(S.dragon,{mood:'happy',stage:dragonStage(),wear:S.dragon.gear,uid:'th'}):eggSVG(S.dragon)}</div>
-        <h2>The ${esc(T.name)}</h2><p class="sub" style="max-width:520px;margin:6px auto"><b>Today: ${GQ_SUBJ[T.key].intro}.</b> ${GEO_COUNT} short questions. There is no timer. If one is tricky, you will see how it works, then you try the same kind again. ${D()} is coming with you.</p>
+        <h2>The ${esc(T.name)}</h2><p class="sub" style="max-width:520px;margin:6px auto"><b>Today: ${GQ_SUBJ[T.key].intro}.</b> A few short questions. There is no timer. If one is tricky, you will see how it works, then you try the same kind again. ${D()} is coming with you.</p>
         <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn btn-ember btn-big" data-th="begin">Begin</button><button class="btn" data-th="mist">The mist map</button><button class="btn btn-ghost" data-th="close">Not now</button></div></div>`);
       return}
     if(T.intro){
       openSheet(`<div class="center" style="padding:6px 6px 10px"><div class="hero-dragon" style="max-width:150px;margin:0 auto">${S.dragon.hatched?dragonSVG(S.dragon,{mood:'happy',stage:dragonStage(),wear:S.dragon.gear,uid:'th'}):eggSVG(S.dragon)}</div>
-        <h2>The Trial Hall</h2><p class="sub" style="max-width:520px;margin:6px auto"><b>Today: ${esc(T.name)}.</b> ${T.tm?'A set of questions':TH_COUNT+' questions'}, just like the real test. ${T.exam?'This one is like the real thing: you will not see the answers until the end.':`${D()} will help you.`}</p>
+        <h2>The Trial Hall</h2><p class="sub" style="max-width:520px;margin:6px auto"><b>Today: ${esc(T.name)}.</b> Questions just like the real test. ${T.exam?'This one is like the real thing: you will not see the answers until the end.':`${D()} will help you.`}</p>
         <p style="max-width:520px;margin:6px auto">Some questions will get <b>harder when you do well</b>. That means you are winning. There is no timer on screen. After each answer you will see whether it was right, and if not, how it works. Then you get the same kind of question again with new numbers. Every question has the same plan: <b>read it, name the type, do one small step.</b></p>
         ${todays().fallback?`<p class="note" style="max-width:520px;margin:6px auto">${esc(TH_NAMES[todays().want])} questions are coming soon. Maths today.</p>`:''}
         <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn btn-ember btn-big" data-th="begin">Begin</button><button class="btn" data-th="mist">The mist map</button><button class="btn btn-ghost" data-th="close">Not now</button></div></div>`);
@@ -1633,7 +1632,7 @@ const Trial=(function(){
       :`<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap;justify-content:space-between"><span>${canPark?`<button class="btn btn-ghost" data-th="park">Park it</button>`:''} ${chipBtn}</span><button class="btn btn-ember btn-big" data-th="check" ${ready?'':'disabled'}>${T.exam?(isLast?'Finish':'Next'):'Check'}</button></div>`;
     const fb=s.checked&&s.msg?`<div class="th-fb ${s.res?'good':'soft'}" role="status" aria-live="polite">${s.msg}</div>`:'';
     const coach=T.coach&&!s.checked?`<div class="sx-banner"><b>${D()}:</b> ${T.coach}</div>`:'';
-    openSheet(`<div class="row spread"><b>${T.geo?esc(T.name):'Trial Hall · '+esc(T.name)}</b><span class="note">${T.replay?'Looking again':T.tm?`Question ${idx}`:`Question ${idx} of ${total}`}</span><button class="btn btn-ghost btn-sm" data-th="close">${ic('close',18)} Not now</button></div>
+    openSheet(`<div class="row spread"><b>${T.geo?esc(T.name):'Trial Hall · '+esc(T.name)}</b><span class="note">${T.replay?'Looking again':''}</span><button class="btn btn-ghost btn-sm" data-th="close">${ic('close',18)} Not now</button></div>
       <div class="th-bar"${T.tm&&!T.replay?' hidden':''}><i style="width:${pct}%"></i></div>${coach}
       <div class="th-q">${q.html}</div>${q.diag?`<div class="th-diag">${q.diag}</div>`:''}${q.kind==='multi'?`<p class="th-hint">Choose ${q.n}.</p>`:''}
       ${chipHtml}${s.msg&&!s.checked?`<div class="sx-msg">${s.msg}</div>`:''}${ans}${fb}${foot}`,{wide:true});
@@ -1666,7 +1665,7 @@ const Trial=(function(){
     if(T.exam&&!T.replay){s.msg='';Audio_.fx('tap');next();return}
     if(!T.replay){const ag=T.again;
       if(!ok){const n=(ag&&ag.fam===q.fam?ag.n:0)+1;
-        if(n<3){T.again={fam:q.fam,n,lv:q.lv,html:((ag&&ag.fam===q.fam&&ag.html)||[]).concat([q.html+'|'+q.expl])};T.total++;T.coach='Same kind of question again, with new numbers. Use the method you have just seen.';s.again=true}
+        if(!T.fixed&&n<3){T.again={fam:q.fam,n,lv:q.lv,html:((ag&&ag.fam===q.fam&&ag.html)||[]).concat([q.html+'|'+q.expl])};T.total++;T.coach='Same kind of question again, with new numbers. Use the method you have just seen.';s.again=true}
         else T.again=null}
       else T.again=null}
     if(ok){Audio_.fx('good');s.msg=`<b>Yes!</b>${q.again?' You used the method.':''} ${q.expl}`}
@@ -1684,7 +1683,7 @@ const Trial=(function(){
   function finish(){
     const wasReplay=T.replay;
     if(!wasReplay){
-      if(T.geo)S.day.geo='done';else S.day.trial='done';if(T.tm)tmMarkDay();let em=0;
+      if(T.geo)S.day.geo='done';else S.day.trial='done';if(T.fixed)tmMarkDay();let em=0;
       if(T.geo){if(!S.day.geoEmb){S.day.geoEmb=TH_EMBERS;S.embers+=TH_EMBERS;em=TH_EMBERS}}
       else if(!S.day.trialEmb){S.day.trialEmb=TH_EMBERS;S.embers+=TH_EMBERS;em=TH_EMBERS}
       dayRec().fin++;const n=st().n;n.sessions++;if(!st().days.includes(today()))st().days.push(today());if(st().days.length>120)st().days=st().days.slice(-120);
@@ -1774,10 +1773,10 @@ const Trial=(function(){
 
   /* ---------- entry points ---------- */
   function card(){
-    if(geoPending()&&!pending())return `<div id="thCard" class="box" style="max-width:520px;margin:8px auto;text-align:center"><p style="margin:0 0 8px"><b>Next: the ${esc(geoName())}.</b> ${GEO_COUNT} short questions.</p>
+    if(geoPending()&&!pending())return `<div id="thCard" class="box" style="max-width:520px;margin:8px auto;text-align:center"><p style="margin:0 0 8px"><b>Next: the ${esc(geoName())}.</b> A few short questions.</p>
       <div class="row" style="justify-content:center;gap:8px"><button class="btn btn-ember" data-th="geo-start">Let us go</button></div></div>`;
     if(!pending())return '';
-    return `<div id="thCard" class="box" style="max-width:520px;margin:8px auto;text-align:center"><p style="margin:0 0 8px"><b>Next: the Trial Hall.</b> ${esc(todays().name)}, ${TH_COUNT} questions. Then the Builder's Yard opens.</p>
+    return `<div id="thCard" class="box" style="max-width:520px;margin:8px auto;text-align:center"><p style="margin:0 0 8px"><b>Next: the Trial Hall.</b> ${esc(todays().name)}. Then the Builder's Yard opens.</p>
       <div class="row" style="justify-content:center;gap:8px"><button class="btn btn-ember" data-th="card-start">Go to the Trial Hall</button></div></div>`}
 
   /* ---------- Grown-ups ---------- */

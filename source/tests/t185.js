@@ -1,0 +1,10 @@
+const {open,create,sleep}=require('./th.js');
+(async()=>{const h=await open({viewport:{width:1024,height:768},pin:'2026-12-30T10:00:00'});const pg=h.page;await pg.waitForFunction(()=>window.EmberIsle);await create(pg);
+const bad=/(\d+|a few|short)\s+(short\s+)?questions?\b|question\s+\d+/i;const seen=[];
+const chk=async(w)=>{const t=await pg.evaluate(()=>document.body.innerText);const m=t.match(bad);seen.push(w+': '+(m?'FOUND "'+m[0]+'"':'clean'))};
+await pg.evaluate(()=>{EmberIsle.state().settings.timed=true});
+await pg.evaluate(()=>document.querySelectorAll('#vdbtn button').forEach(b=>b.click()));await sleep(300);
+await pg.evaluate(()=>EmberIsle.Trial.start());await sleep(400);await chk('trial intro');
+await pg.click('[data-th="begin"]');await sleep(400);await chk('trial question');console.log('bar',await pg.evaluate(()=>{const b=document.querySelector('.th-bar');return !!b&&!b.hidden}));
+await pg.screenshot({path:'pshots/nocount.png'});
+await pg.evaluate(()=>EmberIsle.Trial._t&&0);await h.b.close();console.log(seen.join('\n'))})();
