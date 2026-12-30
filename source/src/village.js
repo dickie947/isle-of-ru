@@ -91,7 +91,7 @@ function buildObjects(){
   if(own('windmill')){addObj(SPR.windmill,6.6,15.5,50,150,{sc:.9});block([[6,15]],"The windmill creaks round and round.")}else plot('windmill');
   { const mi=millieToday(),sp=MILLIE_SPOTS[mi.spot];
     if(done()&&hatched()&&sp&&okGround(Math.floor(sp.x),Math.floor(sp.y))){addObj(mi.rescued?millieSprite('free',null):millieSprite('stuck',sp.prop),sp.x,sp.y,32,60,{});block([[Math.floor(sp.x),Math.floor(sp.y-.3)]],null,'millie')} }
-  placeVillagers();
+  placeVillagers();castBuild('home');
   { const ch=Fam.chest(),fx=20,fy=13; if(ch.total>=2&&okGround(fx,fy)){ const n=ch.opened?3:Math.min(2,ch.count); addObj(SPR.famchest[n],fx+.5,fy+.9,30,46,{});
       const who=ch.rows.map(r=>`${r.name}: ${r.done?'key turned':'waiting'}`).join('. ');
       block([[fx,fy]],null,'famchest'); hitArea(fx,fy,[[-1,0],[1,0],[0,1],[0,-1]]) } }

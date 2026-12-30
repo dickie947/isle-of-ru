@@ -211,6 +211,8 @@ const stChap=n=>CHAPTERS.find(c=>c.n===n);
 function stTarget(){for(const ch of CHAPTERS.slice().sort((a,b)=>a.n-b.n)){const s0=stCh(ch.n);if(!s0||s0.done)continue;const i=Math.min(s0.step||0,ch.spots.length-1),p=ch.spots[i];return {n:ch.n,i,x:p.x,y:p.y,z:p.z||'home'}}return null}
 
 const stZone=()=>Z.home?'home':Z.id;
+/* is this cast member already drawn by a story spot on that isle? Then the ordinary NPC steps aside so there is never a double. */
+function stCastShown(id,zone){return CHAPTERS.some(ch=>{const s0=stCh(ch.n);if(!s0||s0.done)return false;const st=Math.min(s0.step||0,ch.spots.length-1);return ch.spots.some((p,i)=>i<=st&&p.cast===id&&(p.z||'home')===zone)})}
 function storySpots(){
   castSprites();castSprites2();/* Daddy and Uncle Andy are cast sprites, made on demand: without this they never drew on the home isle (v2.23.1) */
   CHAPTERS.forEach(ch=>{
@@ -223,7 +225,7 @@ function storySpots(){
       addObj(sp,p.cx,p.cy,ax,ay,p.glow?{glow:[20,24],glowR:36,glowCol:'255,170,60'}:(p.sc?{sc:p.sc}:{}));
       block([[p.x,p.y]],null,'story:'+ch.n+':'+i);hitArea(p.x,p.y,[[0,-1],[0,1],[-1,0],[1,0],[0,-2],[-1,-1],[1,-1]]);
     });
-    const p=ch.spots[st];if((p.z||'home')===zid)addObj(SPR.stMark,p.cx,p.cy-1.1-(p.cast==='daddy'||p.cast==='andy'?.9:0),12,26,{bob:true,glow:[12,12],glowR:26,glowCol:'255,214,90'});
+    const p=ch.spots[st];if((p.z||'home')===zid)addObj(SPR.stMark,p.cx,p.cy-1.1-(p.cast==='daddy'||p.cast==='andy'||p.cast==='crissie'?.9:0),12,26,{bob:true,glow:[12,12],glowR:26,glowCol:'255,214,90'});
   });
   sceneMarkers();sceneRebuild();
 }

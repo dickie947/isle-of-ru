@@ -1,7 +1,7 @@
 /* ===== Family cast on the islands: Daddy, Uncle Andy and Crumpet visit Snowcap Isle (v2.4.1) =====
    Same talk-and-quest pattern as the home villagers. Quests are three short word problems, never timed,
    and never touch the maths practice or the story. Each character lists the island(s) they appear on. */
-const CAST_THINGS={daddy:'biscuits',andy:'photos',crumpet:'bones',nanna:'jars',murphy:'treats'};
+const CAST_THINGS={daddy:'biscuits',andy:'photos',crumpet:'bones',nanna:'jars',murphy:'treats',crissie:'clues'};
 function castProb(kind,v){
   const who=v.name,th=CAST_THINGS[v.id];
   switch(kind){
@@ -16,6 +16,9 @@ function castProb(kind,v){
     case 'knit':{const a=RR(3,9),b=RR(2,9);return {text:`Nanna knits ${a} rows before tea and ${b} rows after. How many rows is that?`,ans:a+b}}
     case 'cat':{const n=RR(10,20),k=RR(3,n-3);return {text:`There were ${n} dog treats in the tin. The cat (definitely not Murphy) took ${k}. How many treats are left?`,ans:n-k}}
     case 'sausage':{const a=RR(2,9),b=RR(2,9);return {text:`You sneak Murphy ${a} sausages at lunch and ${b} more under the table. How many sausages did Murphy get?`,ans:a+b}}
+    case 'clues':{const n=RR(10,20),k=RR(3,n-3);return {text:`Auntie Crissie found ${n} clues about Tepmurc. ${k} turned out to be Uncle Andy's lunch. How many real clues are left?`,ans:n-k}}
+    case 'brush':{const g=pick([2,5,10]),k=g===10?RR(2,4):RR(2,5);return {text:`Auntie Crissie brushes Crumpet ${k} times a day, with ${g} strokes each time. How many strokes is that?`,ans:g*k}}
+    case 'scales':{const a=RR(3,10);return {text:`A baby dragon has ${a} scales on one wing and ${a} on the other. How many scales on both wings?`,ans:2*a}}
     case 'pairs':{const k=RR(2,6);return {text:`Murphy has ${k} treats in each paw pile, and there are 2 piles. How many treats altogether?`,ans:2*k}}
   }
   return {text:'1 + 1 = ?',ans:2};
@@ -38,6 +41,12 @@ const CAST=[
   chat:["Crumpet wags his tail. A biscuit falls out of his fur. He looks at the biscuit. He looks at you. He eats the evidence.","Crumpet sits on a snow drift looking at the clouds, extremely innocent. There are paw prints leading to Daddy's pocket.","Crumpet tilts his head. Behind him, Uncle Andy's sandwich has quietly disappeared.","Crumpet yawns. He is not planning anything. His little red bow is perfectly straight.","Crumpet gives a tiny woof. In dog this means: ‘Count my bones, but do not count my biscuits.’","Crumpet trots in a very smug circle, then sits down as if nothing happened."],
   tip:"Crumpet's tail says: count in twos and fives, and you will never lose a bone.",
   quest:{btn:'What have you got?',story:"Crumpet leads you to a snow drift and starts to dig. Out come bones, buried in neat piles. Can you count them for him?",kinds:['group','add10','bonds'],done:"Crumpet licks your hand and looks very pleased with himself. He drops a shiny pebble at your feet. (Do not ask where he got it.)",embers:10,treats:{fish:2}}},
+ {id:'crissie',name:'Auntie Crissie',role:'dragon scientist and detective',isle:'snow',x:17.9,y:14.6,
+  look:{build:'girl',skin:'#e6b890',hair:'#16161e',style:'pony',tunic:'#3f5a3a',scarf:'#d9b341',wear:{}},prop:'lens',
+  intro:"Shh! Do not move. Do not touch anything. You may be a witness. (She studies you through a very large magnifying glass.) I am Auntie Crissie. I am a dragon scientist, and I look after Crumpet's fur, which is a full-time job. I am also hunting the cleverest criminal mastermind in the world. His name is Tepmurc. Nobody knows who he is.",
+  chat:["Tepmurc leaves tiny clues. A fluffy hair. A crumb. A very small footprint. I am getting closer. (She is not getting closer.)","Dragon scales grow in neat rows, like roof tiles. Count the rows, and you know how old the dragon is. Never tickle the tummy. It is the only soft bit.","I tried reading Tepmurc's name backwards. It said ‘Crumpet’. Don't be silly. Nobody names a master criminal after a dog. I tried it again, to be sure. Still silly.","Uncle Andy is my best assistant. Whenever I am nearly there, he finds me a very interesting snowman. I am so lucky.","Crumpet's fur needs one hundred strokes a day. He pretends to sleep through it. He is not asleep. He is plotting. (Plotting what to have for lunch.)","I will catch Tepmurc one day. He is always one step ahead. Small, quick and smelling faintly of biscuits.","A good scientist writes everything down. A good detective writes everything down and then looks at it suspiciously."],
+  tip:"When you count in rows, count the rows and the number in each row, then add up the groups. It is quicker than counting every scale, and quicker than counting clues.",
+  quest:{btn:'Can I help with the case?',story:"Wonderful! Every detective needs a witness who can count. I have three problems for you, and one of them involves Crumpet's fur. Be careful. It gets everywhere.",kinds:['clues','brush','scales'],done:"Excellent work, witness! The case advances. (It does not advance. But it feels as if it did.) Take these embers.",embers:12,treats:{}}},
  {id:'nanna',name:'Nanna',role:'grandmother',isle:'green',x:14.6,y:17.7,
   look:{build:'girl',skin:'#efc9a4',hair:'#d8d8de',style:'bun',tunic:'#a8527a',scarf:'#f1d86a',wear:{}},prop:'wool',
   intro:"Psst. Come closer, my darlings. Closer. Are you alone? Good. I have something special. Marmalade. (She opens the suitcase an inch. It is full of jars.) Don't tell anyone. First jar is free for my favourite people.",
@@ -49,10 +58,12 @@ const CAST=[
   chat:["Murphy's tail thumps the grass. There is a crumb on his chin. It is a treat crumb. He looks away.","Murphy sniffs the air, then sniffs you. He is checking your pockets for sausages.","Murphy stares at the empty treat tin, then at the hedge. ‘Cat,’ says his face. ‘Definitely a cat.’","Murphy puts his head on your knee. Nanna says, “He is an angel, aren't you, my love?” He is not.","Murphy gives a deep sigh. Something green and wobbly drifts away behind him. He looks innocent.","Murphy's ears go up at the word ‘sausage’, which nobody said. He is hopeful."],
   tip:"Murphy says: count the treats before and after. If some are gone, subtract. It works every time. (The cat is always to blame.)",
   quest:{btn:'Where did the treats go?',story:"Murphy leads you to the empty treat tin and stares at a hedge, extremely innocently. Nanna is watching. Help Murphy sort out the numbers, and keep your story straight.",kinds:['cat','sausage','pairs'],done:"Nanna believes every word. The cat is blamed again, and Murphy slips you a very serious, very grateful look. (Do not ask about the sausage.)",embers:10,treats:{fish:2}}}];
-const castSay=(v,t)=>(v.id==='crumpet'||v.id==='murphy')?t:`${v.name} the ${v.role}: ${t}`;
+CAST.push(Object.assign({},CAST.find(v=>v.id==='crissie'),{isle:'home',x:24.5,y:14.4}));
+const castSay=(v,t)=>(v.id==='crumpet'||v.id==='murphy')?t:v.id==='crissie'?`Auntie Crissie: ${t}`:`${v.name} the ${v.role}: ${t}`;
 function castSprites(){
   if(SPR.cast)return;SPR.cast={};
   CAST.forEach(v=>{
+    if(SPR.cast[v.id])return;
     if(v.id==='crumpet'){
       SPR.cast.crumpet=mk(56,50,c=>{shadowBlob(c,28,44,16,4,.3);
         c.fillStyle='#f2dcb0';c.beginPath();c.ellipse(28,32,15,10,0,0,6.3);c.fill();c.beginPath();c.arc(28,20,11,0,6.3);c.fill();
@@ -70,6 +81,7 @@ function castSprites(){
         if(v.prop==='cup'){c.fillStyle='#f4efe4';c.strokeStyle='#8a7a60';c.lineWidth=.8;c.beginPath();c.rect(9,-17,6,5);c.fill();c.stroke();c.beginPath();c.arc(15.2,-14.5,2,-1.4,1.4);c.stroke();c.fillStyle='#b88a52';c.fillRect(9.6,-16.6,5,1.3);
           c.fillStyle='#c79556';c.beginPath();c.arc(-3,-27,.9,0,6.3);c.arc(-1,-26,.7,0,6.3);c.fill()}
         if(v.prop==='wool'){c.fillStyle='#d9342b';c.beginPath();c.arc(10,-12,4.2,0,6.3);c.fill();c.strokeStyle='#a8241c';c.lineWidth=.7;c.beginPath();c.arc(10,-12,4.2,.4,2.4);c.moveTo(6.5,-13);c.lineTo(13.5,-11);c.stroke();c.strokeStyle='#d8c8a0';c.lineWidth=1;c.beginPath();c.moveTo(13,-20);c.lineTo(7,-8);c.moveTo(15,-19);c.lineTo(9,-7);c.stroke()}
+        if(v.prop==='lens'){c.fillStyle='rgba(190,232,255,.55)';c.strokeStyle='#6b4a2a';c.lineWidth=1.3;c.beginPath();c.arc(13,-18,4.6,0,6.3);c.fill();c.stroke();c.lineWidth=1.8;c.beginPath();c.moveTo(16.4,-14.8);c.lineTo(21,-9.5);c.stroke();c.fillStyle='rgba(255,255,255,.7)';c.beginPath();c.arc(11.4,-19.6,1.2,0,6.3);c.fill()}
         if(v.prop==='photo'){c.fillStyle='#fff8e6';c.strokeStyle='#6b4a2a';c.lineWidth=.9;c.beginPath();c.rect(8,-22,9,11);c.fill();c.stroke();c.fillStyle='#f2dcb0';c.beginPath();c.arc(12.5,-17,2.8,0,6.3);c.fill();c.fillStyle='#d9342b';c.fillRect(11,-14.6,3,1)}})
     }})
 }
@@ -125,6 +137,7 @@ function castBuild(isle){CLOUDS.length=0;castT=6+Math.random()*5;delete CAST_POS
   castSprites();castSprites2();const st=villState();
   if(isle==='green'){const [sx,sy]=nearestWalkable(12.9,17.5);addObj(SPR.cast.stall,sx,sy+.1,35,46,{});block([[Math.floor(sx),Math.floor(sy-.3)]],"A battered suitcase of marmalade jars. A tiny sign says: PSST. A second sign says: NOT ILLEGAL (PROBABLY).",null)}
   CAST.forEach(v=>{if(v.isle!==isle)return;
+    if(typeof stCastShown==='function'&&stCastShown(v.id,isle))return;
     let [x,y]=nearestWalkable(v.x,v.y);
     const dog=v.id==='crumpet'||v.id==='murphy',sp=SPR.cast[v.id];
     addObj(sp,x,y+.2,v.id==='murphy'?42:(dog?28:30),v.id==='murphy'?54:(dog?44:80),{});

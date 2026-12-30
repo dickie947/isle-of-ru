@@ -39,6 +39,7 @@ const SP=(x,y,spr,o)=>Object.assign({x,y,spr,cx:x+.5,cy:y+.95},o);
 const DADDY=(x,y,o)=>SP(x,y,'',Object.assign({cast:'daddy',ax:30,ay:80},o));
 const ANDY=(x,y,o)=>SP(x,y,'',Object.assign({cast:'andy',ax:30,ay:80},o));
 const CRUMP=(x,y,o)=>SP(x,y,'',Object.assign({cast:'crumpet',ax:28,ay:44},o));
+const CRISS=(x,y,o)=>SP(x,y,'',Object.assign({cast:'crissie',ax:30,ay:80},o));
 CHAPTERS.push(
 {n:3,title:'The Cheese Cellar Job',reward:8,
  intro:[
@@ -180,8 +181,16 @@ CHAPTERS.push(
 {n:8,title:'Crumpet Confesses (Nearly)',reward:6,
  intro:[
   K("Last time: a door nobody built, and a dent the size of a stone. Detectives do not like doors. Doors are for people who are going somewhere. Detectives are going nowhere in particular, but VERY thoroughly."),
-  K("{D} still has the warm stone found in the cellar. Find the bouncing ! at the ice door on Snowcap Isle.")],
+  K("{D} still has the warm stone found in the cellar. Find the bouncing ! on the ledge outside the ice door on Snowcap Isle. Somebody else has got there first.")],
  spots:[
+  CRISS(21,10,{z:'snow',seen:'Auntie Crissie writes in her notebook, very fast.',
+   look:["On the ledge, a woman with black hair is lying flat on her tummy in the snow, with a very large magnifying glass and her nose an inch from the ground. “Shh,” she says, without looking up. “Do not tread on the evidence.”",
+         K("That is Auntie Crissie, Uncle Andy's partner. She is a brilliant scientist of dragon biology, the best Crumpet fur-carer on any island, and the most unconventional detective alive. For three years she has been hunting a criminal mastermind called Tepmurc. She has never caught him. Nobody even knows who he is. Uncle Andy helps her enormously. (Uncle Andy's help is extremely good.)"),
+         "“Footprints,” she whispers. “Small and neat, and they stop at a door. Tepmurc has been here. Help me count them before Uncle Andy rubs them out. He means well. He rubs everything out.”"],btn:'Count the footprints',
+   puz:{kind:'sub',e:['🔍','🐾'],q:(n,k)=>`Auntie Crissie found ${n} footprints in the snow. Uncle Andy rubbed out ${k} of them, to be helpful. How many footprints are left?`,
+        r:{kind:'mul',q:(a,b)=>`Tepmurc's footprints go in ${a} rows with ${b} prints in each row. How many footprints is that?`}},
+   clue:['crissie','Auntie Crissie is on the case','Auntie Crissie is hunting a criminal mastermind called Tepmurc. His small, neat footprints stop at the ice door.'],
+   win:["“Thank you, detective,” says Auntie Crissie, writing it down. She frowns at the ice door. “Tepmurc could be behind that door. So I shall wait out here, and take notes, and certainly not go in.” Uncle Andy appears from nowhere, very casually. “Come and look at this snowman,” he says, steering her away by the elbow. “It is a REALLY good snowman.” Find the bouncing ! at the ice door."]}),
   SP(24,8,'stIceDoor',{z:'snow',ax:36,ay:86,glow:true,seen:'The ice door stands open.',
    look:["{D} pushes the warm stone from the cellar into the dent. It fits. The ice door gives a soft sigh, and swings open. Behind it is a long, round cave, glittering with frost. A lantern glows at the far end.",
          "And in front of the lantern, wrapped in his scarf, with his red bow slightly crooked, sits Crumpet. He is holding a tiny teacup. He does not look surprised. He looks like a dog who has been expecting you for some time."],
@@ -216,6 +225,13 @@ CHAPTERS.push(
    look:["Back on Ru, the whole family is waiting with flasks of tea and a very worried expression. “We have been looking EVERYWHERE,” says Daddy. “Have you seen a stone? It is quite small. It hums.”",
          K("Daddy, you are holding the tea caddy. The tea caddy is humming. I will say no more.")],
    clue:['daddy2','Daddy is holding a humming caddy','Daddy has been carrying the tea caddy for days. He did not notice that it hums.']}),
+  CRISS(20,13,{seen:'Auntie Crissie is dusting the garden wall for fingerprints.',
+   look:["Auntie Crissie has flown in too, with a little brush and a very serious face. She is dusting the garden wall. “Tepmurc was here,” she says. “Look. A single fluffy cream hair, on the tea caddy. Dragon? No. Cloud? No. A fluffy DISGUISE. Hm.” Uncle Andy: “It is probably from a cushion.” Auntie Crissie: “Nobody has a cushion that fluffy.” (Uncle Andy has a LOT of cushions. He does not say so.)",
+         K("A fluffy cream hair, and a scientist who is an expert on fluff. Count her samples, detective, before Uncle Andy tidies them away.")],btn:'Count the hairs',
+   puz:{kind:'add',e:['🔍','🧶'],q:(a,b)=>`Auntie Crissie collects ${a} fluffy hairs from the caddy and ${b} more from the teapot. How many fluffy hairs does she have?`,
+        r:{kind:'two',q:(a,b,c)=>`Auntie Crissie has ${a} hairs from the caddy and ${b} from the teapot, but Uncle Andy ‘tidies away’ ${c}. How many are left?`}},
+   clue:['fluff','A fluffy cream hair','A single fluffy cream hair was found on the tea caddy. Auntie Crissie says it belongs to Tepmurc. Uncle Andy says it is from a cushion.'],
+   win:["“Every one of them pure Tepmurc,” whispers Auntie Crissie, sealing them in a tiny envelope. “One more clue, and I shall have him.” Uncle Andy takes the envelope, ‘to keep it safe’, and puts it in his pocket, next to a biscuit. Find the bouncing !."]}),
   SP(22,13,'stCaddy',{ax:22,ay:44,glow:true,
    look:["The tea caddy sits on the wall, humming gently. Mummy holds her breath, because the lid is stuck. It is a round lid. She goes pale. Uncle Andy holds the caddy with both hands, and says “I will open it, because I am brave, and the lid is not a handle.” (It is a lid.)",
          K("Count the tea bags, detective, and tell me how many are left.")],btn:'Count the tea bags',
@@ -236,7 +252,7 @@ CHAPTERS.push(
 {n:10,title:'The Mountain Opens One Eye',reward:10,
  intro:[
   K("Last time: six stones, one crown-key, and a white sea. I have been telling this story for forty years, and I have never once told it to the end. I have a feeling that today may be different."),
-  "The crown-key floats off across the sea, humming. Everybody follows: {D}, Crumpet, Uncle Andy, Daddy (who is holding the tea caddy), Mummy (who is holding Daddy), and Millie (who is not holding anyone, because she is a cat).",
+  "The crown-key floats off across the sea, humming. Everybody follows: {D}, Crumpet, Uncle Andy, Daddy (who is holding the tea caddy), Mummy (who is holding Daddy), Auntie Crissie (who is following a trail of her own, three paces behind, with a magnifying glass), and Millie (who is not holding anyone, because she is a cat).",
   K("Fly to Snowcap Isle (open the Map, then tap Snowcap). The ice door is open, and the crown-key has drifted inside.")],
  spots:[
   SP(24,10,'stTable',{z:'snow',ax:40,ay:46,seen:'A long table of snowy plates, and cheese on every one.',
@@ -246,6 +262,13 @@ CHAPTERS.push(
         r:{kind:'mul',q:(a,b)=>`Crumpet lays out ${a} rows of plates for the feast, with ${b} plates in each row. How many plates is that?`}},
    clue:['feast','A feast for friends','Crumpet laid a feast for everyone, even the people who thought he was a thief.'],
    win:["A long table of snowy plates, cheese on every one. (The cheese from the cellar! It has been here the whole time, kept cold and safe.) Everyone sits. Crumpet pours very small cups of tea.","“I owe you all an apology,” he says. “And a teaspoon.” Uncle Andy is crying quietly into a napkin. “He is SO small,” he whispers, “and SO polite.” Find the bouncing !."]}),
+  CRISS(20,11,{z:'snow',seen:'Auntie Crissie sits beside Crumpet and strokes his ears, deep in thought.',
+   look:["Auntie Crissie arrives last, covered in snow, with her notebook open. “I followed Tepmurc's trail all the way here,” she says. “It ends at this table. Which is a table. I shall have to think about that.” She sits down next to Crumpet and absent-mindedly strokes his ears. “What lovely fur. So fluffy. It reminds me of someone.” Crumpet drinks his tea. Uncle Andy drops a plate.",
+         K("A scientist, a detective, and a clue sitting on her lap, drinking tea. I shall say nothing. Nobody ever listens to me, which is how I like it. Detective, she has brought a cake. Count the slices.")],btn:'Share out the cake',
+   puz:{kind:'sub',e:['🍰'],q:(n,k)=>`Auntie Crissie brought ${n} slices of cake to the feast. Uncle Andy ate ${k} before she sat down. How many slices are left?`,
+        r:{kind:'mul',q:(a,b)=>`Auntie Crissie cut ${a} cakes, and each cake makes ${b} slices. How many slices is that?`}},
+   clue:['latecomer','A late guest at the feast','Auntie Crissie followed Tepmurc\'s trail to the feast table, sat down next to Crumpet and did not notice a thing.'],
+   win:["“Thank you,” says Auntie Crissie. “Right. Tepmurc. Where would a master criminal go next?” She looks around the table. Everybody looks at their plates. Uncle Andy whistles. Find the bouncing !."]}),
   SP(21,11,'stIceDoor',{z:'snow',ax:36,ay:86,
    look:["The yawn comes again, longer and deeper. The ice on the far wall begins to glow blue, then silver, then a deep, soft gold. The floor trembles. The plates rattle. Millie leaves the room with great dignity.",
          K("Something is waking, detective. Quickly: how many of us are at the table?")],btn:'Count the guests',

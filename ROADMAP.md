@@ -595,3 +595,9 @@ To ask Ruan: what he would most like to build, and what is missing from the Yard
 - The hidden clock, bonus batches and 5-to-10-minute climb are gone. Grown-ups, Progress: "Set number of questions" box (Off / On / Ruan only; first-day number 10; top 20).
 - Test t183 replaces t143. The old time-based decision of 18 Dec is superseded.
 - No question counts anywhere the child sees (Trial Hall start screen, header, home card, Merryn's quest intro): progress bars only. The end-of-sitting summary still shows how many he did. Grown-ups pages still give the numbers. Test t185.
+
+## v2.25.0 (30 Dec): Auntie Crissie
+- New character: Auntie Crissie (black hair, Uncle Andy's partner), a dragon-biology scientist, Crumpet fur-carer and Enola Holmes-style detective hunting the master criminal Tepmurc ("Crumpet" backwards). Running joke: she never works it out, and Uncle Andy always steers her away at the key moment.
+- NPC on Ru (beside the stream) and on Snowcap Isle (beside Uncle Andy): own talk lines, tip and a three-problem quest (subtraction, groups, doubling), 12 embers, once a day. When a story spot shows her, the ordinary NPC steps aside (no doubles).
+- Story: cameo spots with a puzzle and a clue each in Chapter 8 (footprints on the ledge, Andy "steers her away to a snowman"), Chapter 9 (the fluffy hair on the tea caddy) and Chapter 10 (a late guest at the feast, cake slices). Chapters 1 to 7 untouched.
+- Tests: t186 (screenshots), t187 (talk and quest), t167 and t178 (story walk) pass.
