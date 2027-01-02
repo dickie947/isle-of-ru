@@ -555,6 +555,9 @@ button.hero-dragon{display:block;background:none;border:0}
 <style>
 .th-pass{color:#2a2118;background:#fbf3dc;border:2px solid #e3d3a3;border-radius:12px;padding:10px 14px;margin:6px 0 10px;font-family:Georgia,'Times New Roman',serif;line-height:1.55}
 .th-pass p{margin:4px 0}
+.cc-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.cc-tab{background:#e9dcb4;color:#2a2118;border:2px solid #c9b98f;border-radius:10px 10px 0 0;padding:6px 12px;font:700 14px/1.1 inherit;cursor:pointer}.cc-tab.on{background:#fbf3dc;border-bottom-color:#fbf3dc}
+.cc-src{text-align:left;color:#2a2118;background:#fbf3dc;border:2px solid #e3d3a3;border-radius:0 12px 12px 12px;padding:10px 14px;margin:0 0 10px;font-family:Georgia,'Times New Roman',serif;line-height:1.5}.cc-ask{font-weight:700;margin:6px 0}
+.cct{border-collapse:collapse;width:100%;color:#2a2118}.cct th,.cct td{border:1px solid #c9b98f;padding:4px 10px;text-align:left}.cct th{background:#efe2b8}.cc-map{width:100%;max-width:440px;height:auto}
 .th-sn{display:inline-block;min-width:1.3em;font:700 .75em Inter,system-ui,sans-serif;color:#6b4e16;vertical-align:.15em}
 </style>
 <style>
@@ -577,7 +580,7 @@ button.hero-dragon{display:block;background:none;border:0}
 <script>
 (function(){
 'use strict';
-const BUILD={v:'2.25.0',d:'30 Dec 2026, 14:41 UTC'};
+const BUILD={v:'2.26.0',d:'2 Jan 2027, 19:14 UTC'};
 /* ================= art: colours, icons, dragon, egg, island ================= */
 function hex2rgb(h){h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.substr(i,2),16));}
 function rgb2hex(r,g,b){return '#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');}
@@ -1960,7 +1963,7 @@ const Stretch=(function(){
    familiarisation test, never its wording. */
 const TH_NAMES={maths:'Maths',english:'English',reason:'Verbal and Non-Verbal Reasoning',puzzles:'Puzzles and Problem Solving',cc:'Creative Comprehension',mixed:'Mixed sitting',geo:'Map Quest'};
 const TH_BY_DAY={1:'maths',2:'english',3:'reason',4:'puzzles',5:'cc',6:'mixed',0:null};   /* getDay(): 0 is Sunday */
-const TH_BUILT=['maths','reason','english','puzzles'];      /* sections that have questions so far; a day whose section is not built yet uses Maths */
+const TH_BUILT=['maths','reason','english','puzzles','cc'];      /* sections that have questions so far; a day whose section is not built yet uses Maths */
 const TH_COUNT=8, TH_EMBERS=3, GEO_COUNT=6;
 /* Norse pieces for the Builder's Yard, earned by finishing a section's Trial Hall day (players with no Trial Hall have them all from the start, and everyone sees the daily commission) (the ember shop is unchanged: a piece still costs ordinary materials) */
 const TH_PIECES={maths:['rune','Rune stone'],reason:['shield','Shield wall'],english:['prow','Dragon prow'],puzzles:['mead','Mead hall roof']};
@@ -3456,7 +3459,8 @@ const Trial=(function(){
     {id:'wrd',name:'Word Woods',x:424,y:36,w:360,h:222,cols:3,fams:ENGLISH,col:'#3f7466'},
     {id:'cod',name:'Cipher Cove',x:16,y:278,w:240,h:262,cols:3,fams:VERBAL,col:'#5b6b8a'},
     {id:'shp',name:'Shape Shore',x:272,y:278,w:512,h:262,cols:6,fams:NVR,col:'#7a6a4a'},
-    {id:'puz',name:'Puzzle Peaks',x:16,y:560,w:768,h:196,cols:5,fams:PUZ,col:'#8a5a5a'}];
+    {id:'puz',name:'Puzzle Peaks',x:16,y:560,w:768,h:196,cols:5,fams:PUZ,col:'#8a5a5a'},
+    {id:'src',name:'Source Springs',x:16,y:776,w:768,h:150,cols:4,fams:CCF,col:'#6a5a8a'}];
   const mistStage=a=>a>=16?4:a>=9?3:a>=4?2:a>=1?1:0;
   const MIST_WORDS=['Deep mist','Thick mist','Thinning','Nearly clear','Clear'];
   const MIST_FOG=[.96,.8,.56,.3,0];
@@ -3495,9 +3499,72 @@ const Trial=(function(){
   function mistChanges(){ /* patches whose mist lifted a stage during this sitting */
     if(!T||!T.mist0)return [];
     return mistAll().filter(x=>mistStage(mistTries(x.f.id))>mistStage(T.mist0[x.f.id]||0)).map(x=>x.f.name)}
+  /* ---------- CREATIVE COMPREHENSION (Drop 6): several short sources, one question. Everything original. ---------- */
+  const CC_DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday'];
+  const ccP=p=>'£'+(p/100).toFixed(2);
+  const ccHr=h=>`${h%12||12} ${h<12?'am':'pm'}`;
+  const ccTabs=(q,s)=>{const i=Math.min((s&&s.tab)||0,q.tabs.length-1);
+    return `<div class="cc-tabs" role="tablist">${q.tabs.map((t,k)=>`<button class="cc-tab${k===i?' on':''}" role="tab" aria-selected="${k===i}" data-th="tab" data-i="${k}">${esc(t.n)}</button>`).join('')}</div><div class="cc-src">${q.tabs[i].h}</div><div class="cc-ask">${q.html}</div>`};
+  const ccAll=q=>q.tabs?q.tabs.map(t=>`<div class="cc-src"><b>${esc(t.n)}</b><br>${t.h}</div>`).join('')+`<div class="cc-ask">${q.html}</div>`:q.html;
+  const CC_ITEMS=[['jar','marmalade',[240,260,280,300,320]],['tin','shortbread',[350,380,400,420,450]],['jar','honey',[300,320,350,380]],['bag','oat biscuits',[180,200,220,250]],['jar','plum chutney',[260,280,300,340]]];
+  const CC_LM=[['🗼','lighthouse'],['🌳','old oak'],['⛲','well'],['⛵','harbour'],['🏰','tower'],['🛖','hut']];
+  const CC_SETS=[
+   {tabs:[['Poster',"<b>THE MIDWINTER FEAST</b><br>Isle of Ru, Friday 8 January.<br>Doors open at six o'clock. Please bring a lantern.<br>Bring one dish to share (no dragon may bring more than one).<br>Songs by the fire at seven. Pudding at eight.<br>Nanna's marmalade will be served with everything, because she insists."],['Note from Daddy',"Remember that the boat back to the mainland leaves at half past eight. If we wait for the pudding, we shall miss it, and I refuse to swim. I have packed two lanterns and the tea caddy. Please do not let Andy anywhere near the pudding."]],
+    qs:[{q:'Why might the family have a problem at the feast?',ok:'The pudding is served after the boat is due to leave.',wrong:['The doors open too late for the songs.','Nobody is allowed to bring a lantern.','Nanna has not been invited to the feast.'],expl:'The poster says pudding is at eight. Daddy says the boat leaves at half past eight. Read the two sources side by side.'},
+        {q:'Which of these do BOTH sources tell you about?',ok:'Lanterns',wrong:['Swimming','Songs by the fire','The tea caddy'],expl:'The poster asks guests to bring a lantern, and Daddy has packed two lanterns.'}]},
+   {tabs:[["Captain's log","Day 4. We have crossed the Grey Sea. The crew are cheerful; the biscuits are not. The mast creaks like an old door. Tomorrow, if the wind holds, we reach the Fire Isles and the harbour at Skarn."],['Weather warning',"<b>WARNING from the Harbour Master at Skarn.</b><br>A great storm is expected to reach the Fire Isles by the end of tomorrow. Ships should arrive before dark, or wait at sea for three days."]],
+    qs:[{q:'What should the captain do?',ok:'Reach the harbour at Skarn before dark tomorrow.',wrong:['Turn back across the Grey Sea.','Wait at sea for a whole week.','Sail into the storm to save time.'],expl:'The log says the ship can reach Skarn tomorrow. The warning says to arrive before dark or wait three days. So the sensible plan is to arrive before dark.'},
+        {q:'What does the writer suggest about the biscuits?',ok:'They are not very nice.',wrong:['They are the best part of the journey.','They have run out.','They are being saved for the storm.'],expl:'“The crew are cheerful; the biscuits are not” means the biscuits are not cheerful, which is a joke for saying they are not good.'}]},
+   {tabs:[['Leaflet',"<b>CARING FOR A YOUNG DRAGON</b><br>Feed small meals, three times a day. Brush the scales once a day, always from head to tail. Never tickle a dragon's tummy: it is the softest part. Young dragons may sleep for up to fourteen hours."],["Crissie's notes","Tuesday. Ember slept nine hours last night. Brushed her scales at breakfast (tail to head, oops). Ember sneezed sparks twice. Her tummy looked a bit pink, so I did not tickle it, as the leaflet says."]],
+    qs:[{q:'Which instruction from the leaflet did Crissie NOT follow properly?',ok:'Brushing the scales from head to tail',wrong:['Never tickling the tummy','Brushing the scales once a day','Letting a young dragon sleep'],expl:'The leaflet says head to tail. Crissie brushed tail to head, and she wrote “oops”.'},
+        {q:'Why did Crissie not tickle Ember?',ok:"The leaflet says the tummy is the softest part, and Ember's looked pink.",wrong:['Ember was asleep for fourteen hours.','Ember had just sneezed sparks twice.','The leaflet says dragons dislike breakfast.'],expl:'Her notes say she did not tickle it “as the leaflet says”, and the leaflet gives the reason: the tummy is the softest part.'}]},
+   {tabs:[['Museum card',"<b>VIKING DRINKING HORN</b><br>About one thousand years old. Found in a bog on the Isle of Ru in 1962. Made from the horn of a bull. Too fragile to touch."],['Visitor guide',"Open Tuesday to Saturday, ten until four. Children under ten must hold a grown-up's hand in the Viking Hall. Please do not touch anything, and do not blow the horn, even though you will want to."]],
+    qs:[{q:'A nine-year-old wants to visit on a Monday. What is true?',ok:'The museum is closed on Mondays.',wrong:['She must hold a grown-up\'s hand, and then she can go in.','She can blow the horn if she asks nicely.','The museum opens at four.'],expl:'The guide says the museum is open Tuesday to Saturday, so Monday is closed. Her hand-holding would matter on another day.'},
+        {q:'Which sentence is supported by the museum card?',ok:'The horn was found on the Isle of Ru.',wrong:['The horn was made in 1962.','The horn came from a sheep.','Visitors may touch the horn gently.'],expl:'It says found on the Isle of Ru in 1962. The horn is about a thousand years old, it came from a bull, and it is too fragile to touch.'}]}];
+  const ccOpt=(ok,wrongs,why)=>shuffle([{v:ok,t:esc(ok),ok:true,why:''}].concat(wrongs.map(w=>({v:w,t:esc(w),ok:false,why}))));
+  const CCF=[
+   {id:'ccprice',name:"Nanna's stall: prices and offers",first:'Read each source once. Write down which prices and numbers you need. Then check the rule.',
+    gen(lv){const its=shuffle(CC_ITEMS).slice(0,4).map(([c,w,ps])=>({c,w,p:pick(ps)})),n=lv>=2?3:2,buy=shuffle(its).slice(0,n).map(x=>({x,k:rr(1,lv>=2?4:3)}));
+      const rule=lv>=2?pick(['free','off','none']):'none';
+      const line=b=>rule==='free'?b.x.p*(b.k-Math.floor(b.k/3)):b.x.p*b.k,sub=buy.reduce((a,b)=>a+b.x.p*b.k,0);
+      let tot=buy.reduce((a,b)=>a+line(b),0);if(rule==='off'&&sub>=1000)tot=sub-100;
+      const wrongs=[[sub,'That is the total without using the stall rule.'],[buy.reduce((a,b)=>a+b.x.p,0),'That counts each kind only once.'],[tot+100,'Look again at the stall rule.'],[Math.max(10,tot-100),'Look again at the stall rule.']];
+      const ruleTxt=rule==='free'?'Every third jar, tin or bag of the same kind is free.':rule==='off'?'If the bill comes to £10.00 or more, take £1.00 off the bill.':'No special offers this week.';
+      const tabs=[{n:'Price list',h:`<table class="cct"><tr><th>Item</th><th>Price each</th></tr>${its.map(i=>`<tr><td>${esc(i.c)} of ${esc(i.w)}</td><td>${ccP(i.p)}</td></tr>`).join('')}</table>`},
+        {n:"Mr Okafor's order",h:`Mr Okafor would like:<br>${buy.map(b=>`${b.k} ${esc(b.x.c)}${b.k>1?'s':''} of ${esc(b.x.w)}`).join('<br>')}`},{n:'Stall rule',h:`<i>${ruleTxt}</i>`}];
+      const chg=Math.random()<.4;const note=[1000,2000,3000,5000,6000].find(x=>x>=tot)||10000;
+      const html=chg?`Mr Okafor pays with a ${ccP(note)} note. How much change does he get?`:'How much does Mr Okafor pay in total?';
+      const o=chg?opts(note-tot,wrongs.map(([v,w])=>[note-v,w]),ccP,{pos:true}):opts(tot,wrongs,ccP,{pos:true});
+      return {html,tabs,opts:o,expl:`Work out each line first, then use the stall rule (${ruleTxt}) Total ${ccP(tot)}${chg?', so the change is '+ccP(note-tot):''}.`}}},
+   {id:'ccmap',name:"Grimble's map: grid references",first:'Find the landmark on the map first. Then count the squares one step at a time.',
+    gen(lv){const cols='ABCDEF',lm=shuffle(CC_LM).slice(0,5),cells=new Set(),pos=lm.map(()=>{let c,r,k;do{c=rr(0,5);r=rr(0,4);k=c+','+r}while(cells.has(k));cells.add(k);return [c,r]});
+      const svgh=`<svg class="cc-map" viewBox="0 0 408 348" role="img" aria-label="A treasure map on a grid"><rect x="1" y="1" width="406" height="346" rx="10" fill="#fffaf0" stroke="#c9b98f" stroke-width="2"/>`+
+        cols.split('').map((ch,i)=>`<text x="${24+i*64+32}" y="17" text-anchor="middle" font-size="15" font-weight="700" fill="#5b4d3b">${ch}</text>`).join('')+
+        [1,2,3,4,5].map(r=>`<text x="12" y="${24+(r-1)*64+38}" text-anchor="middle" font-size="15" font-weight="700" fill="#5b4d3b">${r}</text>`).join('')+
+        Array.from({length:30},(_,k)=>{const c=k%6,r=(k/6)|0;return `<rect x="${24+c*64}" y="${24+r*64}" width="64" height="64" fill="${(c+r)%2?'#f3ead0':'#fbf3dc'}" stroke="#c9b98f"/>`}).join('')+
+        pos.map((p,i)=>`<text x="${24+p[0]*64+32}" y="${24+p[1]*64+36}" text-anchor="middle" font-size="26">${lm[i][0]}</text><text x="${24+p[0]*64+32}" y="${24+p[1]*64+56}" text-anchor="middle" font-size="11" fill="#2a2118">${lm[i][1]}</text>`).join('')+`</svg>`;
+      const ref=(c,r)=>cols[c]+(r+1);
+      if(Math.random()<.3){const i=rr(0,4),a=ref(pos[i][0],pos[i][1]);
+        return {html:`Which landmark is in square <b>${a}</b>?`,tabs:[{n:'Map',h:svgh}],opts:ccOpt(lm[i][1],lm.filter((_,j)=>j!==i).map(x=>x[1]).slice(0,3),'That landmark is in a different square. Find the letter along the top, then the number down the side.'),expl:`Find ${a[0]} along the top and ${a.slice(1)} down the side. The square where they meet holds the ${lm[i][1]}.`}}
+      let i,dx,dy,tx,ty,g=0;const DIR=[['east',1,0],['west',-1,0],['north',0,-1],['south',0,1]];
+      do{i=rr(0,4);const d1=pick(DIR),n1=rr(1,lv>=2?3:2);dx=d1[1]*n1;dy=d1[2]*n1;let t2='';
+        if(lv>=2&&Math.random()<.6){const d2=pick(DIR.filter(d=>(d[1]!==0)!==(d1[1]!==0))),n2=rr(1,2);dx+=d2[1]*n2;dy+=d2[2]*n2;t2=` then ${n2} square${n2>1?'s':''} ${d2[0]}`;var clue=`Walk ${n1} square${n1>1?'s':''} ${d1[0]}${t2} from the ${lm[i][1]}.`}else var clue=`The chest is ${n1} square${n1>1?'s':''} ${d1[0]} of the ${lm[i][1]}.`;
+        tx=pos[i][0]+dx;ty=pos[i][1]+dy;g++}while(g<60&&(tx<0||tx>5||ty<0||ty>4||cells.has(tx+','+ty)));
+      const ans=ref(tx,ty),w=[[ref(pos[i][0],pos[i][1]),'That is the square of the landmark itself, where you start counting.'],[(ty+1)+cols[tx],'The letter comes first, then the number.'],[cols[Math.max(0,Math.min(5,pos[i][0]-dx))]+(Math.max(0,Math.min(4,pos[i][1]-dy))+1),'Check which way you walked.'],[cols[Math.max(0,Math.min(5,tx+1))]+(ty+1),'One square out. Count again one step at a time.'],[cols[tx]+(Math.max(0,Math.min(4,ty+1))+1),'One square out. Count again one step at a time.']];
+      return {html:'Which square is the chest buried in?',tabs:[{n:'Map',h:svgh},{n:"Grimble's clue",h:`<i>“${esc(clue)}”</i>`}],opts:opts(ans,w,v=>'<b>'+esc(v)+'</b>'),expl:`Start at the ${lm[i][1]} (${ref(pos[i][0],pos[i][1])}) and count the squares one at a time. Letters go along the top, numbers down the side. The chest is in ${ans}.`}}},
+   {id:'ccdiary',name:"Grimble's diary and the tide table",first:'Underline what Grimble needs. Then check each day in the table.',
+    gen(lv){const a=rr(9,11),len=2,wins={},ans=pick(CC_DAYS);
+      CC_DAYS.forEach(d=>{let s,e;if(d===ans){s=rr(Math.max(6,a-3),a);e=rr(a+len,Math.min(16,a+len+3))}else{do{s=rr(6,12);e=s+rr(3,5)}while(s<=a&&e>=a+len)}wins[d]=[s,e]});
+      const tabs=[{n:'Diary',h:`<i>Monday.</i> The causeway to the mainland is only safe while the tide is fully out. I must cross between ${ccHr(a)} and ${ccHr(a+len)}, and I shall need all ${len} hours for it. No other time will do.`},
+        {n:'Tide table',h:`<table class="cct"><tr><th>Day</th><th>Tide out from</th><th>Tide out until</th></tr>${CC_DAYS.map(d=>`<tr><td>${d}</td><td>${ccHr(wins[d][0])}</td><td>${ccHr(wins[d][1])}</td></tr>`).join('')}</table>`}];
+      if(Math.random()<.35){const d=pick(CC_DAYS),h=wins[d][1]-wins[d][0];return {html:`For how many hours is the tide out on ${d}?`,tabs,opts:opts(h,[[h+1,'Count the hours between the two times again.'],[h-1,'Count the hours between the two times again.'],[wins[d][1],'That is the time it ends, not how long it lasts.']],v=>v+' hours',{pos:true}),expl:`${d}: from ${ccHr(wins[d][0])} until ${ccHr(wins[d][1])} is ${h} hours.`}}
+      const others=shuffle(CC_DAYS.filter(d=>d!==ans)).slice(0,3);
+      return {html:'On which day can Grimble make his crossing?',tabs,opts:ccOpt(ans,others,'On that day the tide is not out for the whole of the time he needs.'),expl:`He needs the tide out from ${ccHr(a)} to ${ccHr(a+len)}. Only ${ans} covers all of that.`}}},
+   {id:'ccsrc',name:'Two sources, one answer',first:'Read both sources. Which one answers the question, or do you need both?',
+    gen(lv){const set=pick(CC_SETS),q=pick(set.qs);return {html:esc(q.q),tabs:set.tabs.map(([n,h])=>({n,h})),opts:ccOpt(q.ok,q.wrong,'The sources do not say that. Go back and check them both.'),expl:q.expl}}}];
   const NVR_LIVE=true;   /* Drop 4a: switched on once the picture questions are tested */
   const REASON=NVR_LIVE?VERBAL.concat(NVR):VERBAL;
-  const POOLS={geo:GEO,geoeng:GENG,geosci:GSCI,maths:MATHS,reason:REASON,english:ENGLISH,puzzles:PUZ,mixed:MATHS.concat(VERBAL,ENGLISH,NVR_LIVE?NVR:[],PUZ)};
+  const POOLS={geo:GEO,geoeng:GENG,geosci:GSCI,maths:MATHS,reason:REASON,english:ENGLISH,puzzles:PUZ,cc:CCF,mixed:MATHS.concat(VERBAL,ENGLISH,NVR_LIVE?NVR:[],PUZ,CCF)};
   const poolFor=sec=>POOLS[sec]||MATHS;
 
   /* ---------- the session ---------- */
@@ -3506,6 +3573,7 @@ const Trial=(function(){
   function sup(){const q=st().n.q;return q<16?0:q<48?1:2}
   function newS(){return {w:null,sel:[],typed:'',t0:Date.now(),chipDone:false,chipOpen:false,msg:'',checked:false,res:null}}
   function makeQ(){
+    if(T.mock)return mockQ();
     /* after a wrong answer: the same kind of question again with new numbers, up to three tries in all */
     if(T.again&&!T.again.issued){const a=T.again,f=mistAll().map(x=>x.f).find(x=>x.id===a.fam);
       if(f){let q,g=0;do{q=f.gen(a.lv||T.lv);g++}while(g<14&&(a.html||[]).includes(q.html+'|'+q.expl));
@@ -3529,6 +3597,31 @@ const Trial=(function(){
     if(T.replay)return T.queue[T.answered];
     if(T.parked.length&&T.answered>=T.total-T.parked.length){const q=T.parked.shift();q.reserved=true;return q}
     return makeQ()}
+  /* ---------- MOCK SITTING (Drop 6): a full rehearsal across the six real sections, started by a grown-up ---------- */
+  const MOCK_SECS=[{k:'english',name:'English',n:6},{k:'verbal',name:'Verbal Reasoning',n:4},{k:'maths',name:'Maths',n:6},{k:'nvr',name:'Non-Verbal Reasoning',n:4},{k:'puzzles',name:'Puzzles and Problem Solving',n:4},{k:'cc',name:'Creative Comprehension',n:6}];
+  const MOCK_N=MOCK_SECS.reduce((a,s)=>a+s.n,0),MOCK_SEC_S=90;   /* 90 seconds a question for the optional clock */
+  const mockPool=k=>k==='verbal'?VERBAL:k==='nvr'?NVR:poolFor(k);
+  function mockSec(ans){let c=0;for(let i=0;i<MOCK_SECS.length;i++){c+=MOCK_SECS[i].n;if(ans<c)return i}return MOCK_SECS.length-1}
+  const mockBoundary=ans=>{let c=0;for(const s of MOCK_SECS){c+=s.n;if(ans===c)return ans<MOCK_N}return false};
+  function mockQ(){const sc=MOCK_SECS[mockSec(T.answered)],pool=mockPool(sc.k);let f,g=0;
+    do{f=pick(pool);g++}while(g<20&&(T.recent.includes(f.id)));T.recent.unshift(f.id);T.recent=T.recent.slice(0,3);
+    const q=f.gen(T.lv);q.fam=f.id;q.famName=f.name;q.first=f.first;q.lv=T.lv;q.sec=sc.k;return q}
+  const mockClockTxt=()=>{const left=Math.max(0,MOCK_N*MOCK_SEC_S-Math.round((Date.now()-T.day0)/1000));return Math.floor(left/60)+':'+String(left%60).padStart(2,'0')};
+  let mockTimer=null;
+  function mockTick(){if(mockTimer)clearInterval(mockTimer);mockTimer=setInterval(()=>{if(!T||!T.mock||T.fin){clearInterval(mockTimer);mockTimer=null;return}const e=document.getElementById('mclk');if(e)e.textContent=mockClockTxt()},1000)}
+  function startMock(){
+    if(!S||!S.dragon)return false;
+    if(T&&T.mock&&!T.fin){render();return true}
+    T={day:today(),key:'mixed',mock:true,name:'Mock sitting',exam:true,lv:2,maxLv:2,recent:[],day0:Date.now(),total:MOCK_N,fixed:false,tm:false,parked:[],answered:0,results:[],q:null,s:newS(),intro:true,coach:'',fin:false,hardSaid:true,replay:false,fastQs:[],brk:true};
+    T.mist0={};for(const k in st().fam)T.mist0[k]=st().fam[k].a||0;
+    if(S.settings.mockClock)mockTick();render();return true}
+  function mockDone(){const by={};T.results.forEach(r=>{const k=r.q.sec;const o=by[k]=by[k]||{n:0,ok:0,ms:0};o.n++;if(r.ok)o.ok++;o.ms+=r.ms||0});
+    const m=st().mocks=st().mocks||[];m.push({d:today(),ms:Date.now()-T.day0,secs:MOCK_SECS.map(s=>({k:s.k,name:s.name,n:(by[s.k]||{}).n||0,ok:(by[s.k]||{}).ok||0,ms:(by[s.k]||{}).ms||0}))});if(m.length>12)m.splice(0,m.length-12);saveState()}
+  function mockBox(){const ms=(st().mocks||[]).slice(-3).reverse();
+    return `<div class="box"><h3>Mock sitting</h3><p class="note">A full rehearsal of the real structure: ${MOCK_N} questions across English, Verbal Reasoning, Maths, Non-Verbal Reasoning, Puzzles and Creative Comprehension, about 40 minutes. No answers and no hints until the end, a calm pause screen between sections, and a gentle look back afterwards. It does not count as the day's Trial Hall. Best done once, in the last days, on the device he will use.</p>
+      <div class="setrow"><span>Show a countdown clock (off by default; a real timer is on screen in the test)</span><button class="btn btn-sm" data-th="mockclock" aria-pressed="${!!S.settings.mockClock}">${S.settings.mockClock?'On':'Off'}</button></div>
+      <div class="setrow"><span>Start a mock sitting now</span><button class="btn btn-sm btn-ember" data-th="mockstart">Start</button></div>
+      ${ms.length?`<table class="tbl"><tr><th>Date</th>${MOCK_SECS.map(s=>`<th>${esc(s.name.split(' ')[0])}</th>`).join('')}</tr>${ms.map(m=>`<tr><th>${esc(m.d)}</th>${m.secs.map(s=>`<td class="num">${s.ok}/${s.n}</td>`).join('')}</tr>`).join('')}</table>`:'<p class="note">No mock sittings yet.</p>'}</div>`}
   function start(){
     if(!enabled())return false;
     if(T&&T.day===today()&&!T.fin){render();return true}
@@ -3558,10 +3651,18 @@ const Trial=(function(){
         <h2>The ${esc(T.name)}</h2><p class="sub" style="max-width:520px;margin:6px auto"><b>Today: ${GQ_SUBJ[T.key].intro}.</b> A few short questions. There is no timer. If one is tricky, you will see how it works, then you try the same kind again. ${D()} is coming with you.</p>
         <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn btn-ember btn-big" data-th="begin">Begin</button><button class="btn" data-th="mist">The mist map</button><button class="btn btn-ghost" data-th="close">Not now</button></div></div>`);
       return}
+    if(T.intro&&T.mock){
+      openSheet(`<div class="center" style="padding:6px 6px 10px"><div class="hero-dragon" style="max-width:150px;margin:0 auto">${S.dragon.hatched?dragonSVG(S.dragon,{mood:'happy',stage:dragonStage(),wear:S.dragon.gear,uid:'th'}):eggSVG(S.dragon)}</div>
+        <h2>A practice run of the real thing</h2><p class="sub" style="max-width:540px;margin:6px auto">This is a rehearsal of test day, in the same order as the real test: ${MOCK_SECS.map(s=>esc(s.name)).join(', ')}. You will not see the answers until the end, and that is normal. Some questions will be hard. If one is tricky, do one small step, then move on. Nothing here is a score. It is just practice at sitting down, breathing, and carrying on.</p>
+        <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn btn-ember btn-big" data-th="begin">Begin</button><button class="btn btn-ghost" data-th="close">Not now</button></div></div>`);
+      return}
+    if(T.mock&&T.brk&&!T.intro){const i=mockSec(T.answered),sc=MOCK_SECS[i];
+      openSheet(`<div class="center" style="padding:10px"><p class="note">Section ${i+1} of ${MOCK_SECS.length}</p><h2>${esc(sc.name)}</h2><p class="sub" style="max-width:520px;margin:6px auto">${sc.n} questions. ${i?'Take a slow breath and a sip of water if you want one. ':''}${D()} is right here. Read it, name the type, do one small step.</p><button class="btn btn-ember btn-big" data-th="secgo" style="margin-top:10px">Start this section</button></div>`);
+      return}
     if(T.intro){
       openSheet(`<div class="center" style="padding:6px 6px 10px"><div class="hero-dragon" style="max-width:150px;margin:0 auto">${S.dragon.hatched?dragonSVG(S.dragon,{mood:'happy',stage:dragonStage(),wear:S.dragon.gear,uid:'th'}):eggSVG(S.dragon)}</div>
         <h2>The Trial Hall</h2><p class="sub" style="max-width:520px;margin:6px auto"><b>Today: ${esc(T.name)}.</b> Questions just like the real test. ${T.exam?'This one is like the real thing: you will not see the answers until the end.':`${D()} will help you.`}</p>
-        <p style="max-width:520px;margin:6px auto">Some questions will get <b>harder when you do well</b>. That means you are winning. There is no timer on screen. After each answer you will see whether it was right, and if not, how it works. Then you get the same kind of question again with new numbers. Every question has the same plan: <b>read it, name the type, do one small step.</b></p>
+        <p style="max-width:520px;margin:6px auto">Some questions will get <b>harder when you do well</b>. That means you are winning. There is no timer on screen. After each answer you will see whether it was right, and if not, how it works.${T.fixed?'':' Then you get the same kind of question again with new numbers.'} Every question has the same plan: <b>read it, name the type, do one small step.</b></p>
         ${todays().fallback?`<p class="note" style="max-width:520px;margin:6px auto">${esc(TH_NAMES[todays().want])} questions are coming soon. Maths today.</p>`:''}
         <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn btn-ember btn-big" data-th="begin">Begin</button><button class="btn" data-th="mist">The mist map</button><button class="btn btn-ghost" data-th="close">Not now</button></div></div>`);
       return}
@@ -3570,22 +3671,22 @@ const Trial=(function(){
     const sp=sup();
     const types=shuffle([q.famName].concat(shuffle(poolFor(T.key).map(f=>f.name).filter(n=>n!==q.famName)).slice(0,2)));
     const showChips=!T.geo&&!s.checked&&((sp===0)||(sp===1&&s.chipOpen)||(sp===2&&s.chipOpen));
-    const chipHtml=showChips&&!s.chipDone?`<p class="sx-step"><b>Name the type.</b> What kind of question is this? <span class="note">(optional)</span></p><div class="sx-chips">${types.map(t=>`<button class="btn" data-th="chip" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:'';
-    const chipBtn=(!T.geo&&!s.checked&&sp>=1&&!s.chipOpen)?`<button class="btn btn-ghost btn-sm" data-th="chipopen">${sp===1?'What kind is this?':'Stuck? Tap here'}</button>`:'';
+    const chipHtml=showChips&&!s.chipDone&&!T.mock?`<p class="sx-step"><b>Name the type.</b> What kind of question is this? <span class="note">(optional)</span></p><div class="sx-chips">${types.map(t=>`<button class="btn" data-th="chip" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:'';
+    const chipBtn=(!T.geo&&!T.mock&&!s.checked&&sp>=1&&!s.chipOpen)?`<button class="btn btn-ghost btn-sm" data-th="chipopen">${sp===1?'What kind is this?':'Stuck? Tap here'}</button>`:'';
     let ans='';
     if(q.kind==='typed')ans=`<div class="th-typed"><input id="thty" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer" value="${esc(s.typed)}" ${s.checked?'disabled':''} aria-label="Your answer"></div>`;
     else if(q.kind!=='work')ans=`<div class="th-opts th-n${q.opts.length}">${q.opts.map((o,i)=>{const on=s.sel.includes(i),cls=s.checked?(o.ok?' right':on?' wrong':''):'';return `<button class="th-opt${on?' on':''}${cls}" data-th="opt" data-i="${i}" aria-pressed="${on}" ${s.checked?'disabled':''}><b>${'ABCDEF'[i]}</b><span>${o.t}</span></button>`}).join('')}</div>`;
     if(q.ui){if(!s.w)s.w=q.ui.init();const pzh=`<div class="pz" id="pz">${q.ui.view(s.w,s.checked)}</div>`;ans=q.kind==='work'?pzh:pzh+ans}
     const need=q.kind==='multi'?q.n:1,ready=q.kind==='work'?!!q.ui.ready(s.w):q.kind==='typed'?s.typed.trim().length>0:s.sel.length>=need;
     const isLast=T.answered>=total-1&&!T.parked.length&&(!T.tm||T.replay||tmReached);
-    const canPark=!T.geo&&!q.reserved&&!s.checked&&T.parked.length<2&&!isLast&&!T.replay;
+    const canPark=!T.geo&&!T.mock&&!q.reserved&&!s.checked&&T.parked.length<2&&!isLast&&!T.replay;
     const foot=s.checked?`<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-ember btn-big" data-th="next">${(T.tm&&!T.replay?(T.answered>=total&&tmReached):T.answered>=total)?'Finish':'Next'}</button></div>`
       :`<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap;justify-content:space-between"><span>${canPark?`<button class="btn btn-ghost" data-th="park">Park it</button>`:''} ${chipBtn}</span><button class="btn btn-ember btn-big" data-th="check" ${ready?'':'disabled'}>${T.exam?(isLast?'Finish':'Next'):'Check'}</button></div>`;
     const fb=s.checked&&s.msg?`<div class="th-fb ${s.res?'good':'soft'}" role="status" aria-live="polite">${s.msg}</div>`:'';
     const coach=T.coach&&!s.checked?`<div class="sx-banner"><b>${D()}:</b> ${T.coach}</div>`:'';
-    openSheet(`<div class="row spread"><b>${T.geo?esc(T.name):'Trial Hall · '+esc(T.name)}</b><span class="note">${T.replay?'Looking again':''}</span><button class="btn btn-ghost btn-sm" data-th="close">${ic('close',18)} Not now</button></div>
+    openSheet(`<div class="row spread"><b>${T.geo?esc(T.name):T.mock?'Mock sitting · '+esc(MOCK_SECS[mockSec(T.answered)].name):'Trial Hall · '+esc(T.name)}</b><span class="note">${T.replay?'Looking again':T.mock&&S.settings.mockClock?'<b id="mclk">'+mockClockTxt()+'</b> left':''}</span><button class="btn btn-ghost btn-sm" data-th="close">${ic('close',18)} Not now</button></div>
       <div class="th-bar"${T.tm&&!T.replay?' hidden':''}><i style="width:${pct}%"></i></div>${coach}
-      <div class="th-q">${q.html}</div>${q.diag?`<div class="th-diag">${q.diag}</div>`:''}${q.kind==='multi'?`<p class="th-hint">Choose ${q.n}.</p>`:''}
+      <div class="th-q">${q.tabs?ccTabs(q,s):q.html}</div>${q.diag?`<div class="th-diag">${q.diag}</div>`:''}${q.kind==='multi'?`<p class="th-hint">Choose ${q.n}.</p>`:''}
       ${chipHtml}${s.msg&&!s.checked?`<div class="sx-msg">${s.msg}</div>`:''}${ans}${fb}${foot}`,{wide:true});
     if(q.kind==='typed'&&!s.checked){const i=document.getElementById('thty');if(i)try{i.focus({preventScroll:true})}catch(e){}}}
   const norm=x=>String(x).replace(/[,\s£]/g,'').replace(/−/g,'-').replace(/^\+/,'');
@@ -3627,13 +3728,14 @@ const Trial=(function(){
     if(!T||!T.s.checked&&!T.exam)return;
     if(T.answered>=(T.replay?T.count:T.total)){
       if(T.tm&&!T.replay&&T.clk.ms<T.tmTarget&&Date.now()-T.day0<(T.tmTarget/60000+8)*60000)T.total++;else{finish();return}}
-    T.q=null;render()}
+    T.q=null;if(T.mock&&mockBoundary(T.answered))T.brk=true;render()}
   function park(){
     const q=T.q;if(!q||q.reserved||T.parked.length>=2||T.s.checked)return;
     st().n.park++;dayRec().park++;T.parked.push(q);T.q=null;Audio_.fx('tap');render()}
   function finish(){
     const wasReplay=T.replay;
-    if(!wasReplay){
+    if(!wasReplay&&T.mock){mockDone();dayRec().fin++;T.em=0;saveState()}
+    else if(!wasReplay){
       if(T.geo)S.day.geo='done';else S.day.trial='done';if(T.fixed)tmMarkDay();let em=0;
       if(T.geo){if(!S.day.geoEmb){S.day.geoEmb=TH_EMBERS;S.embers+=TH_EMBERS;em=TH_EMBERS}}
       else if(!S.day.trialEmb){S.day.trialEmb=TH_EMBERS;S.embers+=TH_EMBERS;em=TH_EMBERS}
@@ -3641,13 +3743,13 @@ const Trial=(function(){
       const pc=T.geo?null:TH_PIECES[T.key];if(pc){const y=S.yard=S.yard||{};y.earned=y.earned||[];if(!y.earned.includes(pc[0])){y.earned.push(pc[0]);T.newPiece=pc[1]}}
       T.em=em;saveState();try{Village.hud()}catch(e){}}
     T.fin=true;const res=T.results,wrong=res.filter(r=>!r.ok),fastQs=T.fastQs||[];
-    const look=(T.exam&&!wasReplay&&wrong.length)?`<h3 style="margin:10px 0 4px">Let us look back</h3>${wrong.map(r=>`<div class="th-back"><div class="th-q" style="font-size:20px;margin:0">${r.q.html}</div><div class="note"><b>How it works:</b> ${r.q.expl}</div></div>`).join('')}`:'';
+    const look=(T.exam&&!wasReplay&&wrong.length)?`<h3 style="margin:10px 0 4px">Let us look back</h3>${wrong.map(r=>`<div class="th-back"><div class="th-q" style="font-size:20px;margin:0">${ccAll(r.q)}</div><div class="note"><b>How it works:</b> ${r.q.expl}</div></div>`).join('')}`:'';
     const winning=T.maxLv>=3?`<p style="max-width:520px;margin:6px auto"><b>You reached the harder questions today.</b> In a test that adapts, that is what winning looks like.</p>`:'';
     const replayBtn=(!wasReplay&&fastQs.length>=3)?`<p class="note" style="max-width:520px;margin:6px auto">A few went very quickly. Want to look at them again together? There is no pressure.</p><button class="btn" data-th="replay">Look again</button>`:'';
-    const comm=(!wasReplay&&!T.geo&&S.day.trained)?`<div class="box" style="max-width:520px;margin:8px auto;text-align:left"><b>Today's commission</b><br>${esc(commission(0).t)}<br><span class="note">Tomorrow: ${esc(commission(1).s)}.</span></div>`:'';
+    const comm=(!wasReplay&&!T.geo&&!T.mock&&S.day.trained)?`<div class="box" style="max-width:520px;margin:8px auto;text-align:left"><b>Today's commission</b><br>${esc(commission(0).t)}<br><span class="note">Tomorrow: ${esc(commission(1).s)}.</span></div>`:'';
     const piece=(!wasReplay&&T.newPiece)?`<p style="max-width:520px;margin:6px auto"><b>New piece for your yard: ${esc(T.newPiece)}.</b></p>`:'';
     const mc=(!wasReplay)?mistChanges():[];const mist=mc.length?`<p style="max-width:520px;margin:6px auto"><b>The mist is lifting</b> over ${mc.slice(0,4).map(esc).join(', ')}${mc.length>4?' and more':''}.</p>`:'';
-    const yard=(!wasReplay&&!T.geo)?`<p style="max-width:520px;margin:6px auto">${S.day.trained?`The Builder's Yard is open.`:`Do today's practice and the Builder's Yard opens.`}</p>`:'';
+    const yard=(!wasReplay&&!T.geo&&!T.mock)?`<p style="max-width:520px;margin:6px auto">${S.day.trained?`The Builder's Yard is open.`:`Do today's practice and the Builder's Yard opens.`}</p>`:'';
     openSheet(`<div class="center" style="padding:10px"><div class="hero-dragon" style="max-width:150px;margin:0 auto">${S.dragon.hatched?dragonSVG(S.dragon,{mood:'cheer',stage:dragonStage(),wear:S.dragon.gear,uid:'th2'}):eggSVG(S.dragon)}</div>
       <h2>${wasReplay?'Well looked':T.geo?esc(T.name)+' done':'Trial Hall done'}</h2><p class="sub">${wasReplay?'That is how you slow down and read it properly.':`${D()} is proud of you for finishing.${T.em?` <b>+${T.em} embers</b>`:''}`}</p>${winning}${mist}${yard}${piece}${comm}${look}
       <div class="row" style="justify-content:center;gap:8px;margin-top:10px">${replayBtn}<button class="btn" data-th="mist">The mist map</button><button class="btn btn-ember btn-big" data-th="done">Done</button></div></div>`,{wide:true});
@@ -3670,6 +3772,10 @@ const Trial=(function(){
     if(a==='mist'){M.sel=null;openMist();return}
     if(a==='mistp'){M.sel=el.dataset.id;openMist();return}
     if(a==='mistclose'){mistClose();return}
+    if(a==='tab'){if(T&&T.s){T.s.tab=+el.dataset.i||0;render()}return}
+    if(a==='secgo'){T.brk=false;render();return}
+    if(a==='mockstart'){startMock();return}
+    if(a==='mockclock'){S.settings.mockClock=!S.settings.mockClock;saveState();openGrownups('settings');return}
     if(a==='close'){closeSheet();return}
     if(a==='done'){closeSheet();T=null;try{Village.hud()}catch(_){}return}
     if(!T)return;
@@ -3739,7 +3845,7 @@ const Trial=(function(){
     const on=enabled(),n=st().n,pc=(a,b)=>b?Math.round(a/b*100)+'%':'–',td=todays();
     const fams=poolFor('mixed').map(f=>{const r=st().fam[f.id]||{a:0,ok:0};return `<tr><th>${esc(f.name)}</th><td class="num">${r.a}</td><td class="num">${pc(r.ok,r.a)}</td></tr>`}).join('');
     const lvs=[1,2,3,4].map(l=>{const r=st().lv[l]||{a:0,ok:0};return `<tr><th>Level ${l}</th><td class="num">${r.a}</td><td class="num">${pc(r.ok,r.a)}</td></tr>`}).join('');
-    return `<div class="box"><h3>Trial Hall</h3><p class="note">A second daily session for the Abingdon assessment on 9 Jan: ${TH_COUNT} questions in the real test styles, one section a day (Mon Maths, Tue English, Wed Verbal and Non-Verbal Reasoning, Thu Puzzles, Fri Creative Comprehension, Sat mixed, Sun rest). No timer or score on screen. After a wrong answer he sees how it works, then the same kind of question with new numbers (up to three tries). Saturday's mixed sitting shows no answers until the end. The Builder's Yard opens once the daily practice and the Trial Hall are both done.</p>
+    return mockBox()+`<div class="box"><h3>Trial Hall</h3><p class="note">A second daily session for the Abingdon assessment on 9 Jan: ${TH_COUNT} questions in the real test styles, one section a day (Mon Maths, Tue English, Wed Verbal and Non-Verbal Reasoning, Thu Puzzles, Fri Creative Comprehension, Sat mixed, Sun rest). No timer or score on screen. After a wrong answer he sees how it works. Sets on the fixed-length plan add no extra questions; otherwise the same kind comes again (up to three tries). Saturday's mixed sitting shows no answers until the end. The Builder's Yard opens once the daily practice and the Trial Hall are both done.</p>
       <div class="setrow"><span>Trial Hall for this player</span><button class="btn btn-sm" data-th="toggle" aria-pressed="${on}">${on?'On':'Off'}</button></div>
       ${on?`<div class="setrow"><span>Real-test mode every day (no answers until the end)</span><button class="btn btn-sm" data-th="examtoggle" aria-pressed="${!!S.settings.trialExam}">${S.settings.trialExam?'On':'Off'}</button></div>
       <p class="note">Today: ${td.rest?'rest day':esc(td.name)}${td.fallback?' (stand-in until '+esc(TH_NAMES[td.want])+' is built)':''}. ${doneToday()?'Done.':td.rest?'':'Not done yet.'}</p>
@@ -3748,7 +3854,7 @@ const Trial=(function(){
       <tr><th>Parked</th><td class="num">${n.park}</td></tr><tr><th>Answered in under 2 seconds</th><td class="num">${n.fast}</td></tr><tr><th>Named the type right</th><td class="num">${pc(n.tyOk,n.tyOk+n.tyMiss)}</td></tr>
       <tr><th>Buildings standing in Your Town</th><td class="num">${((S.yard&&S.yard.town)||[]).length}</td></tr><tr><th>Surveyor questions right (about the child's own buildings)</th><td class="num">${S.yard&&S.yard.surv?S.yard.surv.ok+' of '+S.yard.surv.q:'–'}</td></tr></table>
       <table><tr><th>Question type</th><th>Done</th><th>Right</th></tr>${fams}</table><table><tr><th>Question level</th><th>Done</th><th>Right</th></tr>${lvs}</table>`:'<p class="note">Off for this player. It is on by default for Ruan.</p>'}</div>`}
-  return {enabled,geoOn,geoPending,geoDone,startGeo,geoName,GEO,GENG,GSCI,todays,doneToday,gateOK,pill,lamps,commission,pending,migrate,start,card,box,state:st,mist:{open:()=>{M.sel=null;openMist()},stage:mistStage,tries:mistTries,all:mistAll,svg:mistSVG},gen:{MATHS,VERBAL,ENGLISH,NVR,PUZ,POOLS,EN_PASS,EN_POS,EN_WORDS,EN_PUNCT,EN_HOMO},opts,M:{mx,agg,famStat,spark,missFor,wilson,dueEntries,smartOn,revSlots,fams:()=>mistAll().map(x=>({id:x.f.id,name:x.f.name,first:x.f.first,region:x.r.name,rid:x.r.id})),regions:()=>MIST_REG().map(r=>({id:r.id,name:r.name,fams:r.fams.map(f=>f.id)}))},_t:()=>T,_makeQ:()=>makeQ(),_render:()=>render()};
+  return {startMock,enabled,geoOn,geoPending,geoDone,startGeo,geoName,GEO,GENG,GSCI,todays,doneToday,gateOK,pill,lamps,commission,pending,migrate,start,card,box,state:st,mist:{open:()=>{M.sel=null;openMist()},stage:mistStage,tries:mistTries,all:mistAll,svg:mistSVG},gen:{MATHS,VERBAL,ENGLISH,NVR,PUZ,CCF,POOLS,EN_PASS,EN_POS,EN_WORDS,EN_PUNCT,EN_HOMO},opts,M:{mx,agg,famStat,spark,missFor,wilson,dueEntries,smartOn,revSlots,fams:()=>mistAll().map(x=>({id:x.f.id,name:x.f.name,first:x.f.first,region:x.r.name,rid:x.r.id})),regions:()=>MIST_REG().map(r=>({id:r.id,name:r.name,fams:r.fams.map(f=>f.id)}))},_t:()=>T,_makeQ:()=>makeQ(),_render:()=>render()};
 })();
 
 /* ---------- v2.23.0: the Metrics page (Grown-ups tab). Adults only; nothing here is ever shown to the child.

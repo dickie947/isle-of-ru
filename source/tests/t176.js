@@ -29,7 +29,7 @@ const TODAY='2026-12-30';
  ok(/Weekly review/.test(txt)&&/due now/.test(txt),'weekly review shows as due');
  ok(/days to the test/.test(txt),'days to test shown');
  const cnt=await ev(()=>({tiles:document.querySelectorAll('.mxt').length,help:document.querySelectorAll('.mxd').length}));
- ok(cnt.tiles===50,'one tile for each of the 50 types ('+cnt.tiles+')');
+ ok(cnt.tiles===54,'one tile for each of the 54 types ('+cnt.tiles+')');
  const lists=await ev(()=>[...document.querySelectorAll('.gu .grid2 .box')].slice(0,2).map(b=>b.innerText.replace(/\n/g,' | ').slice(0,260)));console.log(lists.join('\n'));
  ok(/Needs extra help/.test(lists[0])&&!/Nothing is flagged/.test(lists[0]),'some types are flagged as needing help');
  await ev(()=>{document.querySelector('.gu').scrollIntoView()});await pg.screenshot({path:'pshots/mx_top.png',fullPage:false});
